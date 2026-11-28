@@ -5,7 +5,7 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const bucket = "meei-long-form-videos";
 const uploadsEnabled = Deno.env.get("MEEI_LONG_VIDEO_UPLOADS_ENABLED") === "true";
-const maxUploadBytes = Number(Deno.env.get("MEEI_LONG_VIDEO_MAX_BYTES") || "104857600");
+const maxUploadBytes = Number(Deno.env.get("MEEI_LONG_VIDEO_MAX_BYTES") || "209715200");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
