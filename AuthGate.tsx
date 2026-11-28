@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
@@ -28,6 +28,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [emailCodeSent, setEmailCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const loginReveal = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(loginReveal, { toValue: 1, duration: 720, useNativeDriver: true }).start();
+  }, [loginReveal]);
 
   useEffect(() => {
     if (!supabase) {
@@ -277,10 +281,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.panel}>
+      <Animated.View style={[styles.panel, {
+        opacity: loginReveal,
+        transform: [{ translateY: loginReveal.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }],
+      }]}>
+        <Animated.Image source={require('./assets/meei_mascot_intro.gif')} resizeMode="contain" style={styles.mascot} />
         <Text style={styles.brand}>MEEi</Text>
-        <Text style={styles.heading}>Welcome to MEEi</Text>
-        <Text style={styles.subheading}>Continue securely with your phone number.</Text>
+        <Text style={styles.heading}>Hey! Welcome to MEEi 🥰</Text>
+        <Text style={styles.subheading}>Meet people. Share smiles. Make memories.</Text>
         {!supabase ? (
           <Text style={styles.error}>Supabase is not configured yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the Expo project's environment variables.</Text>
         ) : (
@@ -334,7 +342,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         )}
         {!!message && <Text style={styles.message}>{message}</Text>}
         <Text style={styles.footnote}>One verified phone number is used for each MEEi account. Email is verified separately after phone sign-in.</Text>
-      </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -343,6 +351,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0B120D', justifyContent: 'center', padding: 24 },
   loading: { flex: 1, backgroundColor: '#0B120D', alignItems: 'center', justifyContent: 'center', padding: 24 },
   panel: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 14 },
+  mascot: { width: 142, height: 142, alignSelf: 'center', marginBottom: -4 },
   brand: { color: '#B8F34A', fontSize: 38, fontWeight: '900', textAlign: 'center', letterSpacing: 3 },
   heading: { color: '#F2F7EC', fontSize: 23, fontWeight: '800', textAlign: 'center', marginTop: 12 },
   subheading: { color: '#B2BDAE', fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 8 },
