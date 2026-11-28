@@ -4,10 +4,8 @@ on:
   push:
     branches:
       - main
+  # Validate every PR target branch, including stacked feature branches.
   pull_request:
-    branches:
-      - main
-      - test/profile-load-save
   workflow_dispatch:
 
 permissions:
