@@ -782,10 +782,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -925,10 +921,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -1439,10 +1431,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -2071,10 +2059,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -2214,10 +2198,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -2728,10 +2708,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -3360,10 +3336,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -3503,10 +3475,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -4017,10 +3985,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -4649,10 +4613,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -4792,10 +4752,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
@@ -5306,10 +5262,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456');
-  end if;
-end;
-$$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
