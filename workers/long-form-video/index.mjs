@@ -28,6 +28,28 @@ export function validateMediaMetadata({ sizeBytes, durationSeconds, width, heigh
   return { maxBytes, tier: height <= 720 ? "720p" : "1080p" };
 }
 
+export function getTranscodeSettings(tier) {
+  if (tier === "720p") {
+    return {
+      targetHeight: 720,
+      videoBitrate: "600k",
+      maxVideoBitrate: "700k",
+      bufferSize: "1400k",
+      audioBitrate: "64k",
+    };
+  }
+  if (tier === "1080p") {
+    return {
+      targetHeight: 1080,
+      videoBitrate: "1300k",
+      maxVideoBitrate: "1500k",
+      bufferSize: "2600k",
+      audioBitrate: "96k",
+    };
+  }
+  throw new Error("unsupported_transcode_tier");
+}
+
 function requiredEnv(name) {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
@@ -172,17 +194,14 @@ async function processRow(row) {
       height: metadata.height,
     });
 
-    const targetHeight = tier.tier === "720p" ? 720 : 1080;
-    const videoBitrate = tier.tier === "720p" ? "600k" : "1300k";
-    const maxVideoBitrate = tier.tier === "720p" ? "700k" : "1500k";
-    const bufferSize = tier.tier === "720p" ? "1400k" : "2600k";
+    const settings = getTranscodeSettings(tier.tier);
     await run("ffmpeg", [
       "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-y", "-i", inputPath,
       "-map", "0:v:0", "-map", "0:a?",
-      "-vf", `scale=-2:min(${targetHeight},ih)`,
-      "-c:v", "libx264", "-preset", "veryfast", "-b:v", videoBitrate,
-      "-maxrate", maxVideoBitrate, "-bufsize", bufferSize,
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
+      "-vf", `scale=-2:min(${settings.targetHeight},ih)`,
+      "-c:v", "libx264", "-preset", "veryfast", "-b:v", settings.videoBitrate,
+      "-maxrate", settings.maxVideoBitrate, "-bufsize", settings.bufferSize,
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", settings.audioBitrate,
       "-movflags", "+faststart", outputPath,
     ]);
     const renditionBytes = (await stat(outputPath)).size;
