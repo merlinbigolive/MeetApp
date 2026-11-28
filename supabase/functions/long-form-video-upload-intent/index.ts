@@ -4,6 +4,8 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const bucket = "meei-long-form-videos";
+const uploadsEnabled = Deno.env.get("MEEI_LONG_VIDEO_UPLOADS_ENABLED") === "true";
+const maxUploadBytes = Number(Deno.env.get("MEEI_LONG_VIDEO_MAX_BYTES"));
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +31,10 @@ Deno.serve(async (request: Request) => {
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return json({ error: "Video uploads are not configured on the server." }, 503);
+  }
+
+  if (!uploadsEnabled || !Number.isSafeInteger(maxUploadBytes) || maxUploadBytes <= 0) {
+    return json({ error: "Long-form video uploads are not enabled on this server yet." }, 503);
   }
 
   const authorization = request.headers.get("Authorization") || "";
@@ -67,8 +73,8 @@ Deno.serve(async (request: Request) => {
     if (!extensions[contentType]) {
       return json({ error: "Supported formats are MP4, MOV, and WebM." }, 400);
     }
-    if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) {
-      return json({ error: "A valid file size is required." }, 400);
+    if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0 || declaredSize > maxUploadBytes) {
+      return json({ error: `File size must be between 1 byte and ${maxUploadBytes} bytes.` }, 400);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
