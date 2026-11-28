@@ -70,6 +70,10 @@ test('design keeps the list one-video-per-row and processing worker as a release
 test('playback URL issuance authenticates and checks viewer visibility through RLS', () => {
   assert.match(migration, /consume_long_form_video_playback_limit/i);
   assert.match(migration, /return v_count <= 60/i);
+  assert.match(migration, /security invoker/i);
+  assert.doesNotMatch(migration, /security definer/i);
+  assert.match(migration, /long_form_playback_limit_self_update/i);
+  assert.match(migration, /long_form_upload_limit_self_update/i);
   assert.match(playback, /auth\.getUser\(token\)/);
   assert.match(playback, /consume_long_form_video_playback_limit/);
   assert.match(playback, /\.eq\("status", "ready"\)/);
