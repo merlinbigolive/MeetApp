@@ -11,7 +11,8 @@ begin
     create role service_role nologin bypassrls;
   end if;
 end;
-$$;
+$;
+alter role service_role bypassrls;
 
 create schema if not exists auth;
 grant usage on schema auth to authenticated, service_role;
