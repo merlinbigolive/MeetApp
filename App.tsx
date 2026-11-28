@@ -484,6 +484,7 @@ export default function App() {
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [ownPublishedPosts, setOwnPublishedPosts] = useState<PublishedPost[]>([]);
   const [otherPublishedPosts, setOtherPublishedPosts] = useState<PublishedPost[]>([]);
+  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
   const [commentPost, setCommentPost] = useState<PublishedPost | null>(null);
   const [postComments, setPostComments] = useState<PostComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
@@ -530,6 +531,7 @@ export default function App() {
   const [translatingMessageIds, setTranslatingMessageIds] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState('');
   const [messageSoundEnabled, setMessageSoundEnabled] = useState(true);
+  useEffect(() => { setProfileContentTab('posts'); }, [selectedProfile?.id, currentUserId]);
 
   useEffect(() => {
     let previousState = AppState.currentState;
@@ -2353,7 +2355,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2371,6 +2373,9 @@ export default function App() {
     statsFans: number;
     postsCount: number;
     postsContent: React.ReactNode;
+    videosContent: React.ReactNode;
+    contentTab: 'posts' | 'videos';
+    onContentTabChange: (tab: 'posts' | 'videos') => void;
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
@@ -2387,7 +2392,7 @@ export default function App() {
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
+      {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} selectedTab={contentTab} onSelectTab={onContentTabChange}>{postsContent}</SharedProfilePosts>}
       {children}
     </ScrollView>
   );
@@ -2399,10 +2404,13 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
-    <View style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
-      {children}
+  const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void }) => (
+    <View style={s.profileContentSection}>
+      <View style={s.profileContentTabs} accessibilityRole="tablist">
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, selectedTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, selectedTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+      </View>
+      <View style={s.profileContentBody}>{selectedTab === 'posts' ? <><View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts & Reels</Text><Text style={s.coverCount}>{count}</Text></View>{children}</> : videosContent}</View>
     </View>
   );
 
@@ -2429,6 +2437,9 @@ export default function App() {
       statsFollowing={followingCount}
       statsFans={followerCount}
       postsCount={ownPublishedPosts.length}
+      contentTab={profileContentTab}
+      onContentTabChange={setProfileContentTab}
+      videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
       postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
@@ -2499,6 +2510,9 @@ export default function App() {
         statsFollowing={otherFollowingCount}
         statsFans={otherFollowerCount}
         postsCount={otherPublishedPosts.length}
+        contentTab={profileContentTab}
+        onContentTabChange={setProfileContentTab}
+        videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
         showPosts={!selectedProfile.is_private || following}
         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
@@ -3344,6 +3358,14 @@ const createStyles = (palette: typeof LIGHT_C) => {
   followingButton:{backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.accentBorder},
   followButtonText:{color:'#FFFFFF',fontSize:11,fontWeight:'800'},followingButtonText:{color:C.cyan},
   profileScroll:{paddingBottom:24,gap:0}, profileBody:{paddingHorizontal:16,gap:16},
+  profileContentSection:{paddingHorizontal:16,paddingTop:2,paddingBottom:16,gap:0},
+  profileContentTabs:{flexDirection:'row',alignItems:'stretch',borderBottomWidth:1,borderBottomColor:C.border},
+  profileContentTab:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},
+  profileContentTabActive:{borderBottomColor:C.cyan},
+  profileContentTabText:{color:C.muted,fontSize:13,fontWeight:'900',letterSpacing:1},
+  profileContentTabTextActive:{color:C.text},
+  profileContentBody:{paddingTop:14,gap:12},
+  profileVideoEmpty:{minHeight:170,alignItems:'center',justifyContent:'center',gap:9,paddingHorizontal:22},
   coverCarousel:{height:190,width:'100%',backgroundColor:C.panel2},
   coverSlide:{height:190,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,overflow:'hidden'},
   coverImage:{width:'100%',height:'100%',resizeMode:'cover'},
