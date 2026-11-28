@@ -68,6 +68,21 @@ begin
     return (select a.original_public_user_id from private.public_user_id_accounts a where a.owner_user_id = p_user_id);
   end if;
 
+  -- Recover safely if an earlier interrupted setup left the original registry
+  -- row but not the matching account record.
+  select r.public_user_id
+    into candidate
+  from private.public_user_id_registry r
+  where r.owner_user_id = p_user_id
+    and r.reservation_kind = 'original'
+  for update;
+
+  if candidate is not null then
+    insert into private.public_user_id_accounts (owner_user_id, original_public_user_id)
+    values (p_user_id, candidate);
+    return candidate;
+  end if;
+
   for attempt in 1..500 loop
     candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::char(6);
     if candidate = '123456' then
@@ -114,8 +129,35 @@ end;
 $$;
 revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
 
+-- Fail closed if a pre-existing public ID has no matching permanent owner reservation.
+do $
+begin
+  if exists (
+    select 1
+    from public.profiles p
+    left join private.public_user_id_registry r
+      on r.public_user_id = p.public_user_id
+     and r.owner_user_id = p.id
+    where p.public_user_id is not null
+      and r.public_user_id is null
+  ) then
+    raise exception 'Existing Public User IDs do not match the permanent reservation registry. Resolve them before continuing.';
+  end if;
+
+  if exists (
+    select p.public_user_id
+    from public.profiles p
+    where p.public_user_id is not null
+    group by p.public_user_id
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate existing Public User IDs must be resolved before continuing.';
+  end if;
+end;
+$;
+
 -- Backfill existing profiles before making the public ID mandatory.
-do $$
+do $
 declare
   profile_row record;
   assigned_id char(6);
