@@ -66,7 +66,7 @@ The GitHub workflow runs the follow/block integration fixture against an isolate
 
 ## Numeric Public User ID foundation
 
-After `schema.sql` has created `public.profiles`, the repository-only `supabase_meei_public_user_id_setup.sql` script may be tested in a disposable Supabase project. It adds and backfills the public six-digit ID, creates the private permanent reservation registry and original-ID record, installs the before-insert allocator, and exposes an authenticated free-change RPC with a six-month cooldown.
+After `schema.sql` and `supabase_profile_access_privilege_hardening.sql` have been installed, the repository-only `supabase_meei_public_user_id_setup.sql` script may be tested in a disposable Supabase project. It adds and backfills the public six-digit ID, creates the private permanent reservation registry and original-ID record, installs the before-insert allocator, and exposes an authenticated free-change RPC with a six-month cooldown.
 
 Do not apply this script to production without explicit owner approval. It has not been applied to any Supabase project. Before enabling the feature, verify automatic assignment for new accounts, safe backfill for existing accounts, collision handling, cross-account reservation denial, permanent retention after account deletion, direct-column write denial, RLS/private-schema isolation, and concurrent change attempts.
 
