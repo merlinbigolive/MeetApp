@@ -411,36 +411,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -1098,36 +1068,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -1760,36 +1700,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -2447,36 +2357,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -3109,36 +2989,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -3796,36 +3646,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -4458,36 +4278,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
@@ -5145,36 +4935,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- and public_user_id <> '123456'),
-  owner_user_id uuid not null,
-  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
-  reserved_at timestamptz not null default now(),
-  is_current boolean not null default true
-);
-
--- Never cascade-delete registry rows: retired IDs remain reserved forever,
--- including after an account is deleted.
-create unique index if not exists public_user_id_one_current_per_owner
-  on private.public_user_id_registry (owner_user_id)
-  where is_current;
-
-create table if not exists private.public_user_id_accounts (
-  owner_user_id uuid primary key,
-  original_public_user_id varchar(6) not null unique
-    references private.public_user_id_registry(public_user_id),
-  last_free_change_at timestamptz
-);
-
-create table if not exists private.public_user_id_history (
-  id bigint generated always as identity primary key,
-  owner_user_id uuid not null,
-  old_public_user_id varchar(6) not null,
-  new_public_user_id varchar(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
-  points_deducted integer not null default 0 check (points_deducted >= 0),
-  changed_at timestamptz not null default now()
-);
-
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
