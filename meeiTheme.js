@@ -37,6 +37,12 @@ const DARK_C = Object.freeze({
   danger: '#FF7373',
 });
 
+function resolvePublicUserIdColor(profileTheme = 'white') {
+  if (profileTheme === 'snake-green-dark' || profileTheme === 'purple') return '#FFFFFF';
+  if (profileTheme === 'vip-custom') return '#249BFF';
+  return '#000000';
+}
+
 function isAppearanceMode(value) {
   return value === 'system' || value === 'light' || value === 'dark';
 }
@@ -52,4 +58,5 @@ module.exports = {
   DARK_C,
   isAppearanceMode,
   resolveBasePalette,
+  resolvePublicUserIdColor,
 };
