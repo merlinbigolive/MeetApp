@@ -2451,7 +2451,7 @@ export default function App() {
             {ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}
           </ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
         </SharedProfilePosts>
-                {!!followRequests.length && <View style={s.section}>
+        {!!followRequests.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
           {followRequests.map(request => <View key={request.follower_id} style={s.personRow}>
             <View style={s.personDetails}><Text style={s.personName}>{request.display_name}</Text><Text style={s.personUsername}>{request.username.replace(/[@#]/g, '')}</Text></View>
