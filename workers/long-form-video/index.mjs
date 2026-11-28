@@ -28,6 +28,15 @@ export function validateMediaMetadata({ sizeBytes, durationSeconds, width, heigh
   return { maxBytes, tier: height <= 720 ? "720p" : "1080p" };
 }
 
+export function validateUploadedSize(actualBytes, declaredBytes) {
+  if (!Number.isSafeInteger(actualBytes) || actualBytes <= 0 ||
+      !Number.isSafeInteger(declaredBytes) || declaredBytes <= 0 ||
+      actualBytes !== declaredBytes) {
+    throw new Error("source_file_size_mismatch");
+  }
+  return actualBytes;
+}
+
 export function getDisplayDimensions({ width, height, rotation = 0 }) {
   const parsedRotation = Number(rotation);
   const safeRotation = Number.isFinite(parsedRotation) ? parsedRotation : 0;
@@ -197,6 +206,7 @@ async function processRow(row) {
   const posterPath = `${row.user_id}/${row.id}/thumbnail.jpg`;
   try {
     const actualBytes = await downloadOriginal(row, inputPath);
+    validateUploadedSize(actualBytes, Number(row.declared_size_bytes));
     const metadata = await probe(inputPath);
     const tier = validateMediaMetadata({
       sizeBytes: actualBytes,
@@ -307,7 +317,7 @@ async function reapStaleProcessing() {
 }
 
 async function claimNext() {
-  const rows = await api("long_form_videos?select=id,user_id,original_storage_path,status&status=eq.uploading&order=created_at.asc&limit=20");
+  const rows = await api("long_form_videos?select=id,user_id,original_storage_path,declared_size_bytes,status&status=eq.uploading&order=created_at.asc&limit=20");
   if (!Array.isArray(rows) || rows.length === 0) return null;
   for (const row of rows) {
     // Signed uploads create the row before the client finishes sending bytes.
