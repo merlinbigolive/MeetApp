@@ -1,3 +1,5 @@
+  assert.match(migration, /return v_count <= 3/i);
+  assert.match(migration, /interval '10 minutes'/i);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -12,6 +14,9 @@ test('long-form videos use an isolated private bucket and dedicated table', () =
   assert.match(migration, /'meei-long-form-videos',[\s\S]*?false,[\s\S]*?null/i);
   assert.match(migration, /public = false/i);
   assert.doesNotMatch(migration, /bucket_id\s*=\s*'usay-media'/i);
+  assert.doesNotMatch(migration, /alter table public\.(posts|profile_media)/i);
+  assert.match(migration, /grant select on public\.long_form_videos to authenticated/i);
+  assert.match(migration, /No authenticated INSERT\/UPDATE\/DELETE policy/i);
 });
 
 test('ready records require verified landscape media no longer than 15 minutes', () => {
