@@ -10,7 +10,7 @@ test('maps a complete personal profile record to editable fields', () => {
     country_code: 'in', country_name: 'India',
   });
   assert.deepEqual(result, {
-    name: 'Creator', username: 'creator_1', bio: 'Hello',
+    name: 'Creator', username: 'creator_1', publicUserId: '', bio: 'Hello',
     website: 'https://example.com', occupation: 'Artist',
     accountType: 'personal', businessName: '', businessCategory: '',
     businessDescription: '', isPrivateAccount: true, activity: 'Available',
@@ -22,6 +22,7 @@ test('maps missing profile fields to safe UI defaults', () => {
   const result = mapProfileRecord({});
   assert.equal(result.name, 'MEEi User');
   assert.equal(result.username, 'your_username');
+  assert.equal(result.publicUserId, '');
   assert.equal(result.accountType, 'personal');
   assert.equal(result.isPrivateAccount, false);
   assert.equal(result.activity, '');
