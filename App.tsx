@@ -2351,22 +2351,58 @@ export default function App() {
     </View>
   );
 
-  const Profile = () => (
-    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => {
-      const y = event.nativeEvent.contentOffset.y;
-      if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
-      lastProfileScrollY.current = y;
-    }}>
-      <ProfileEdgeGallery media={covers} onOpen={setViewer} />
+
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, children }: {
+    media: Media[];
+    displayName: string;
+    username: string;
+    bio?: string | null;
+    website?: string | null;
+    onWebsitePress?: () => void;
+    accountLabel?: string;
+    privateLabel?: string;
+    businessName?: string | null;
+    businessCategory?: string | null;
+    businessDescription?: string | null;
+    onScroll: (event: any) => void;
+    children: React.ReactNode;
+  }) => (
+    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
+      <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{name}</Text></View>
-        <Text style={s.username}>{username.replace(/[@#]/g, '')}</Text>
-        {accountType === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
-        <Text style={s.bio}>{bio}</Text>
-        {accountType === 'business' && !!businessName && <View style={s.businessInfo}><Text style={s.businessName}>{businessName}</Text>{!!businessCategory && <Text style={s.personBio}>{businessCategory}</Text>}{!!businessDescription && <Text style={s.infoText}>{businessDescription}</Text>}</View>}
-        {!!website && <Pressable onPress={openWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{website}</Text></Pressable>}
-         
+        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
+        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
+        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
+        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
+        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
+        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
+        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
+      {children}
+    </ScrollView>
+  );
+
+  const handleProfileScroll = (event: any) => {
+    const y = event.nativeEvent.contentOffset.y;
+    if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
+    lastProfileScrollY.current = y;
+  };
+
+
+  const Profile = () => (
+    <SharedProfileScreen
+      media={covers}
+      displayName={name}
+      username={username}
+      bio={bio}
+      website={website}
+      onWebsitePress={openWebsite}
+      accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
+      businessName={accountType === 'business' ? businessName : undefined}
+      businessCategory={businessCategory}
+      businessDescription={businessDescription}
+      onScroll={handleProfileScroll}
+    >
       <View style={s.profileBody}>
         {!!followRequests.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
@@ -2421,8 +2457,10 @@ export default function App() {
         </View>
         <Text style={s.footerNote}>Profile details and uploaded media are synced with your MEEi account.</Text>
       </View>
-    </ScrollView>
+
+    </SharedProfileScreen>
   );
+
 
   const OtherProfileScreen = () => {
     if (!selectedProfile) return null;
@@ -2435,21 +2473,21 @@ export default function App() {
       const url = raw.startsWith('http') ? raw : `https://${raw}`;
       import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
     };
-    return <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => {
-      const y = event.nativeEvent.contentOffset.y;
-      if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
-      lastProfileScrollY.current = y;
-    }}>
-      <ProfileEdgeGallery media={otherProfileMedia.covers} onOpen={setViewer} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{selectedProfile.display_name}</Text></View>
-        <Text style={s.username}>{selectedProfile.username.replace(/[@#]/g, '')}</Text>
-        {selectedProfile.is_private && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Private Account</Text></View>}
-        {selectedProfile.account_type === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
-        {!!selectedProfile.bio && <Text style={s.bio}>{selectedProfile.bio}</Text>}
-        {selectedProfile.account_type === 'business' && !!selectedProfile.business_name && <View style={s.businessInfo}><Text style={s.businessName}>{selectedProfile.business_name}</Text>{!!selectedProfile.business_category && <Text style={s.personBio}>{selectedProfile.business_category}</Text>}{!!selectedProfile.business_description && <Text style={s.infoText}>{selectedProfile.business_description}</Text>}</View>}
-        {!!selectedProfile.website_url && <Pressable onPress={openOtherWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{selectedProfile.website_url}</Text></Pressable>}
-      </View>
+    return (
+      <SharedProfileScreen
+        media={otherProfileMedia.covers}
+        displayName={selectedProfile.display_name}
+        username={selectedProfile.username}
+        bio={selectedProfile.bio}
+        website={selectedProfile.website_url}
+        onWebsitePress={openOtherWebsite}
+        accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
+        privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
+        businessName={selectedProfile.business_name}
+        businessCategory={selectedProfile.business_category}
+        businessDescription={selectedProfile.business_description}
+        onScroll={handleProfileScroll}
+      >
       <View style={s.profileBody}>
         <View style={s.stats}>
           <View style={s.stat}><Text style={s.statNum}>{otherFollowingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
@@ -2483,9 +2521,10 @@ export default function App() {
           </View>
         </>}
       </View>
-    </ScrollView>;
-  };
 
+      </SharedProfileScreen>
+    );
+  };
 
   const PublicFeedScreen = () => {
     const [viewportHeight, setViewportHeight] = useState(0);
