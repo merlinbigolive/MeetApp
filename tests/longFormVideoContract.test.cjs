@@ -15,7 +15,10 @@ test('long-form videos use an isolated private bucket and dedicated table', () =
 });
 
 test('ready records require verified landscape media no longer than 15 minutes', () => {
+  assert.match(migration, /duration_ms is not null/i);
   assert.match(migration, /duration_ms between 1 and 900000/i);
+  assert.match(migration, /width is not null/i);
+  assert.match(migration, /height is not null/i);
   assert.match(migration, /width > height/i);
   assert.match(migration, /playback_storage_path is not null/i);
   assert.match(migration, /thumbnail_storage_path is not null/i);
@@ -33,6 +36,9 @@ test('upload intent authenticates the session and never accepts client duration 
   assert.match(edge, /auth\.getUser\(token\)/);
   assert.match(edge, /consume_long_form_video_upload_limit/);
   assert.match(edge, /createSignedUploadUrl/);
+  assert.match(edge, /MEEI_LONG_VIDEO_UPLOADS_ENABLED/);
+  assert.match(edge, /MEEI_LONG_VIDEO_MAX_BYTES/);
+  assert.match(edge, /if \(!uploadsEnabled[\\s\\S]*?return json\(\{ error: "Long-form video uploads are not enabled on this server yet\."/);
   assert.match(edge, /video\/mp4[\s\S]*video\/quicktime[\s\S]*video\/webm/);
   assert.doesNotMatch(edge, /duration_ms|\bwidth\b|\bheight\b/);
   assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
