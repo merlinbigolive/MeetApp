@@ -19,6 +19,18 @@ For both the signed-in user's profile and another user's profile:
 
 Keep the approved typography, spacing, and arrangement unchanged. Do not introduce a new visual theme or redesign.
 
+
+## 1A. One Profile screen — two viewing modes
+
+MEEi has one Profile experience, not two separately designed screens. Implement one shared `ProfileScreen` / presentation component with an explicit viewing mode:
+
+- `own`: render the signed-in user's profile data and owner-only controls such as Edit Profile and Settings. Do not show Follow, Message, or Subscription as self-actions.
+- `other`: render the selected account's profile data and viewer actions: Follow and Message. Render Subscription immediately beside Message only when a trusted server response confirms that this creator currently has an active subscription offering. If the offering is absent, inactive, unavailable, or cannot be verified, hide Subscription.
+
+Both modes must use the exact same media, identity, bio, website, social, stats, Reels, and Posts layout component. The mode may change action controls and privacy-gated content only; it must not change typography, spacing, media placement, or visual hierarchy. Do not maintain separate copies of the profile layout in `Profile` and `OtherProfileScreen`.
+
+The shared component receives profile data and callbacks as props; it must not infer identity from hard-coded sample data. Numeric User ID must come from the account's authoritative profile record. Follow/Message visibility must continue to respect privacy, block state, and existing chat-request rules.
+
 ## 2. Current implementation audit (branch `feature/profile-media-preview`, commit `5fcb132`)
 
 - `Profile` and `OtherProfileScreen` in `App.tsx` still render a top MEEi header, cover backdrop, circular avatar, and the older identity layout. This does not meet the approved layout.
@@ -50,7 +62,7 @@ Reuse the existing published-post data for Posts. Before showing Reels, identify
 1. Complete the profile data-contract audit and agree migration boundaries.
 2. Add additive, reversible SQL migration(s) and automated tests; keep them as repository files only until explicitly approved for deployment.
 3. Update the profile media model/uploader from three to four top-media slots while preserving current preview, confirm, cancel, ownership, signed-URL, compare-and-swap, and cleanup protections.
-4. Refactor both own-profile and other-profile screens to the exact approved layout, using the same reusable profile presentation component so typography and spacing cannot drift.
+4. Replace the duplicated own-profile and other-profile presentation with one shared `ProfileScreen` component and an explicit `own` / `other` viewing mode. Keep layout props/data-driven; mode changes only owner/viewer actions and privacy-gated content.
 5. Add active-visible video playback control; ensure only the visible active profile video plays and all others pause/unload as appropriate.
 6. Wire social links, creator subscription entitlement, wallet aggregates, and Reels only when their trusted data contracts are available.
 7. Run strict TypeScript, unit/integration tests, Expo Android/iOS exports, Android debug build, and review accessibility/contrast and profile privacy behavior.
