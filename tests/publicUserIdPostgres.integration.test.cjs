@@ -129,7 +129,7 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     assert.equal(recoveredA, targetA.toLowerCase());
     const recoveredCurrentCount = await psql(`
       select count(*) from private.public_user_id_registry
-      where owner_user_id = '${A}' and is_current = true and public_user_id = '${targetA}'
+      where owner_user_id = '${A}' and is_current = true and public_user_id = '${targetA.toLowerCase()}'
     `, { db });
     assert.equal(recoveredCurrentCount.stdout.trim(), '1');
     const recoveredOriginalCurrentCount = await psql(`
