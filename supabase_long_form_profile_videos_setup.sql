@@ -52,6 +52,9 @@ create table if not exists public.long_form_videos (
   )
 );
 
+alter table public.long_form_videos
+  add column if not exists processing_started_at timestamptz;
+
 create index if not exists long_form_videos_owner_created_idx
   on public.long_form_videos (user_id, created_at desc);
 create index if not exists long_form_videos_ready_owner_created_idx
