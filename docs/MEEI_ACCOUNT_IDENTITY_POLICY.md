@@ -4,11 +4,10 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ## Username
 
-- Usernames must contain at least four characters; four is the minimum, not a fixed length.
-- Users may use letters, numbers, or a combination of both (for example, `king`, `1234`, or `ab12`).
-- Usernames are stored and displayed in lowercase.
-- Allowed characters: lowercase letters, numbers, comma (,), period/dot (.), underscore (_), and forward slash (/).
-- Do not allow @ or # as part of the stored username.
+- Usernames must be between four and six characters long, inclusive.
+- Users may use lowercase letters (`a-z`), numbers (`0-9`), or a combination of both (for example, `king`, `1234`, `ab12`, or `deenu1`).
+- Do not allow spaces or punctuation/symbols in usernames; in particular, `@`, `#`, comma, period/dot, underscore, and forward slash are not allowed.
+- Usernames are normalized to lowercase before uniqueness checks and storage/display.
 - Usernames must be unique after lowercase normalization.
 - Reserved official MEEi, country-account, Live House, and moderation identities remain protected from ordinary users.
 - Any route or deep link that contains a username must safely encode punctuation, especially slash, rather than treating it as a path separator.
