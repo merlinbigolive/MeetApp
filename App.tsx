@@ -233,127 +233,46 @@ function CoverMediaSlide({ media }: { media: Media }) {
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
   const [visible, setVisible] = useState(true);
-  const [welcome, setWelcome] = useState(false);
-  const [mascotVisible, setMascotVisible] = useState(false);
-  const { width } = useWindowDimensions();
-  const mascotY = useRef(new Animated.Value(42)).current;
+  const { width, height } = useWindowDimensions();
+  const mascotY = useRef(new Animated.Value(-height * 0.34)).current;
   const mascotScale = useRef(new Animated.Value(0.72)).current;
-  const mascotOpacity = useRef(new Animated.Value(0)).current;
-  const mascotFloat = useRef(new Animated.Value(0)).current;
-  const mascotSway = useRef(new Animated.Value(0)).current;
-  const blink = useRef(new Animated.Value(1)).current;
-  const blush = useRef(new Animated.Value(0)).current;
-  const welcomeOpacity = useRef(new Animated.Value(0)).current;
-  const exitOpacity = useRef(new Animated.Value(1)).current;
+  const overlayOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    let alive = true;
-    const entryTimer = setTimeout(() => {
-      if (!alive) return;
-      setMascotVisible(true);
-      Animated.parallel([
-        Animated.spring(mascotY, { toValue: 0, useNativeDriver: true, damping: 12, stiffness: 105 }),
-        Animated.spring(mascotScale, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 100 }),
-        Animated.timing(mascotOpacity, { toValue: 1, duration: 520, useNativeDriver: true }),
-      ]).start();
-    }, 420);
+    Animated.parallel([
+      Animated.timing(mascotY, { toValue: 0, duration: 2050, useNativeDriver: true }),
+      Animated.spring(mascotScale, { toValue: 1, damping: 11, stiffness: 95, useNativeDriver: true }),
+    ]).start();
 
-    const floatLoop = Animated.loop(Animated.sequence([
-      Animated.timing(mascotFloat, { toValue: -7, duration: 1050, useNativeDriver: true }),
-      Animated.timing(mascotFloat, { toValue: 0, duration: 1050, useNativeDriver: true }),
-    ]));
-    const blinkLoop = Animated.loop(Animated.sequence([
-      Animated.delay(1250),
-      Animated.timing(blink, { toValue: 0, duration: 85, useNativeDriver: true }),
-      Animated.timing(blink, { toValue: 1, duration: 125, useNativeDriver: true }),
-      Animated.delay(1850),
-      Animated.timing(blink, { toValue: 0, duration: 85, useNativeDriver: true }),
-      Animated.timing(blink, { toValue: 1, duration: 125, useNativeDriver: true }),
-    ]));
-    const swayLoop = Animated.loop(Animated.sequence([
-      Animated.timing(mascotSway, { toValue: -1, duration: 420, useNativeDriver: true }),
-      Animated.timing(mascotSway, { toValue: 1, duration: 520, useNativeDriver: true }),
-      Animated.timing(mascotSway, { toValue: 0, duration: 360, useNativeDriver: true }),
-      Animated.delay(900),
-    ]));
-    floatLoop.start();
-    blinkLoop.start();
-    swayLoop.start();
+    const finishTimer = setTimeout(() => {
+      Animated.timing(overlayOpacity, { toValue: 0, duration: 260, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) {
+          setVisible(false);
+          onComplete?.();
+        }
+      });
+    }, 2580);
 
-    const blushLoop = Animated.sequence([
-      Animated.delay(900),
-      Animated.timing(blush, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.delay(850),
-      Animated.timing(blush, { toValue: 0.35, duration: 450, useNativeDriver: true }),
-    ]);
-    blushLoop.start();
+    return () => clearTimeout(finishTimer);
+  }, [height, mascotScale, mascotY, onComplete, overlayOpacity]);
 
-    const welcomeTimer = setTimeout(() => {
-      if (!alive) return;
-      setWelcome(true);
-      Animated.timing(welcomeOpacity, { toValue: 1, duration: 760, useNativeDriver: true }).start();
-    }, 3900);
-
-    return () => {
-      alive = false;
-      clearTimeout(entryTimer);
-      clearTimeout(welcomeTimer);
-      floatLoop.stop();
-      blinkLoop.stop();
-      swayLoop.stop();
-      blushLoop.stop();
-    };
-  }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, welcomeOpacity]);
-
-  const continueIntoApp = () => {
-    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(); });
-  };
   if (!visible) return null;
-
-  const openingMascotWidth = Math.min(width * 0.64, 270);
-  const welcomeMascotWidth = Math.min(width * 0.48, 190);
-  const blinkLineOpacity = blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const swayRotation = mascotSway.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] });
+  const mascotSize = Math.min(width * 0.76, 270);
 
   return (
-    <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, opacity: exitOpacity }}>
-      <View style={{ flex: 1, backgroundColor: welcome ? '#F8FCFF' : '#0789F5', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', width: width * 1.2, height: width * 1.2, borderRadius: width, backgroundColor: welcome ? '#E6F5FF' : '#159BFF', top: -width * 0.68, right: -width * 0.42 }} />
-        <View style={{ position: 'absolute', width: width * 0.92, height: width * 0.92, borderRadius: width, backgroundColor: welcome ? '#EFF9FF' : '#0075E9', bottom: -width * 0.48, left: -width * 0.35 }} />
-        {!welcome ? (
-          <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, width: '100%' }}>
-            <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: swayRotation }, { scale: mascotScale }] }}>
-              <View style={{ width: openingMascotWidth, height: openingMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-                <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '37%', top: '35%', width: '13%', height: 7, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '65%', top: '37%', width: '13%', height: 7, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '29%', top: '43%', width: '12%', height: 9, borderRadius: 10, backgroundColor: '#FF7DAA', opacity: blush }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', right: '27%', top: '44%', width: '12%', height: 9, borderRadius: 10, backgroundColor: '#FF7DAA', opacity: blush }} />
-              </View>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900', letterSpacing: 2.4, marginTop: 12 }}>HELLO THERE!</Text>
-            </Animated.View>
-            {!mascotVisible && <View style={{ alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text><Text style={{ color: '#EAF7FF', fontSize: 13, marginTop: 8 }}>Connect · Chat · Make Friends</Text></View>}
-          </View>
-        ) : (
-          <Animated.View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, width: '100%', opacity: welcomeOpacity }}>
-            <View style={{ width: welcomeMascotWidth, height: welcomeMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-              <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: '100%', height: '100%', transform: [{ translateY: mascotFloat }, { rotate: swayRotation }] }} />
-              <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '37%', top: '35%', width: '13%', height: 6, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-              <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '65%', top: '37%', width: '13%', height: 6, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-            </View>
-            <Text style={{ color: '#087FEA', fontSize: 36, fontWeight: '900', letterSpacing: 1.5, marginTop: 8 }}>MEEi</Text>
-            <Text style={{ color: '#142E49', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
-            <Text style={{ color: '#71879A', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Connect with amazing people{ '\n' }around the world!</Text>
-            <Pressable onPress={continueIntoApp} style={{ marginTop: 34, width: Math.min(width - 64, 300), paddingVertical: 15, borderRadius: 28, backgroundColor: '#0789F5', alignItems: 'center', shadowColor: '#0789F5', shadowOpacity: 0.22, shadowRadius: 12, elevation: 4 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Continue →</Text>
-            </Pressable>
-          </Animated.View>
-        )}
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, opacity: overlayOpacity }}>
+      <View style={{ flex: 1, backgroundColor: '#F5F9F0', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', width: width * 1.12, height: width * 1.12, borderRadius: width, backgroundColor: '#E5F3D6', top: -width * 0.62, right: -width * 0.4 }} />
+        <View style={{ position: 'absolute', width: width * 0.9, height: width * 0.9, borderRadius: width, backgroundColor: '#EDF7E6', bottom: -width * 0.42, left: -width * 0.34 }} />
+        <Text style={{ position: 'absolute', top: Math.max(54, height * 0.1), color: '#162515', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text>
+        <Animated.View style={{ alignItems: 'center', transform: [{ translateY: mascotY }, { scale: mascotScale }] }}>
+          <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: mascotSize, height: mascotSize }} />
+          <Text style={{ color: '#29442A', fontSize: 13, fontWeight: '800', letterSpacing: 1.6, marginTop: 8 }}>LET'S MEET! ✨</Text>
+        </Animated.View>
       </View>
     </Animated.View>
   );
 }
-
 
 const CHAT_EMOJI_CATEGORIES = [
   { label: 'Smileys', icon: '😀', emojis: '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😛 😜 🤪 🤗 🤔 🫡 🤭 🫢 😎 🥳 😭 😢 😤 😡 🤯 🥹 🫶'.split(' ') },
