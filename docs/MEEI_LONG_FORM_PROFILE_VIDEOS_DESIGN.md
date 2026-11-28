@@ -123,7 +123,7 @@ The approved upload caps are **720p: 100 MiB (104,857,600 bytes)** and **1080p: 
 
 **Worker implementation foundation added (repository only):**
 
-- `workers/long-form-video/index.mjs` is a self-hosted Node worker using FFprobe/FFmpeg. It checks the downloaded object's actual byte count, probes duration/dimensions/codec, enforces the approved 720p/1080p caps and 900-second limit, transcodes an MP4 rendition, creates a JPEG thumbnail, and only then attempts the `ready` transition.
+- `workers/long-form-video/index.mjs` is a self-hosted Node worker using FFprobe/FFmpeg. It checks the downloaded object's actual byte count, probes duration/dimensions/codec, enforces the approved 720p/1080p caps and 900-second limit, transcodes an MP4 rendition with tier-specific bitrate ceilings (720p: 800 kbps target / 1,000 kbps max; 1080p: 1,500 kbps target / 1,800 kbps max), creates a JPEG thumbnail, and only then attempts the `ready` transition.
 - `workers/long-form-video/Dockerfile` packages FFmpeg without selecting a paid media vendor.
 - The worker waits for Storage to confirm that the signed upload has completed before claiming a row, and claims with a conditional `uploading` status update to reduce duplicate processing.
 - `supabase/functions/long-form-video-playback-url/index.ts` authenticates the viewer, reads only `ready` rows through the viewer's RLS context, rate-limits requests (60 per account per 10 minutes), and then issues a one-hour signed URL for the stored rendition.
