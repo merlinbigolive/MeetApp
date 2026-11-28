@@ -13,7 +13,7 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ## Numeric User ID
 
-- Assign every new account a unique six-digit numeric User ID (exactly six decimal digits, including any leading zero if the allocation format permits it).
+- Assign every new account a unique six-digit numeric User ID in the range 100000–999999 (exactly six decimal digits; no leading zero).
 - The six-digit value `123456` is permanently reserved by MEEi and must never be assigned, claimed, selected, or restored as any user's public User ID. Enforce this reservation server-side/database-side, not only in the client.
 - A user may request one free ID change every six months.
 - A user may instead use SVIP Points for unlimited ID resets/changes, at a cost of 50 SVIP Points per successful SVIP action.
