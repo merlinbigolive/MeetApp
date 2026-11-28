@@ -7,6 +7,7 @@ import {
   MAX_1080P_BYTES,
   validateMediaMetadata,
   getTranscodeSettings,
+  getDisplayDimensions,
 } from "../workers/long-form-video/index.mjs";
 
 test("accepts 720p up to 100 MiB", () => {
@@ -68,4 +69,19 @@ test("uses the approved tier-specific video and audio bitrate settings", () => {
     audioBitrate: "96k",
   });
   assert.throws(() => getTranscodeSettings("4k"), /unsupported_transcode_tier/);
+});
+
+test("uses display orientation when rotation metadata is present", () => {
+  assert.deepEqual(getDisplayDimensions({ width: 1920, height: 1080, rotation: 90 }), {
+    width: 1080,
+    height: 1920,
+  });
+  assert.deepEqual(getDisplayDimensions({ width: 1920, height: 1080, rotation: -90 }), {
+    width: 1080,
+    height: 1920,
+  });
+  assert.deepEqual(getDisplayDimensions({ width: 1920, height: 1080, rotation: 180 }), {
+    width: 1920,
+    height: 1080,
+  });
 });
