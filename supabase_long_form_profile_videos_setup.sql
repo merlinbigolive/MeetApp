@@ -110,11 +110,23 @@ create table if not exists private.long_form_video_upload_limits (
 );
 alter table private.long_form_video_upload_limits enable row level security;
 revoke all on private.long_form_video_upload_limits from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant select, insert, update on private.long_form_video_upload_limits to authenticated;
+drop policy if exists "long_form_upload_limit_self_read" on private.long_form_video_upload_limits;
+create policy "long_form_upload_limit_self_read" on private.long_form_video_upload_limits
+for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "long_form_upload_limit_self_insert" on private.long_form_video_upload_limits;
+create policy "long_form_upload_limit_self_insert" on private.long_form_video_upload_limits
+for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "long_form_upload_limit_self_update" on private.long_form_video_upload_limits;
+create policy "long_form_upload_limit_self_update" on private.long_form_video_upload_limits
+for update to authenticated using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 create or replace function public.consume_long_form_video_upload_limit()
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, private, pg_temp
 as $function$
 declare
@@ -151,6 +163,17 @@ create table if not exists private.long_form_video_playback_limits (
 );
 alter table private.long_form_video_playback_limits enable row level security;
 revoke all on private.long_form_video_playback_limits from public, anon, authenticated;
+grant select, insert, update on private.long_form_video_playback_limits to authenticated;
+drop policy if exists "long_form_playback_limit_self_read" on private.long_form_video_playback_limits;
+create policy "long_form_playback_limit_self_read" on private.long_form_video_playback_limits
+for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "long_form_playback_limit_self_insert" on private.long_form_video_playback_limits;
+create policy "long_form_playback_limit_self_insert" on private.long_form_video_playback_limits
+for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "long_form_playback_limit_self_update" on private.long_form_video_playback_limits;
+create policy "long_form_playback_limit_self_update" on private.long_form_video_playback_limits
+for update to authenticated using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 create or replace function public.consume_long_form_video_playback_limit()
 returns boolean
