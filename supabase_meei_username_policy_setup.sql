@@ -1,6 +1,6 @@
 -- MEEi username policy and official-name reservation.
--- Run once in Supabase SQL Editor after the base schema is installed.
--- Usernames are stored lowercase, without @ or #, and protected by a database trigger.
+-- Run only in an isolated Supabase test project after the base schema is installed.
+-- Usernames are stored lowercase, 4-6 alphanumeric characters, and protected by a database trigger.
 
 create table if not exists public.reserved_usernames (
   normalized_name text primary key,
@@ -88,7 +88,7 @@ set search_path = public
 as $$
 declare
   normalized text;
-  request_role text := coalesce(auth.role(), current_setting('request.jwt.claim.role', true), '');
+  request_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
 begin
   if new.username is null then
     raise exception 'Username is required.';
@@ -139,7 +139,7 @@ comment on function public.enforce_meei_username_policy() is
     raise exception 'Username must be 4-6 characters and contain only letters or numbers. Spaces and symbols are not allowed.';
   end if;
 
-  normalized := regexp_replace(new.username, '[^a-z0-9]', '', 'g');
+  normalized := new.username;
 
   -- Reserve MEEI followed by digits for official country-code identities.
   if request_role <> 'service_role' then
@@ -168,4 +168,4 @@ create unique index if not exists profiles_username_lower_unique
 comment on table public.reserved_usernames is
   'Private reservation registry for official MEEi brand and Moderation Team usernames. Do not grant client read access.';
 comment on function public.enforce_meei_username_policy() is
-  'Normalizes usernames to lowercase and blocks @/#, invalid characters, and reserved MEEi identities on every profile insert/update.';
+  'Normalizes usernames to lowercase, enforces 4-6 alphanumeric characters, and blocks reserved MEEi identities including 123456 on every profile insert/update.';
