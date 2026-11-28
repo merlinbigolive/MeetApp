@@ -8,6 +8,7 @@ import {
   validateMediaMetadata,
   getTranscodeSettings,
   getDisplayDimensions,
+  validateUploadedSize,
 } from "../workers/long-form-video/index.mjs";
 
 test("accepts 720p up to 100 MiB", () => {
@@ -69,6 +70,13 @@ test("uses the approved tier-specific video and audio bitrate settings", () => {
     audioBitrate: "96k",
   });
   assert.throws(() => getTranscodeSettings("4k"), /unsupported_transcode_tier/);
+});
+
+test("rejects uploaded objects whose actual byte size differs from the declared size", () => {
+  assert.equal(validateUploadedSize(1024, 1024), 1024);
+  assert.throws(() => validateUploadedSize(1025, 1024), /source_file_size_mismatch/);
+  assert.throws(() => validateUploadedSize(0, 0), /source_file_size_mismatch/);
+  assert.throws(() => validateUploadedSize(1024, Number.NaN), /source_file_size_mismatch/);
 });
 
 test("uses display orientation when rotation metadata is present", () => {
