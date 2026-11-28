@@ -91,3 +91,25 @@ TUS is not ready to replace the current upload until actual byte progress, inter
 - Expo FileSystem's modern `File` / `Directory` API supports copying/moving files. The current online Expo documentation redirected the SDK 54 URL to the latest SDK docs during this review, so implementation must still confirm the exact installed SDK 54 package/API versions from Expo's SDK 54 compatibility data before coding.
 
 Sources reviewed: Supabase Storage resumable upload docs; tus-js-client React Native and URL storage API docs; Expo FileSystem and SecureStore docs. See the implementation PR description for source links and test evidence when code is added.
+
+
+## SDK 54 compatibility decision (verified against the SDK 54 release branch)
+
+The Expo SDK 54 `bundledNativeModules.json` declares:
+
+- `expo-file-system: ~19.0.24`
+- `expo-secure-store: ~15.0.8`
+
+These are the compatible ranges to use if/when the pilot adds the modules. Do not install latest SDK 58/57 package versions into this SDK 54 app. The SDK 54 release notes confirm that the modern object-based FileSystem API is stable in SDK 54; use the SDK 54 package's `File`, `Directory`, and `Paths` API rather than deprecated legacy methods.
+
+### Resume-record storage decision for the prototype
+
+- Copy selected media into the app's persistent `Paths.document` area before starting the network transfer. Use a unique generated local filename; do not use the user's original filename as a path.
+- Keep non-secret metadata (account ID, upload record ID, object path, local file URI, MIME type, byte size, timestamps, and gallery slot intent) in a small versioned AsyncStorage record. This metadata alone must never authorize upload/resume.
+- Store the TUS upload URL separately in Expo SecureStore under a per-upload key, with device-protected storage defaults. Never place it in AsyncStorage, logs, analytics, crash reports, or user-visible errors.
+- Because SecureStore can reject large values on some iOS versions (historically around 2 KB), enforce a conservative URL-length limit before saving. If a URL cannot be securely persisted, do not silently fall back to plaintext storage; report that cross-restart resume is unavailable for that attempt and use the safe fresh-upload path.
+- On resume, require the current Supabase session, compare its authenticated user ID to the record's owner, verify the local file still exists and its size matches, check record age against the upload-session expiry policy, and only then create a TUS client with a fresh access token. Never persist access/refresh tokens.
+- On sign-out/account switch, do not allow records belonging to another user to be enumerated for resume. Clean up that account's local pending records only according to an explicit retention policy; do not delete another account's pending uploads.
+- On successful metadata commit or explicit discard, remove the SecureStore URL, AsyncStorage record, and app-private temporary media file. On retryable failure, preserve them until expiry or user discard.
+
+This is a conservative prototype decision, not yet proven on physical iOS/Android devices. Add instrumentation-free tests for oversized SecureStore URL handling, owner mismatch, expired records, missing local file, and cleanup idempotency before wiring it into the app.
