@@ -149,10 +149,10 @@ values (
   'meei-long-form-videos',
   'meei-long-form-videos',
   false,
-  104857600,
+  209715200,
   array['video/mp4', 'video/quicktime', 'video/webm']
 )
 on conflict (id) do update set
   public = false,
-  file_size_limit = null,
+  file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
