@@ -68,7 +68,7 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
   const [ratio, setRatio] = useState(1);
-  const height = Math.min(520, Math.max(220, width / ratio));
+  const height = width / ratio;
   return (
     <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Image
@@ -90,7 +90,7 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const available = media.filter(item => !!item.uri && !item.unavailable);
   if (!available.length) return null;
   return (
-    <View style={{ width, marginLeft: -16, marginRight: -16 }}>
+    <View style={{ width }}>
       <ScrollView
         horizontal
         pagingEnabled
@@ -2357,7 +2357,7 @@ export default function App() {
       lastProfileScrollY.current = y;
     }}>
       <ProfileEdgeGallery media={covers} onOpen={setViewer} />
-      <View style={s.identity}>
+      <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{name}</Text></View>
         <Text style={s.username}>{username.replace(/[@#]/g, '')}</Text>
         {accountType === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
@@ -2440,7 +2440,7 @@ export default function App() {
       lastProfileScrollY.current = y;
     }}>
       <ProfileEdgeGallery media={otherProfileMedia.covers} onOpen={setViewer} />
-      <View style={s.identity}>
+      <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{selectedProfile.display_name}</Text></View>
         <Text style={s.username}>{selectedProfile.username.replace(/[@#]/g, '')}</Text>
         {selectedProfile.is_private && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Private Account</Text></View>}
