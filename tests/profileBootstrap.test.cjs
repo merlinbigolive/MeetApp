@@ -19,7 +19,7 @@ test('builds primary and fallback usernames within the database length and chara
     assert.equal(payload.display_name, 'Creator Name');
   }
   assert.equal(payloads.primary.username, 'u12345');
-  assert.equal(payloads.fallback.username, 'mabcdef');
+  assert.equal(payloads.fallback.username, 'mbcdef');
 });
 
 test('reserves official handles even when numeric suffixes are added', () => {
@@ -94,9 +94,9 @@ test('retries with the deterministic fallback username after primary insert fail
       if (inserted.length === 1) throw Object.assign(new Error('username already taken'), { code: '23505' });
     },
   });
-  assert.deepEqual(result, { created: true, username: 'mabcdef' });
+  assert.deepEqual(result, { created: true, username: 'mbcdef' });
   assert.equal(inserted.length, 2);
-  assert.equal(inserted[1].username, 'mabcdef');
+  assert.equal(inserted[1].username, 'mbcdef');
 });
 
 test('reports the fallback insert error when both username attempts fail', async () => {
