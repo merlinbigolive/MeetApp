@@ -39,7 +39,12 @@ test('custom Public User ID accepts 4-6 alphanumeric characters and rejects symb
   for (const value of ['123', 'abcdefg', 'ab-cd', 'ab cd', 'ab_cd', '']) {
     assert.equal(validId.test(value), false, value);
   }
-  assert.match(sql, /p_new_id := lower\\(btrim\\(p_new_id\\)\\)/);
+  assert.ok(sql.includes('p_new_id := lower(btrim(p_new_id))'));
+  assert.ok(sql.includes("p_new_id !~ '^[a-z0-9]{4,6}
+  assert.match(sql, /p_new_id !~ '\\^\\[a-z0-9\\]\\{4,6\\}\\\$'/);
+  assert.match(sql, /p_new_id = '123456'/);
+});
+"));
   assert.match(sql, /p_new_id !~ '\\^\\[a-z0-9\\]\\{4,6\\}\\\$'/);
   assert.match(sql, /p_new_id = '123456'/);
 });
