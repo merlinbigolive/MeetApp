@@ -266,7 +266,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
         <View style={{ position: 'absolute', width: width * 0.9, height: width * 0.9, borderRadius: width, backgroundColor: '#EDF7E6', bottom: -width * 0.42, left: -width * 0.34 }} />
         <Text style={{ position: 'absolute', top: Math.max(54, height * 0.1), color: '#162515', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text>
         <Animated.View style={{ alignItems: 'center', transform: [{ translateY: mascotY }, { scale: mascotScale }] }}>
-          <Animated.Image source={require('./assets/meei_mascot_intro.gif')} resizeMode="contain" style={{ width: mascotSize, height: mascotSize }} />
+          <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: mascotSize, height: mascotSize }} />
           <Text style={{ color: '#29442A', fontSize: 13, fontWeight: '800', letterSpacing: 1.6, marginTop: 8 }}>LET'S MEET! ✨</Text>
         </Animated.View>
       </View>
