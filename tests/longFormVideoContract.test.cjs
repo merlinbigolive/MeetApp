@@ -1,5 +1,3 @@
-  assert.match(migration, /return v_count <= 3/i);
-  assert.match(migration, /interval '10 minutes'/i);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
