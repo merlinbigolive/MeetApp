@@ -4,9 +4,6 @@
 -- explicit owner approval. This script does not enable SVIP billing or point spending.
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to authenticated;
-
 alter table public.profiles
   add column if not exists public_user_id char(6);
 
@@ -45,8 +42,12 @@ create table if not exists private.public_user_id_history (
 alter table private.public_user_id_registry enable row level security;
 alter table private.public_user_id_accounts enable row level security;
 alter table private.public_user_id_history enable row level security;
-revoke all on all tables in schema private from public, anon, authenticated;
-revoke all on all sequences in schema private from public, anon, authenticated;
+revoke all on table
+  private.public_user_id_registry,
+  private.public_user_id_accounts,
+  private.public_user_id_history
+from public, anon, authenticated;
+revoke all on sequence private.public_user_id_history_id_seq from public, anon, authenticated;
 
 create or replace function private.assign_public_user_id(p_user_id uuid)
 returns char(6)
@@ -93,7 +94,8 @@ begin
 
   raise exception 'Unable to allocate a unique Public User ID. Please retry.';
 end;
-$$;
+$;
+revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
 
 create or replace function private.assign_public_user_id_before_profile_insert()
 returns trigger
@@ -109,7 +111,8 @@ begin
   new.public_user_id := private.assign_public_user_id(new.id);
   return new;
 end;
-$$;
+$;
+revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
 
 -- Backfill existing profiles before making the public ID mandatory.
 do $$
@@ -267,7 +270,8 @@ begin
 
   return p_new_id;
 end;
-$$;
+$;
+revoke all on function private.change_public_user_id(text) from public, anon;
 
 -- Public RPC is invoker-rights; the private implementation checks auth.uid()
 -- and runs with its tightly scoped owner privileges.
@@ -278,13 +282,10 @@ security invoker
 set search_path = pg_catalog, public, private
 as $$
   select private.change_public_user_id(p_new_id);
-$$;
-
-revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
-revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
-revoke all on function private.change_public_user_id(text) from public, anon;
-grant execute on function private.change_public_user_id(text) to authenticated;
+$;
 revoke all on function public.change_public_user_id(text) from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
