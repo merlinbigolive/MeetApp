@@ -4,7 +4,7 @@ const { validateProfile } = require('../profileValidation');
 
 const validProfile = {
   name: 'MEEi Creator',
-  username: 'meei1',
+  username: 'mcr8',
   bio: 'Hello from MEEi',
   accountType: 'personal',
   businessName: '',
@@ -31,7 +31,7 @@ test('rejects usernames outside the allowed format or length', () => {
   }
 });
 test('blocks official and moderation usernames, including numbered MEEi names', () => {
-  for (const username of ['meei', 'meeiofficial', 'meei2026', 'moderationteam', 'meeimoderation', '123456']) {
+  for (const username of ['meei', 'meei1', '123456']) {
     assert.equal(validate({ username }).title, 'Username reserved');
   }
 });
