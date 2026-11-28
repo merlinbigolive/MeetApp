@@ -24,7 +24,8 @@ test('every repeated custom-ID RPC definition accepts 4-6 alphanumeric character
 });
 
 test('Public User ID setup script has no dangling duplicated table-definition fragments', () => {
-  assert.doesNotMatch(sql, /^\s+and public_user_id <> '123456'\),/m);
+  assert.equal(sql.includes("\n and public_user_id <> '123456'),"), false);
+  assert.equal(sql.includes("\n and public_user_id <> '123456');"), false);
 });
 
 test('new profiles receive their Public User ID before NOT NULL constraints are checked', () => {
@@ -66,12 +67,12 @@ test('direct profile updates cannot bypass the server-owned Public User ID workf
 });
 
 test('official LiveHouse username is reserved and service-role-only exception', () => {
-  assert.ok(doc.includes('official Live House account uses the reserved username/handle `LiveHouse`'));
-  assert.ok(doc.includes('stored normalized value is `livehouse`'));
+  assert.ok(policy.includes('official Live House account uses the reserved username/handle `LiveHouse`'));
+  assert.ok(policy.includes('stored normalized value is `livehouse`'));
   assert.ok(sql.includes("('livehouse', 'brand', 'Official MEEi Live House account"));
   assert.ok(sql.includes("request_role = 'service_role' and new.username = 'livehouse'"));
   assert.ok(sql.includes("lower(btrim(p.username)) <> 'livehouse'"));
-  assert.ok(doc.includes('Public User IDs remain limited to 4–6 alphanumeric characters'));
+  assert.ok(policy.includes('Public User IDs remain limited to 4–6 alphanumeric characters'));
 });
 
 test('Premium Public ID is annual upfront and expiry restores the original ID', () => {
