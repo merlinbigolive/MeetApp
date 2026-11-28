@@ -1,0 +1,226 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+export const MiB = 1024 * 1024;
+export const MAX_DURATION_SECONDS = 15 * 60;
+export const MAX_720P_BYTES = 100 * MiB;
+export const MAX_1080P_BYTES = 200 * MiB;
+
+export function validateMediaMetadata({ sizeBytes, durationSeconds, width, height }) {
+  if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
+    throw new Error("invalid_file_size");
+  }
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > MAX_DURATION_SECONDS) {
+    throw new Error("duration_limit_exceeded");
+  }
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= height || height <= 0) {
+    throw new Error("landscape_video_required");
+  }
+  if (height > 1080) throw new Error("resolution_above_1080p");
+  const maxBytes = height <= 720 ? MAX_720P_BYTES : MAX_1080P_BYTES;
+  if (sizeBytes > maxBytes) throw new Error(height <= 720 ? "720p_file_size_limit_exceeded" : "1080p_file_size_limit_exceeded");
+  return { maxBytes, tier: height <= 720 ? "720p" : "1080p" };
+}
+
+function requiredEnv(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing required environment variable: ${name}`);
+  return value;
+}
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const BUCKET = "meei-long-form-videos";
+const POLL_MS = Math.max(1000, Number(process.env.WORKER_POLL_MS || 5000));
+
+async function api(path, init = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+    signal: AbortSignal.timeout(60_000),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`supabase_http_${response.status}: ${body.slice(0, 300)}`);
+  return body ? JSON.parse(body) : null;
+}
+
+async function storageRequest(path, init = {}) {
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    ...init,
+    headers: {
+      apikey: SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      ...(init.headers || {}),
+    },
+    signal: AbortSignal.timeout(10 * 60_000),
+  });
+  if (!response.ok) throw new Error(`storage_http_${response.status}`);
+  return response;
+}
+
+function run(binary, args, timeoutMs = 10 * 60_000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+    child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+    child.on("error", (error) => { clearTimeout(timer); reject(error); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve({ stdout, stderr });
+      else reject(new Error(`${binary}_failed_${code}: ${stderr.slice(-500)}`));
+    });
+  });
+}
+
+async function probe(inputPath) {
+  const { stdout } = await run("ffprobe", [
+    "-v", "error", "-select_streams", "v:0",
+    "-show_entries", "stream=codec_name,width,height:format=duration",
+    "-of", "json", inputPath,
+  ], 60_000);
+  const parsed = JSON.parse(stdout);
+  const stream = parsed.streams?.[0];
+  if (!stream) throw new Error("video_stream_missing");
+  const durationSeconds = Number(parsed.format?.duration);
+  const width = Number(stream.width);
+  const height = Number(stream.height);
+  if (!["h264", "hevc", "vp9", "av1", "mpeg4"].includes(stream.codec_name)) {
+    throw new Error("unsupported_video_codec");
+  }
+  return { durationSeconds, width, height, codec: stream.codec_name };
+}
+
+async function downloadOriginal(row, targetPath) {
+  const objectPath = row.original_storage_path.split("/").map(encodeURIComponent).join("/");
+  const response = await storageRequest(objectPath);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  await import("node:fs/promises").then(({ writeFile }) => writeFile(targetPath, bytes, { flag: "wx" }));
+  return bytes.byteLength;
+}
+
+async function uploadObject(objectPath, bytes, contentType) {
+  const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  const response = await storageRequest(encodedPath, {
+    method: "POST",
+    headers: { "Content-Type": contentType, "x-upsert": "true" },
+    body: bytes,
+  });
+  await response.arrayBuffer();
+}
+
+async function processRow(row) {
+  const workDir = await mkdtemp(join(tmpdir(), "meei-video-"));
+  const inputPath = join(workDir, "source.bin");
+  const outputPath = join(workDir, "playback.mp4");
+  const thumbnailPath = join(workDir, "thumbnail.jpg");
+  try {
+    const actualBytes = await downloadOriginal(row, inputPath);
+    const metadata = await probe(inputPath);
+    const tier = validateMediaMetadata({
+      sizeBytes: actualBytes,
+      durationSeconds: metadata.durationSeconds,
+      width: metadata.width,
+      height: metadata.height,
+    });
+
+    const targetHeight = tier.tier === "720p" ? 720 : 1080;
+    await run("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y", "-i", inputPath,
+      "-map", "0:v:0", "-map", "0:a?",
+      "-vf", `scale=-2:min(${targetHeight},ih)`,
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+      "-movflags", "+faststart", outputPath,
+    ]);
+    await run("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y", "-ss", "2",
+      "-i", outputPath, "-frames:v", "1", "-vf", "scale=1280:-2",
+      "-q:v", "3", thumbnailPath,
+    ]);
+
+    const playbackPath = `${row.user_id}/${row.id}/playback.mp4`;
+    const posterPath = `${row.user_id}/${row.id}/thumbnail.jpg`;
+    await uploadObject(playbackPath, await readFile(outputPath), "video/mp4");
+    await uploadObject(posterPath, await readFile(thumbnailPath), "image/jpeg");
+
+    const result = await api(
+      `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          status: "ready",
+          duration_ms: Math.round(metadata.durationSeconds * 1000),
+          width: metadata.width,
+          height: metadata.height,
+          playback_storage_path: playbackPath,
+          thumbnail_storage_path: posterPath,
+          failure_reason: null,
+          updated_at: new Date().toISOString(),
+        }),
+      },
+    );
+    if (!Array.isArray(result) || result.length !== 1) {
+      throw new Error("ready_state_finalize_conflict");
+    }
+    console.log(JSON.stringify({ event: "video_ready", video_id: row.id, tier: tier.tier }));
+  } catch (error) {
+    const reason = String(error?.message || "processing_failed").slice(0, 180);
+    await api(`long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "failed", failure_reason: reason, updated_at: new Date().toISOString() }),
+    }).catch(() => {});
+    console.error(JSON.stringify({ event: "video_failed", video_id: row.id, reason }));
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+}
+
+async function claimNext() {
+  const rows = await api("long_form_videos?select=id,user_id,original_storage_path,status&status=eq.uploading&order=created_at.asc&limit=1");
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  const row = rows[0];
+  const claimed = await api(
+    `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.uploading`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ status: "processing", updated_at: new Date().toISOString() }),
+    },
+  );
+  return Array.isArray(claimed) && claimed.length === 1 ? claimed[0] : null;
+}
+
+export async function startWorker() {
+  requiredEnv("SUPABASE_URL");
+  requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+  console.log(JSON.stringify({ event: "worker_started", poll_ms: POLL_MS }));
+  while (true) {
+    try {
+      const row = await claimNext();
+      if (row) await processRow(row);
+      else await sleep(POLL_MS);
+    } catch (error) {
+      console.error(JSON.stringify({ event: "worker_loop_error", reason: String(error?.message || error).slice(0, 200) }));
+      await sleep(POLL_MS);
+    }
+  }
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  startWorker().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
