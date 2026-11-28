@@ -46,8 +46,8 @@ revoke all on table
   private.public_user_id_registry,
   private.public_user_id_accounts,
   private.public_user_id_history
-from public, anon, authenticated;
-revoke all on sequence private.public_user_id_history_id_seq from public, anon, authenticated;
+from public, anon, authenticated, service_role;
+revoke all on sequence private.public_user_id_history_id_seq from public, anon, authenticated, service_role;
 
 create or replace function private.assign_public_user_id(p_user_id uuid)
 returns char(6)
@@ -110,7 +110,7 @@ begin
   raise exception 'Unable to allocate a unique Public User ID. Please retry.';
 end;
 $$;
-revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
+revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated, service_role;
 
 create or replace function private.assign_public_user_id_before_profile_insert()
 returns trigger
@@ -127,7 +127,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
+revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated, service_role;
 
 -- Fail closed if a pre-existing public ID has no matching permanent owner reservation.
 do $$
@@ -220,7 +220,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function private.guard_public_user_id_update() from public, anon, authenticated;
+revoke all on function private.guard_public_user_id_update() from public, anon, authenticated, service_role;
 
 drop trigger if exists profiles_guard_public_user_id_update on public.profiles;
 create trigger profiles_guard_public_user_id_update
@@ -337,7 +337,7 @@ begin
   return p_new_id;
 end;
 $$;
-revoke all on function private.change_public_user_id(text) from public, anon;
+revoke all on function private.change_public_user_id(text) from public, anon, service_role;
 
 -- Public RPC is invoker-rights; the private implementation checks auth.uid()
 -- and runs with its tightly scoped owner privileges.
@@ -349,7 +349,7 @@ set search_path = pg_catalog, public, private
 as $$
   select private.change_public_user_id(p_new_id);
 $$;
-revoke all on function public.change_public_user_id(text) from public, anon;
+revoke all on function public.change_public_user_id(text) from public, anon, service_role;
 grant usage on schema private to authenticated;
 grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
