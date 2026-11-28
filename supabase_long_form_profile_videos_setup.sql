@@ -27,7 +27,7 @@ create table if not exists public.long_form_videos (
   thumbnail_storage_path text unique,
   mime_type text not null
     check (mime_type in ('video/mp4', 'video/quicktime', 'video/webm')),
-  declared_size_bytes bigint not null check (declared_size_bytes > 0),
+  declared_size_bytes bigint not null check (declared_size_bytes between 1 and 209715200),
   duration_ms integer,
   width integer,
   height integer,
@@ -42,6 +42,7 @@ create table if not exists public.long_form_videos (
       and width is not null
       and height is not null
       and width > height
+      and height <= 1080
       and width > 0
       and height > 0
       and playback_storage_path is not null
