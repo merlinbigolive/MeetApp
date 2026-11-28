@@ -37,7 +37,10 @@ create table if not exists public.long_form_videos (
   constraint long_form_videos_verified_media_check check (
     (status <> 'ready')
     or (
-      duration_ms between 1 and 900000
+      duration_ms is not null
+      and duration_ms between 1 and 900000
+      and width is not null
+      and height is not null
       and width > height
       and width > 0
       and height > 0
