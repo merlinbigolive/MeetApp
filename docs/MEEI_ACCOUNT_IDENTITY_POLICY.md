@@ -13,14 +13,16 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ## Numeric User ID
 
-- Assign every new account a unique seven-digit numeric User ID.
+- Assign every new account a unique six-digit numeric User ID (exactly six decimal digits, including any leading zero if the allocation format permits it).
+- The six-digit value `123456` is permanently reserved by MEEi and must never be assigned, claimed, selected, or restored as any user's public User ID. Enforce this reservation server-side/database-side, not only in the client.
 - A user may request one free ID change every six months.
 - A user may instead use SVIP Points for unlimited ID resets/changes, at a cost of 50 SVIP Points per successful SVIP action.
 - SVIP actions are not subject to the six-month waiting period.
-- An SVIP reset restores the exact original seven-digit numeric ID assigned when the account was first created; it does not generate an arbitrary replacement ID.
+- An SVIP reset restores the exact original six-digit numeric ID assigned when the account was first created; it does not generate an arbitrary replacement ID.
 - The original ID must remain permanently reserved to that same account and must never be assigned to another user.
-- Any newly selected ID must be seven digits, unique, and reserved atomically on the server.
+- Any newly selected ID must be exactly six digits, must not equal the permanently reserved value `123456`, and must be unique and reserved atomically on the server.
 - Keep an auditable server-side history of ID changes, including method, timestamp, and SVIP deduction where applicable.
+- Validate six-digit format, reserved values, uniqueness, ownership, cooldowns, and SVIP balance on the server for every assignment/change/reset path. Never rely on client-side validation alone.
 
 ## Date of birth
 
