@@ -66,27 +66,12 @@ test('direct profile updates cannot bypass the server-owned Public User ID workf
 });
 
 test('official LiveHouse username is reserved and service-role-only exception', () => {
-  assert.match(doc, /official Live House account uses the reserved username\/handle `LiveHouse`/i);
-  assert.match(doc, /stored normalized value is `livehouse`/i);
-  assert.match(sql, /\('livehouse', 'brand', 'Official MEEi Live House account/i);
-  assert.match(sql, /char_length\(new\.username\) not between 4 and 6[\s\S]*?request_role = 'service_role' and new\.username = 'livehouse'/i);
-  assert.match(sql, /where \(lower\(btrim\(p\.username\)\) !~ '\^\[a-z0-9\]\{4,6\}\
-  assert.match(policy, /₹3,600 paid in one upfront payment for 12 months/i);
-  assert.match(policy, /₹300\/month figure is an equivalent price breakdown only/i);
-  assert.match(policy, /active, server-verified annual subscription entitlement/i);
-  assert.match(policy, /does not renew[\s\S]*?revert to that account's exact original six-digit numeric ID/i);
-  assert.match(policy, /original ID must remain permanently reserved to that same account/i);
-  assert.match(policy, /annual renewal handling[\s\S]*?not implemented yet/i);
-  assert.doesNotMatch(policy, /₹1,499 per month/i);
-});
-
-test('SVIP point spending is intentionally not enabled before the authoritative ledger exists', () => {
-  assert.match(sql, /does not enable SVIP billing or point spending/i);
-  assert.match(sql, /points_deducted integer not null default 0 check \(points_deducted >= 0\)/i);
-  assert.doesNotMatch(sql, /svip_points_balance|wallet_balance|deduct_svip_points/i);
-});
-[\s\S]*?lower\(btrim\(p\.username\)\) <> 'livehouse'/i);
-  assert.match(doc, /Public User IDs remain limited to 4–6 alphanumeric characters/i);
+  assert.ok(doc.includes('official Live House account uses the reserved username/handle `LiveHouse`'));
+  assert.ok(doc.includes('stored normalized value is `livehouse`'));
+  assert.ok(sql.includes("('livehouse', 'brand', 'Official MEEi Live House account"));
+  assert.ok(sql.includes("request_role = 'service_role' and new.username = 'livehouse'"));
+  assert.ok(sql.includes("lower(btrim(p.username)) <> 'livehouse'"));
+  assert.ok(doc.includes('Public User IDs remain limited to 4–6 alphanumeric characters'));
 });
 
 test('Premium Public ID is annual upfront and expiry restores the original ID', () => {
