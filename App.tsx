@@ -2438,9 +2438,9 @@ export default function App() {
   };
 
   const submitPublicUserIdChange = async () => {
-    const nextId = publicUserIdDraft.trim();
-    if (!/^\d{6}$/.test(nextId)) {
-      Alert.alert('Invalid User ID', 'Enter exactly six digits.');
+    const nextId = publicUserIdDraft.trim().toLowerCase();
+    if (!/^[a-z0-9]{4,6}$/.test(nextId)) {
+      Alert.alert('Invalid User ID', 'Enter 4 to 6 letters or numbers.');
       return;
     }
     if (nextId === '123456') {
@@ -3017,11 +3017,11 @@ export default function App() {
               <Text style={s.sectionTitle}>Change Public User ID</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close Change ID" onPress={() => setPublicUserIdChangeVisible(false)} hitSlop={8}><Ionicons name="close" size={23} color={C.text}/></Pressable>
             </View>
-            <Text style={s.hint}>Choose a new six-digit numeric ID. A free change is available once every six months. Your previous IDs remain reserved and cannot be used by other accounts.</Text>
-            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="Enter 6-digit ID" placeholderTextColor={C.muted} keyboardType="number-pad" maxLength={6} autoFocus style={s.input}/>
+            <Text style={s.hint}>Choose a new ID using 4 to 6 letters or numbers. A free change is available once every six months. Your previous IDs remain reserved and cannot be used by other accounts.</Text>
+            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toLowerCase())} placeholder="Enter 4–6 letters or numbers" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} maxLength={6} autoFocus style={s.input}/>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
             </View>
           </View>
         </View>
