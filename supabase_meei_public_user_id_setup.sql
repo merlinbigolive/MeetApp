@@ -805,7 +805,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -948,7 +948,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -1091,7 +1091,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -1492,7 +1492,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -1635,7 +1635,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -1753,7 +1753,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -2154,7 +2154,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -2297,7 +2297,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -2440,7 +2440,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -2841,7 +2841,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -2984,7 +2984,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -3503,7 +3503,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -3646,7 +3646,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -3789,7 +3789,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -4190,7 +4190,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -4333,7 +4333,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -4451,7 +4451,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -4852,7 +4852,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -4995,7 +4995,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -5138,7 +5138,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -5539,7 +5539,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
@@ -5682,7 +5682,7 @@ grant execute on function private.change_public_user_id(text) to authenticated;
 grant execute on function public.change_public_user_id(text) to authenticated;
 
 comment on column public.profiles.public_user_id is
-  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+  'MEEi Public User ID. New accounts receive a six-digit numeric ID; custom changes accept 4–6 alphanumeric characters and are handled only by trusted database functions.';
 comment on table private.public_user_id_registry is
   'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
 comment on table private.public_user_id_accounts is
