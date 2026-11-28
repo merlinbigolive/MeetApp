@@ -4,17 +4,13 @@ function buildProfileBootstrapPayloads(user) {
   const userId = String(user && user.id || '');
   if (!userId) throw new Error('A signed-in user ID is required to create a profile.');
 
-  const rawEmailName = String(user.email || 'meeiuser').split('@')[0]
-    .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18);
-  const emailName = rawEmailName || 'meeiuser';
+  const compactUserId = userId.toLowerCase().replace(/[^a-z0-9]/g, '');
   const metadataDisplayName = user.user_metadata && user.user_metadata.display_name;
   const displayName = (typeof metadataDisplayName === 'string'
     ? metadataDisplayName.trim().slice(0, 40)
     : '') || emailName;
 
-  const primaryUsername = isReservedUsername(emailName)
-    ? 'member_' + userId.replace(/-/g, '').slice(0, 6)
-    : emailName + '_' + userId.slice(0, 6);
+  const primaryUsername = 'u' + compactUserId.slice(0, 5);
 
   return {
     primary: {
@@ -24,7 +20,7 @@ function buildProfileBootstrapPayloads(user) {
     },
     fallback: {
       id: userId,
-      username: 'user_' + userId.replace(/-/g, '').slice(0, 16),
+      username: 'm' + compactUserId.slice(-5),
       display_name: displayName,
     },
   };
