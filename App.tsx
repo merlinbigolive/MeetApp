@@ -1897,7 +1897,7 @@ export default function App() {
       return;
     }
     const cleanName = name.trim();
-    const cleanUsername = username.trim().replace(/[@#]/g, '').toLowerCase();
+    const cleanUsername = username.trim().toLowerCase();
     const cleanWebsite = website.trim();
     const cleanBusinessName = businessName.trim();
     const cleanBusinessCategory = businessCategory.trim();
@@ -3137,9 +3137,9 @@ export default function App() {
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} /></View>
+            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
-          <Text style={s.hint}>Username: 3–25 lowercase letters, numbers or underscores. Bio: up to 300 characters.</Text>
+          <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
           <View style={s.field}>
             <Text style={s.fieldLabel}>Home country / registered country</Text>
             <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
