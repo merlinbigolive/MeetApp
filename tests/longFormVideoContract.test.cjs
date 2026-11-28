@@ -7,6 +7,7 @@ const migration = readFileSync(join(__dirname, '..', 'supabase_long_form_profile
 const edge = readFileSync(join(__dirname, '..', 'supabase', 'functions', 'long-form-video-upload-intent', 'index.ts'), 'utf8');
 const playback = readFileSync(join(__dirname, '..', 'supabase', 'functions', 'long-form-video-playback-url', 'index.ts'), 'utf8');
 const design = readFileSync(join(__dirname, '..', 'docs', 'MEEI_LONG_FORM_PROFILE_VIDEOS_DESIGN.md'), 'utf8');
+const worker = readFileSync(join(__dirname, '..', 'workers', 'long-form-video', 'index.mjs'), 'utf8');
 
 test('long-form videos use an isolated private bucket and dedicated table', () => {
   assert.match(migration, /create table if not exists public\.long_form_videos/i);
@@ -30,6 +31,7 @@ test('ready records require verified landscape media no longer than 15 minutes',
   assert.match(migration, /duration_ms between 1 and 900000/i);
   assert.match(migration, /declared_size_bytes between 1 and 209715200/i);
   assert.match(migration, /height <= 1080/i);
+  assert.match(migration, /processing_started_at timestamptz/i);
   assert.match(migration, /width is not null/i);
   assert.match(migration, /height is not null/i);
   assert.match(migration, /width > height/i);
@@ -75,4 +77,14 @@ test('playback URL issuance authenticates and checks viewer visibility through R
   assert.match(playback, /createSignedUrl\(video\.playback_storage_path, signedUrlTtlSeconds\)/);
   assert.match(playback, /signedUrlTtlSeconds = 60 \* 60/);
   assert.doesNotMatch(playback, /body\.user_id|body\.storage_path|body\.playback_storage_path/);
+});
+
+test('worker streams source and rendition files and reaps stale jobs', () => {
+  assert.match(worker, /Readable\.fromWeb\(response\.body\)/);
+  assert.match(worker, /createReadStream\(filePath\)/);
+  assert.match(worker, /processing_started_at/);
+  assert.match(worker, /reapStaleProcessing/);
+  assert.match(worker, /deleteObject\(playbackPath\)/);
+  assert.match(worker, /processing_lease_expired/);
+  assert.doesNotMatch(worker, /response\.arrayBuffer\(\).*source/i);
 });
