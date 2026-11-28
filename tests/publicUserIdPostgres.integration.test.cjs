@@ -19,7 +19,7 @@ const D = '20000000-0000-4000-8000-000000000004';
 const E = '20000000-0000-4000-8000-000000000005';
 
 async function psql(sql, options = {}) {
-  const args = ['-X', '-v', 'ON_ERROR_STOP=1', '--dbname', options.db || databaseUrl];
+  const args = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--dbname', options.db || databaseUrl];
   if (options.file) args.push('-f', options.file);
   else args.push('-A', '-t', '-c', sql);
   return execFileAsync('psql', args, { env: process.env, maxBuffer: 4 * 1024 * 1024 });
