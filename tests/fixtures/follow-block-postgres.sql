@@ -1,7 +1,7 @@
 -- Disposable PostgreSQL fixture for follow/block integration tests.
 -- Runs only in the CI postgres service; never point DATABASE_URL at production.
 
-do $
+do $$
 begin
   begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then
@@ -16,7 +16,7 @@ begin
   exception when duplicate_object then null;
   end;
 end;
-$;
+$$;
 
 create schema if not exists auth;
 create or replace function auth.uid()
