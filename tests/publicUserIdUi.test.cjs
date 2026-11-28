@@ -10,7 +10,7 @@ test('owner and visitor profile layouts render the numeric Public User ID separa
   assert.match(app, /ID : \{profilePublicUserId\}/);
   assert.match(app, /publicUserId=\{publicUserId\}/);
   assert.match(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}/);
-  assert.match(app, /profileUsername\.replace\(\/[\^\/@#]\/g, ''\)/);
+  assert.ok(app.includes("profileUsername.replace(/[@#]/g, '')"));
   assert.doesNotMatch(app, /ID : \{profileUsername/);
 });
 
