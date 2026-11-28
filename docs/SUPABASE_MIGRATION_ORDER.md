@@ -53,7 +53,7 @@ Several intermediate scripts intentionally redefine `private.consume_user_rate_l
 
 ## Validation gates before production
 
-1. Run the repository's static Node regression tests and isolated PostgreSQL integration suite on the exact branch commit.
+1. Run the repository's static Node regression tests and isolated PostgreSQL integration suite on the exact branch commit. The numeric Public User ID integration test creates its own temporary local database and verifies allocation, permanent reservations, direct-write denial, cooldown enforcement, and concurrent claims.
 2. In a disposable/staging Supabase project, apply the ordered scripts and verify there are no SQL errors.
 3. Use two distinct real test accounts to verify follow requests, approval, block/unblock, symmetric block behavior, direct INSERT/UPDATE denial, RLS visibility, and account-pair concurrency.
 4. Verify rate-limit actions from each feature wrapper are accepted by both the private helper and table CHECK constraint; verify unsupported actions and unauthenticated calls fail closed.
@@ -63,3 +63,11 @@ Several intermediate scripts intentionally redefine `private.consume_user_rate_l
 ## What CI does and does not prove
 
 The GitHub workflow runs the follow/block integration fixture against an isolated PostgreSQL 16 service, including RLS-role simulation and concurrency cases. This is useful database integration coverage, but it is not a real Supabase Auth/staging test with two provisioned accounts. CI success also does not apply SQL to any Supabase project.
+
+## Numeric Public User ID foundation
+
+After `schema.sql` and `supabase_profile_access_privilege_hardening.sql` have been installed, the repository-only `supabase_meei_public_user_id_setup.sql` script may be tested in a disposable Supabase project. It adds and backfills the public six-digit ID, creates the private permanent reservation registry and original-ID record, installs the before-insert allocator, and exposes an authenticated free-change RPC with a six-month cooldown.
+
+Do not apply this script to production without explicit owner approval. It has not been applied to any Supabase project. Before enabling the feature, verify automatic assignment for new accounts, safe backfill for existing accounts, collision handling, cross-account reservation denial, permanent retention after account deletion, direct-column write denial, RLS/private-schema isolation, and concurrent change attempts.
+
+The current script deliberately does not deduct SVIP Points or implement SVIP reset. Those actions remain blocked until the authoritative SVIP Points ledger and active-entitlement source exist; do not infer a balance from the client. The approved 50-point SVIP ID-change/reset behavior must be integrated atomically with that ledger before the complete feature is exposed.

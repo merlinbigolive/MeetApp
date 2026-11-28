@@ -1,6 +1,6 @@
 const RESERVED_USERNAMES = new Set([
   'meei', 'meeiapp', 'meeiofficial', 'meeisvip', 'svipteam',
-  'meeimoderation', 'meeimoderationteam', 'moderation', 'moderationteam',
+  'meeimoderation', 'meeimoderationteam', 'moderation', 'moderationteam', '123456',
 ]);
 
 function isReservedUsername(username) {
@@ -22,8 +22,8 @@ function validateProfile(input) {
   if (!input.name || input.name.length > 40) {
     return { title: 'Check display name', message: 'Enter a display name between 1 and 40 characters.' };
   }
-  if (!/^[a-z0-9_]{3,25}$/.test(input.username)) {
-    return { title: 'Check username', message: 'Username must be 3–25 characters and use only lowercase letters, numbers, or underscores.' };
+  if (!/^[a-z0-9]{4,6}$/.test(input.username)) {
+    return { title: 'Check username', message: 'Username must be 4–6 characters and contain only letters or numbers. Spaces and symbols are not allowed.' };
   }
   if (isReservedUsername(input.username)) {
     return { title: 'Username reserved', message: 'This username is reserved for the official MEEi or Moderation Team account. Please choose another username.' };

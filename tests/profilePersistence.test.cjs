@@ -4,13 +4,13 @@ const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfil
 
 test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
-    display_name: 'Creator', username: 'creator_1', bio: 'Hello',
+    display_name: 'Creator', username: 'king', bio: 'Hello',
     website_url: 'https://example.com', profession_category: 'Artist',
-    account_type: 'personal', is_private: true, activity_status: 'AVAILABLE',
+    account_type: 'personal', is_private: true, activity_status: 'AVAILABLE', public_user_id: '654321',
     country_code: 'in', country_name: 'India',
   });
   assert.deepEqual(result, {
-    name: 'Creator', username: 'creator_1', bio: 'Hello',
+    name: 'Creator', username: 'king', publicUserId: '654321', bio: 'Hello',
     website: 'https://example.com', occupation: 'Artist',
     accountType: 'personal', businessName: '', businessCategory: '',
     businessDescription: '', isPrivateAccount: true, activity: 'Available',
@@ -22,6 +22,7 @@ test('maps missing profile fields to safe UI defaults', () => {
   const result = mapProfileRecord({});
   assert.equal(result.name, 'MEEi User');
   assert.equal(result.username, 'your_username');
+  assert.equal(result.publicUserId, '');
   assert.equal(result.accountType, 'personal');
   assert.equal(result.isPrivateAccount, false);
   assert.equal(result.activity, '');
@@ -40,7 +41,7 @@ test('maps business profile fields without leaking values into personal fields',
 });
 
 const base = {
-  name: ' Creator ', username: ' @CREATOR_1 ', bio: ' Hello ',
+  name: ' Creator ', username: ' KING ', bio: ' Hello ',
   website: ' https://example.com ', occupation: ' Artist ',
   accountType: 'personal', businessName: 'Old business',
   businessCategory: 'Old category', businessDescription: 'Old description',
@@ -51,13 +52,18 @@ const base = {
 test('builds a normalized personal profile update and clears business-only fields', () => {
   const payload = buildProfileUpdate(base, '2026-11-27T00:00:00.000Z');
   assert.deepEqual(payload, {
-    display_name: 'Creator', username: 'creator_1', bio: 'Hello',
+    display_name: 'Creator', username: 'king', bio: 'Hello',
     website_url: 'https://example.com', profession_category: 'Artist',
     account_type: 'personal', business_name: null, business_category: null,
     business_description: null, is_private: true, country_code: 'IN',
     country_name: 'India', activity_status: 'available',
     updated_at: '2026-11-27T00:00:00.000Z',
   });
+});
+
+test('does not silently strip forbidden username symbols before validation', () => {
+  const payload = buildProfileUpdate({ ...base, username: ' @King# ' }, 'timestamp');
+  assert.equal(payload.username, '@king#');
 });
 
 test('preserves business fields only for business accounts', () => {

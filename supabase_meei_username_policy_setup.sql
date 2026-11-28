@@ -1,6 +1,6 @@
 -- MEEi username policy and official-name reservation.
--- Run once in Supabase SQL Editor after the base schema is installed.
--- Usernames are stored lowercase, without @ or #, and protected by a database trigger.
+-- Run only in an isolated Supabase test project after the base schema is installed.
+-- Usernames are stored lowercase; ordinary accounts use 4-6 alphanumeric characters.
 
 create table if not exists public.reserved_usernames (
   normalized_name text primary key,
@@ -16,8 +16,10 @@ insert into public.reserved_usernames (normalized_name, reservation_group, note)
   ('svipteam', 'moderation', 'Official SVIP Team identity'),
   ('meeimoderation', 'moderation', 'MEEi Moderation Team'),
   ('meeimoderationteam', 'moderation', 'MEEi Moderation Team'),
+  ('livehouse', 'brand', 'Official MEEi Live House account; canonical display name LiveHouse'),
   ('moderation', 'moderation', 'Moderation Team'),
-  ('moderationteam', 'moderation', 'Moderation Team')
+  ('moderationteam', 'moderation', 'Moderation Team'),
+  ('123456', 'brand', 'Permanently reserved MEEi identifier; blocked as username and numeric public User ID')
 on conflict (normalized_name) do update
 set reservation_group = excluded.reservation_group,
     note = excluded.note;
@@ -26,7 +28,7 @@ alter table public.reserved_usernames enable row level security;
 revoke all on public.reserved_usernames from anon, authenticated;
 grant all on public.reserved_usernames to service_role;
 
--- Stop safely if an existing account already uses a reserved identity.
+-- Stop safely if a reserved identity is already occupied before the policy is installed.
 do $$
 declare
   conflicting_names text;
@@ -43,7 +45,27 @@ begin
      );
 
   if conflicting_names is not null then
-    raise exception 'Reserved MEEi usernames are already in use by existing profiles: %. Resolve these accounts before running this migration.', conflicting_names;
+    raise exception 'Reserved MEEi usernames are already in use by existing profiles: %. Resolve these accounts before running this SQL.', conflicting_names;
+  end if;
+end;
+$$;
+
+-- Stop rather than silently leaving existing profiles outside the new format.
+do $$
+declare
+  invalid_names text;
+begin
+  select string_agg(p.username, ', ' order by p.username)
+    into invalid_names
+  from public.profiles p
+  where (
+      char_length(btrim(p.username)) not between 4 and 6
+      or lower(btrim(p.username)) !~ '^[a-z0-9]+$'
+    )
+    and lower(btrim(p.username)) <> 'livehouse';
+
+  if invalid_names is not null then
+    raise exception 'Existing profiles have usernames outside the new 4-6 character policy: %. Resolve these accounts before running this SQL.', invalid_names;
   end if;
 end;
 $$;
@@ -70,7 +92,7 @@ set search_path = public
 as $$
 declare
   normalized text;
-  request_role text := coalesce(auth.role(), current_setting('request.jwt.claim.role', true), '');
+  request_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
 begin
   if new.username is null then
     raise exception 'Username is required.';
@@ -78,14 +100,21 @@ begin
 
   new.username := lower(btrim(new.username));
 
-  if char_length(new.username) not between 3 and 25
-     or new.username !~ '^[a-z0-9_]+$' then
-    raise exception 'Username must be 3-25 characters and contain only letters, numbers, or underscores. Do not use @ or #.';
+  if new.username = 'livehouse' and request_role = 'service_role' then
+    -- Reserved official account may use the canonical 9-character username.
+    null;
+  elsif char_length(new.username) not between 4 and 6
+     or new.username !~ '^[a-z0-9]+$' then
+    raise exception 'Username must be 4-6 characters and contain only letters or numbers, except the service-managed official LiveHouse identity.';
   end if;
 
-  normalized := regexp_replace(new.username, '[^a-z0-9]', '', 'g');
+  normalized := new.username;
 
-  -- Reserve MEEI followed by digits for official country-code identities.
+  if normalized = '123456' then
+    raise exception 'The identifier 123456 is permanently reserved by MEEi and cannot be claimed.';
+  end if;
+
+  -- Ordinary accounts cannot claim reserved MEEi, LiveHouse, or moderation names.
   if request_role <> 'service_role' then
     if normalized ~ '^meei[0-9]+$'
        or exists (
@@ -112,4 +141,4 @@ create unique index if not exists profiles_username_lower_unique
 comment on table public.reserved_usernames is
   'Private reservation registry for official MEEi brand and Moderation Team usernames. Do not grant client read access.';
 comment on function public.enforce_meei_username_policy() is
-  'Normalizes usernames to lowercase and blocks @/#, invalid characters, and reserved MEEi identities on every profile insert/update.';
+  'Normalizes usernames to lowercase, enforces 4-6 alphanumeric characters for ordinary accounts, and permits the reserved 9-character livehouse username only to the service role.';

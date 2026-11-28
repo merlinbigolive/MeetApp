@@ -18,3 +18,6 @@ export const LIGHT_C: Readonly<MEEiBasePalette>;
 export const DARK_C: Readonly<MEEiBasePalette>;
 export function isAppearanceMode(value: unknown): value is AppearanceMode;
 export function resolveBasePalette(mode: AppearanceMode, systemColorScheme: 'light' | 'dark' | null | undefined): Readonly<MEEiBasePalette>;
+
+export type PublicProfileTheme = 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
+export function resolvePublicUserIdColor(profileTheme?: PublicProfileTheme | string): string;

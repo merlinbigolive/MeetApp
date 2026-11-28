@@ -13,6 +13,7 @@
 
 - The ₹150/month Profile Theme collection: Rainbow, Yellow, Pink, Lite Blue, Lite Red, and the updated dark forest-green/black theme with bright lime accents.
 - The former Snake Green / Light Emerald Green (#7BCB50) theme is retired and must not return.
+- The approved Premium Jungle Snake Green variant is a dark, natural jungle/forest green with black surfaces and bright lime accents (not light emerald and not pastel), with a continuous polished shining effect. Its Public User ID is bold white. Keep all profile text readable against the shine.
 - VIP Golden Shine remains a separate ₹4,999/month theme subscription, not part of the ₹150 collection.
 - The default profile theme remains white.
 - An equipped paid theme must apply consistently across the app, not only on the Profile screen.

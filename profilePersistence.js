@@ -14,6 +14,7 @@ function mapProfileRecord(record) {
   return {
     name: record.display_name || 'MEEi User',
     username: record.username || 'your_username',
+    publicUserId: record.public_user_id || '',
     bio: record.bio || '',
     website: record.website_url || '',
     occupation: record.profession_category || '',
@@ -34,7 +35,7 @@ function buildProfileUpdate(profile, updatedAt) {
   const activityStatus = PROFILE_ACTIVITY_STATUSES.has(requestedActivity) ? requestedActivity : 'available';
   return {
     display_name: profile.name.trim(),
-    username: profile.username.trim().replace(/[@#]/g, '').toLowerCase(),
+    username: profile.username.trim().toLowerCase(),
     bio: profile.bio.trim(),
     website_url: profile.website.trim() || null,
     profession_category: profile.occupation.trim() || null,

@@ -4,7 +4,7 @@ const { validateProfile } = require('../profileValidation');
 
 const validProfile = {
   name: 'MEEi Creator',
-  username: 'meei_creator',
+  username: 'mcr8',
   bio: 'Hello from MEEi',
   accountType: 'personal',
   businessName: '',
@@ -17,20 +17,21 @@ const validate = (overrides = {}) => validateProfile({ ...validProfile, ...overr
 
 test('accepts a valid personal profile', () => assert.equal(validate(), null));
 test('accepts the minimum and maximum username lengths', () => {
-  assert.equal(validate({ username: 'abc' }), null);
-  assert.equal(validate({ username: 'a'.repeat(25) }), null);
+  assert.equal(validate({ username: 'abcd' }), null);
+  assert.equal(validate({ username: '123456' }).title, 'Username reserved');
+  assert.equal(validate({ username: 'a'.repeat(6) }), null);
 });
 test('rejects an empty or overlong display name', () => {
   assert.equal(validate({ name: '' }).title, 'Check display name');
   assert.equal(validate({ name: 'a'.repeat(41) }).title, 'Check display name');
 });
 test('rejects usernames outside the allowed format or length', () => {
-  for (const username of ['ab', 'a'.repeat(26), 'bad-name', 'UPPERCASE']) {
+  for (const username of ['abc', 'a'.repeat(7), 'bad-name', 'UPPERCASE', 'ab_cd', 'a b c d']) {
     assert.equal(validate({ username }).title, 'Check username');
   }
 });
 test('blocks official and moderation usernames, including numbered MEEi names', () => {
-  for (const username of ['meei', 'meeiofficial', 'meei2026', 'moderationteam', 'meeimoderation']) {
+  for (const username of ['meei', 'meei1', '123456']) {
     assert.equal(validate({ username }).title, 'Username reserved');
   }
 });

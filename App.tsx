@@ -19,7 +19,7 @@ import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
-import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
+import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -33,7 +33,7 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -449,6 +449,11 @@ export default function App() {
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [publicUserId, setPublicUserId] = useState<string | null>(null);
+  const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
+  const [publicUserIdChangeVisible, setPublicUserIdChangeVisible] = useState(false);
+  const [publicUserIdDraft, setPublicUserIdDraft] = useState('');
+  const [changingPublicUserId, setChangingPublicUserId] = useState(false);
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
   const [occupation, setOccupation] = useState('');
@@ -730,7 +735,7 @@ export default function App() {
         setCurrentUserId(userId);
         const { data, error } = await supabase
           .from('profiles')
-          .select('username, display_name, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
         if (!active) return;
@@ -744,6 +749,7 @@ export default function App() {
         const profileForm = mapProfileRecord(data);
         setName(profileForm.name);
         setUsername(profileForm.username);
+        setPublicUserId(profileForm.publicUserId || null);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
         setOccupation(profileForm.occupation);
@@ -1138,6 +1144,11 @@ export default function App() {
     if (!selectedProfile || !supabase) return;
     let active = true;
     const loadOtherProfile = async () => {
+      setOtherPublicUserId(null);
+      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      if (!active) return;
+      if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
+      else setOtherPublicUserId(identityRow?.public_user_id || null);
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
         setOtherProfileMedia({ avatar: null, covers: [], posts: [] });
@@ -1897,7 +1908,7 @@ export default function App() {
       return;
     }
     const cleanName = name.trim();
-    const cleanUsername = username.trim().replace(/[@#]/g, '').toLowerCase();
+    const cleanUsername = username.trim().toLowerCase();
     const cleanWebsite = website.trim();
     const cleanBusinessName = businessName.trim();
     const cleanBusinessCategory = businessCategory.trim();
@@ -2353,13 +2364,16 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
+    publicUserId?: string | null;
+    profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
+    onChangePublicUserId?: () => void;
     accountLabel?: string;
     privateLabel?: string;
     businessName?: string | null;
@@ -2378,6 +2392,10 @@ export default function App() {
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
+        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
+          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
+        </View>}
         <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
@@ -2413,11 +2431,52 @@ export default function App() {
   };
 
 
+  const openPublicUserIdChange = () => {
+    if (!currentUserId || currentUserId !== loadedProfileUserId || !publicUserId) return;
+    setPublicUserIdDraft(publicUserId);
+    setPublicUserIdChangeVisible(true);
+  };
+
+  const submitPublicUserIdChange = async () => {
+    const nextId = publicUserIdDraft.trim().toLowerCase();
+    if (!/^[a-z0-9]{4,6}$/.test(nextId)) {
+      Alert.alert('Invalid User ID', 'Enter 4 to 6 letters or numbers.');
+      return;
+    }
+    if (nextId === '123456') {
+      Alert.alert('Unavailable User ID', '123456 is permanently reserved by MEEi.');
+      return;
+    }
+    if (nextId === publicUserId) {
+      Alert.alert('No change', 'This is already your current Public User ID.');
+      return;
+    }
+    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId) {
+      Alert.alert('Sign in required', 'Please reload your own profile and try again.');
+      return;
+    }
+    setChangingPublicUserId(true);
+    try {
+      const { data, error } = await supabase.rpc('change_public_user_id', { p_new_id: nextId });
+      if (error) throw error;
+      const confirmedId = typeof data === 'string' ? data.trim() : nextId;
+      setPublicUserId(confirmedId);
+      setPublicUserIdChangeVisible(false);
+      Alert.alert('User ID changed', `Your new Public User ID is ${confirmedId}.`);
+    } catch (error: any) {
+      Alert.alert('Could not change ID', error?.message || 'Please try again later.');
+    } finally {
+      setChangingPublicUserId(false);
+    }
+  };
+
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
       displayName={name}
       username={username}
+      publicUserId={publicUserId}
+      onChangePublicUserId={openPublicUserIdChange}
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
@@ -2487,6 +2546,7 @@ export default function App() {
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
+        publicUserId={otherPublicUserId || selectedProfile.public_user_id}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
@@ -2950,6 +3010,22 @@ export default function App() {
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
       <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
+      <Modal visible={publicUserIdChangeVisible} transparent animationType="fade" onRequestClose={() => setPublicUserIdChangeVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 22 }}>
+          <View style={[s.card, { padding: 20, gap: 13 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={s.sectionTitle}>Change Public User ID</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close Change ID" onPress={() => setPublicUserIdChangeVisible(false)} hitSlop={8}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+            </View>
+            <Text style={s.hint}>Choose a new ID using 4 to 6 letters or numbers. A free change is available once every six months. Your previous IDs remain reserved and cannot be used by other accounts.</Text>
+            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toLowerCase())} placeholder="Enter 4–6 letters or numbers" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} maxLength={6} autoFocus style={s.input}/>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <View style={{flex:1}}>
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
@@ -3137,9 +3213,9 @@ export default function App() {
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} /></View>
+            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
-          <Text style={s.hint}>Username: 3–25 lowercase letters, numbers or underscores. Bio: up to 300 characters.</Text>
+          <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
           <View style={s.field}>
             <Text style={s.fieldLabel}>Home country / registered country</Text>
             <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
