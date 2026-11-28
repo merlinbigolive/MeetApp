@@ -187,19 +187,36 @@ async function processRow(row) {
   }
 }
 
+async function hasUploadedObject(objectPath) {
+  const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${encodedPath}`, {
+    method: "HEAD",
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error(`storage_head_http_${response.status}`);
+  return true;
+}
+
 async function claimNext() {
-  const rows = await api("long_form_videos?select=id,user_id,original_storage_path,status&status=eq.uploading&order=created_at.asc&limit=1");
+  const rows = await api("long_form_videos?select=id,user_id,original_storage_path,status&status=eq.uploading&order=created_at.asc&limit=20");
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  const row = rows[0];
-  const claimed = await api(
-    `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.uploading`,
-    {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ status: "processing", updated_at: new Date().toISOString() }),
-    },
-  );
-  return Array.isArray(claimed) && claimed.length === 1 ? claimed[0] : null;
+  for (const row of rows) {
+    // Signed uploads create the row before the client finishes sending bytes.
+    // Do not claim a job until Storage confirms the complete object exists.
+    if (!await hasUploadedObject(row.original_storage_path)) continue;
+    const claimed = await api(
+      `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.uploading`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ status: "processing", updated_at: new Date().toISOString() }),
+      },
+    );
+    if (Array.isArray(claimed) && claimed.length === 1) return claimed[0];
+  }
+  return null;
 }
 
 export async function startWorker() {
