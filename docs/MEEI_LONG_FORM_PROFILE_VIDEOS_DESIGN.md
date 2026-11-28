@@ -127,7 +127,7 @@ The approved upload caps are **720p: 100 MiB (104,857,600 bytes)** and **1080p: 
 - `workers/long-form-video/Dockerfile` packages FFmpeg without selecting a paid media vendor.
 - The worker streams source downloads and rendition uploads to avoid holding entire 100–200 MiB files in memory. It waits for Storage to confirm that the signed upload has completed before claiming a row, and claims with a conditional `uploading` status update to reduce duplicate processing.
 - Processing claims record `processing_started_at`; jobs stuck in `processing` for over two hours are conditionally marked failed and their source/playback/thumbnail objects are removed. Invalid or failed source uploads and partial renditions are also removed.
-- `supabase/functions/long-form-video-playback-url/index.ts` authenticates the viewer, reads only `ready` rows through the viewer's RLS context, rate-limits requests (60 per account per 10 minutes), and then issues a five-minute signed URL for the stored rendition.
+- `supabase/functions/long-form-video-playback-url/index.ts` authenticates the viewer, reads only `ready` rows through the viewer's RLS context, rate-limits requests (60 per account per 10 minutes), and then issues a 30-minute signed URL for the stored rendition.
 - The SQL adds RLS-backed `SECURITY INVOKER` upload/playback rate-limit RPCs and defense-in-depth checks for the 200 MiB declared upload ceiling and maximum 1080-pixel height.
 - `tests/longFormVideoWorker.test.mjs` covers both size boundaries, portrait/square rejection, >1080p rejection, and the 15-minute limit. The contract tests also check the playback authorization path. Both are included in `npm run test:unit`.
 
