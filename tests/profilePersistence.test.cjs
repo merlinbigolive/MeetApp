@@ -52,7 +52,7 @@ const base = {
 test('builds a normalized personal profile update and clears business-only fields', () => {
   const payload = buildProfileUpdate(base, '2026-11-27T00:00:00.000Z');
   assert.deepEqual(payload, {
-    display_name: 'Creator', username: 'creator_1', bio: 'Hello',
+    display_name: 'Creator', username: 'king', bio: 'Hello',
     website_url: 'https://example.com', profession_category: 'Artist',
     account_type: 'personal', business_name: null, business_category: null,
     business_description: null, is_private: true, country_code: 'IN',
