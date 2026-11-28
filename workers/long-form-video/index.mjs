@@ -217,7 +217,7 @@ async function processRow(row) {
     console.log(JSON.stringify({ event: "video_ready", video_id: row.id, tier: tier.tier }));
   } catch (error) {
     const reason = String(error?.message || "processing_failed").slice(0, 180);
-    await Promise.allSettled([deleteObject(playbackPath), deleteObject(posterPath)]);
+    await Promise.allSettled([deleteObject(row.original_storage_path), deleteObject(playbackPath), deleteObject(posterPath)]);
     await api(`long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing`, {
       method: "PATCH",
       body: JSON.stringify({ status: "failed", failure_reason: reason, updated_at: new Date().toISOString() }),
@@ -243,7 +243,7 @@ async function hasUploadedObject(objectPath) {
 async function reapStaleProcessing() {
   const cutoff = new Date(Date.now() - STALE_PROCESSING_MS).toISOString();
   const staleRows = await api(
-    `long_form_videos?select=id,playback_storage_path,thumbnail_storage_path&status=eq.processing&processing_started_at=lt.${encodeURIComponent(cutoff)}&limit=25`,
+    `long_form_videos?select=id,original_storage_path,playback_storage_path,thumbnail_storage_path&status=eq.processing&processing_started_at=lt.${encodeURIComponent(cutoff)}&limit=25`,
   );
   if (!Array.isArray(staleRows) || staleRows.length === 0) return;
 
@@ -262,6 +262,7 @@ async function reapStaleProcessing() {
     );
     if (Array.isArray(failed) && failed.length === 1) {
       await Promise.allSettled([
+        deleteObject(row.original_storage_path),
         deleteObject(row.playback_storage_path),
         deleteObject(row.thumbnail_storage_path),
       ]);
