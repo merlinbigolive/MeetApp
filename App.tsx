@@ -142,6 +142,17 @@ function VoiceMessageBubble({ uri, transcript, mine }: { uri: string; transcript
   </View>;
 }
 
+function ProfileMediaSelectionPreview({ media }: { media: Media }) {
+  const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; p.muted = false; });
+  useEffect(() => {
+    player.pause();
+    return () => player.pause();
+  }, [player]);
+  return media.type === 'image'
+    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    : <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls />;
+}
+
 function CoverMediaSlide({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' && !media.unavailable ? media.uri : null, p => { p.loop = true; });
   useEffect(() => {
@@ -369,6 +380,7 @@ export default function App() {
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingMediaKinds, setUploadingMediaKinds] = useState<Record<'avatar' | 'cover' | 'post', boolean>>({ avatar: false, cover: false, post: false });
+  const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset } | null>(null);
   const savingProfileLock = useRef(false);
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -1961,7 +1973,7 @@ export default function App() {
     return () => { active = false; };
   }, [mediaRefreshKey]);
 
-  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number) => {
+  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset) => {
     if (kind === 'cover' && covers.length >= 3 && index === undefined) {
       Alert.alert('Cover gallery full', 'You can add up to 3 cover photos/videos.');
       return;
@@ -1971,8 +1983,7 @@ export default function App() {
       return;
     }
 
-    // Hold the gallery lock from before opening the picker until the upload is
-    // fully saved/cleaned up, so removal/reordering cannot stale the target slot.
+    // Lock each picker/upload operation; the preview is read-only and makes no cloud changes.
     const galleryLockKey = `${kind}:gallery`;
     if (mediaUploadLocks.current.has(galleryLockKey) ||
         Array.from(mediaUploadLocks.current).some(key => key.startsWith(`${kind}:`))) {
@@ -1985,26 +1996,43 @@ export default function App() {
     let mediaMetadataSaved = false;
     try {
       let targetPosition = 0;
-      let result: Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>;
-      try {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-          Alert.alert('Permission needed', 'Allow MEEi to access your phone gallery.');
+      let a: ImagePicker.ImagePickerAsset;
+      if (selectedAsset) {
+        a = selectedAsset;
+      } else {
+        let result: Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>;
+        try {
+          // Android's system Photo Picker grants access only to the item the user selects.
+          // Avoid requesting broad photo/video library access on Android.
+          // On iOS, request Photos access before opening the picker for cover/post,
+          // because those galleries also allow original video selection on SDK 54.
+          if (Platform.OS === 'ios' && kind !== 'avatar') {
+            const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (!permission.granted) {
+              Alert.alert('Permission needed', 'Allow MEEi to access the selected photo or video so it can be uploaded.');
+              return;
+            }
+          }
+          result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: kind === 'avatar' ? ['images'] : ['images', 'videos'],
+            allowsEditing: kind === 'avatar',
+            aspect: kind === 'avatar' ? [1, 1] : undefined,
+            quality: 0.85,
+            videoMaxDuration: 60,
+          });
+        } catch (error: any) {
+          Alert.alert('Could not open gallery', error?.message || 'Please check your gallery permission and try again.');
           return;
         }
-        result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: kind === 'avatar' ? ['images'] : ['images', 'videos'],
-          allowsEditing: kind === 'avatar',
-          aspect: kind === 'avatar' ? [1, 1] : undefined,
-          quality: 0.85,
-          videoMaxDuration: 60,
-        });
-      } catch (error: any) {
-        Alert.alert('Could not open gallery', error?.message || 'Please check your gallery permission and try again.');
+        if (result.canceled || !result.assets?.[0]) return;
+        a = result.assets[0];
+        if (typeof a.fileSize === 'number' && a.fileSize > 50 * 1024 * 1024) {
+          Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
+          return;
+        }
+        setPendingProfileMedia({ kind, index, asset: a });
         return;
       }
-      if (result.canceled || !result.assets?.[0]) return;
-      const a = result.assets[0];
       const type = a.type === 'video' ? 'video' : 'image';
       if (typeof a.fileSize === 'number' && a.fileSize > 50 * 1024 * 1024) {
         Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
@@ -3124,6 +3152,44 @@ export default function App() {
         </View>
       </Modal>
       <PostReactionPicker visible={!!reactionPostId} onClose={() => setReactionPostId(null)} onSelect={emoji => { if (reactionPostId) void togglePostReaction(reactionPostId, emoji); }}/>
+      <Modal visible={!!pendingProfileMedia} transparent animationType="slide" onRequestClose={() => setPendingProfileMedia(null)}>
+        <View style={{ flex: 1, backgroundColor: '#000D', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 16, gap: 14, maxHeight: '88%' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={s.sectionTitle}>Preview before upload</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Cancel media preview" onPress={() => setPendingProfileMedia(null)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={24} color={C.text}/>
+              </Pressable>
+            </View>
+            <View style={{ width: '100%', height: 360, maxHeight: '62%', backgroundColor: '#05080D', borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+              {pendingProfileMedia ? <ProfileMediaSelectionPreview media={{
+                uri: pendingProfileMedia.asset.uri,
+                type: pendingProfileMedia.asset.type === 'video' ? 'video' : 'image',
+                name: pendingProfileMedia.asset.fileName || undefined,
+                size: pendingProfileMedia.asset.fileSize,
+                mimeType: pendingProfileMedia.asset.mimeType || undefined,
+              }}/> : null}
+            </View>
+            <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18 }}>
+              {pendingProfileMedia?.asset.fileName || (pendingProfileMedia?.asset.type === 'video' ? 'Selected video' : 'Selected photo')}
+              {typeof pendingProfileMedia?.asset.fileSize === 'number' ? ' · ' + (pendingProfileMedia.asset.fileSize / (1024 * 1024)).toFixed(1) + ' MB' : ''}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setPendingProfileMedia(null)} style={[s.secondary, { flex: 1 }]}>
+                <Text style={s.secondaryText}>Cancel</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={!!pendingProfileMedia && uploadingMediaKinds[pendingProfileMedia.kind]} onPress={() => {
+                const pending = pendingProfileMedia;
+                if (!pending) return;
+                setPendingProfileMedia(null);
+                void chooseMedia(pending.kind, pending.index, pending.asset);
+              }} style={[s.primary, { flex: 1 }]}>
+                <Text style={s.primaryText}>Confirm upload</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={()=>setViewer(null)}>
         <View style={s.viewer}><Pressable style={s.viewerClose} onPress={()=>setViewer(null)}><Ionicons name="close" size={26} color="#fff"/></Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
