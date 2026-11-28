@@ -5,6 +5,8 @@ function buildProfileBootstrapPayloads(user) {
   if (!userId) throw new Error('A signed-in user ID is required to create a profile.');
 
   const compactUserId = userId.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const emailName = String(user.email || 'meeiuser').split('@')[0]
+    .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'meeiuser';
   const metadataDisplayName = user.user_metadata && user.user_metadata.display_name;
   const displayName = (typeof metadataDisplayName === 'string'
     ? metadataDisplayName.trim().slice(0, 40)
