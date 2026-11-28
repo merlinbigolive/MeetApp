@@ -14,12 +14,12 @@ const user = {
 test('builds primary and fallback usernames within the database length and character rules', () => {
   const payloads = buildProfileBootstrapPayloads(user);
   for (const payload of [payloads.primary, payloads.fallback]) {
-    assert.match(payload.username, /^[a-z0-9_]{3,25}$/);
+    assert.match(payload.username, /^[a-z0-9]{4,6}$/);
     assert.equal(payload.id, user.id);
     assert.equal(payload.display_name, 'Creator Name');
   }
-  assert.equal(payloads.primary.username, 'creatornametest_123456');
-  assert.equal(payloads.fallback.username, 'user_1234567890abcdef');
+  assert.equal(payloads.primary.username, 'u12345');
+  assert.equal(payloads.fallback.username, 'mabcdef');
 });
 
 test('reserves official handles even when numeric suffixes are added', () => {
@@ -40,8 +40,8 @@ test('uses a safe fallback display name when metadata is absent or blank', () =>
 test('avoids reserved email handles when generating the initial profile username', () => {
   for (const email of ['meei@example.com', 'meeiofficial@example.com', 'meei2026@example.com', 'moderationteam@example.com']) {
     const payloads = buildProfileBootstrapPayloads({ id: user.id, email });
-    assert.match(payloads.primary.username, /^member_[a-f0-9]{6}$/);
-    assert.match(payloads.primary.username, /^[a-z0-9_]{3,25}$/);
+    assert.match(payloads.primary.username, /^u[a-z0-9]{5}$/);
+    assert.match(payloads.primary.username, /^[a-z0-9]{4,6}$/);
   }
 });
 
@@ -67,7 +67,7 @@ test('creates the primary profile when the first insert succeeds', async () => {
     findProfile: async () => false,
     insertProfile: async payload => { inserted.push(payload); },
   });
-  assert.deepEqual(result, { created: true, username: 'creatornametest_123456' });
+  assert.deepEqual(result, { created: true, username: 'u12345' });
   assert.equal(inserted.length, 1);
   assert.equal(inserted[0].id, user.id);
 });
@@ -94,9 +94,9 @@ test('retries with the deterministic fallback username after primary insert fail
       if (inserted.length === 1) throw Object.assign(new Error('username already taken'), { code: '23505' });
     },
   });
-  assert.deepEqual(result, { created: true, username: 'user_1234567890abcdef' });
+  assert.deepEqual(result, { created: true, username: 'mabcdef' });
   assert.equal(inserted.length, 2);
-  assert.equal(inserted[1].username, 'user_1234567890abcdef');
+  assert.equal(inserted[1].username, 'mabcdef');
 });
 
 test('reports the fallback insert error when both username attempts fail', async () => {
@@ -106,7 +106,7 @@ test('reports the fallback insert error when both username attempts fail', async
       findProfile: async () => false,
       insertProfile: async payload => {
         throw Object.assign(
-          new Error(payload.username.startsWith('user_') ? 'fallback rejected' : 'primary rejected'),
+          new Error(payload.username.startsWith('m') ? 'fallback rejected' : 'primary rejected'),
           { code: '23505' },
         );
       },
