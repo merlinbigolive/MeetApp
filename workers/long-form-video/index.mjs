@@ -28,6 +28,13 @@ export function validateMediaMetadata({ sizeBytes, durationSeconds, width, heigh
   return { maxBytes, tier: height <= 720 ? "720p" : "1080p" };
 }
 
+export function getDisplayDimensions({ width, height, rotation = 0 }) {
+  const degrees = ((Number(rotation) % 360) + 360) % 360;
+  return degrees === 90 || degrees === 270
+    ? { width: height, height: width }
+    : { width, height };
+}
+
 export function getTranscodeSettings(tier) {
   if (tier === "720p") {
     return {
@@ -113,15 +120,17 @@ function run(binary, args, timeoutMs = 10 * 60_000) {
 async function probe(inputPath) {
   const { stdout } = await run("ffprobe", [
     "-v", "error", "-protocol_whitelist", "file,pipe", "-select_streams", "v:0",
-    "-show_entries", "stream=codec_name,width,height:format=duration,format_name",
+    "-show_entries", "stream=codec_name,width,height:stream_side_data=rotation:format=duration,format_name",
     "-of", "json", inputPath,
   ], 60_000);
   const parsed = JSON.parse(stdout);
   const stream = parsed.streams?.[0];
   if (!stream) throw new Error("video_stream_missing");
   const durationSeconds = Number(parsed.format?.duration);
-  const width = Number(stream.width);
-  const height = Number(stream.height);
+  const rawWidth = Number(stream.width);
+  const rawHeight = Number(stream.height);
+  const rotation = Number(stream.side_data_list?.find((item) => item.rotation !== undefined)?.rotation ?? stream.tags?.rotate ?? 0);
+  const { width, height } = getDisplayDimensions({ width: rawWidth, height: rawHeight, rotation });
   const formatName = String(parsed.format?.format_name || "");
   if (!/(^|,)(mov|mp4|matroska|webm)(,|$)/.test(formatName)) throw new Error("unsupported_video_container");
   if (!["h264", "hevc", "vp9", "av1", "mpeg4"].includes(stream.codec_name)) {
