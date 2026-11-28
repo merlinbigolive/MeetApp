@@ -285,7 +285,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         opacity: loginReveal,
         transform: [{ translateY: loginReveal.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }],
       }]}>
-        <Animated.Image source={require('./assets/meei_mascot_intro.gif')} resizeMode="contain" style={styles.mascot} />
+        <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={styles.mascot} />
         <Text style={styles.brand}>MEEi</Text>
         <Text style={styles.heading}>Hey! Welcome to MEEi 🥰</Text>
         <Text style={styles.subheading}>Meet people. Share smiles. Make memories.</Text>
