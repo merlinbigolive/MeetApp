@@ -29,7 +29,9 @@ export function validateMediaMetadata({ sizeBytes, durationSeconds, width, heigh
 }
 
 export function getDisplayDimensions({ width, height, rotation = 0 }) {
-  const degrees = ((Number(rotation) % 360) + 360) % 360;
+  const parsedRotation = Number(rotation);
+  const safeRotation = Number.isFinite(parsedRotation) ? parsedRotation : 0;
+  const degrees = ((safeRotation % 360) + 360) % 360;
   return degrees === 90 || degrees === 270
     ? { width: height, height: width }
     : { width, height };
