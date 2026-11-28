@@ -143,6 +143,47 @@ $function$;
 revoke all on function public.consume_long_form_video_upload_limit() from public, anon;
 grant execute on function public.consume_long_form_video_upload_limit() to authenticated;
 
+create table if not exists private.long_form_video_playback_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null,
+  request_count integer not null check (request_count > 0)
+);
+alter table private.long_form_video_playback_limits enable row level security;
+revoke all on private.long_form_video_playback_limits from public, anon, authenticated;
+
+create or replace function public.consume_long_form_video_playback_limit()
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, private, pg_temp
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_count integer;
+  v_now timestamptz := clock_timestamp();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  insert into private.long_form_video_playback_limits as limits
+    (user_id, window_started_at, request_count)
+  values (v_user_id, v_now, 1)
+  on conflict (user_id) do update
+    set window_started_at = case
+          when limits.window_started_at <= v_now - interval '10 minutes'
+          then v_now else limits.window_started_at end,
+        request_count = case
+          when limits.window_started_at <= v_now - interval '10 minutes'
+          then 1 else limits.request_count + 1 end
+  returning request_count into v_count;
+
+  return v_count <= 60;
+end;
+$function$;
+revoke all on function public.consume_long_form_video_playback_limit() from public, anon;
+grant execute on function public.consume_long_form_video_playback_limit() to authenticated;
+
 -- Private source and rendition objects: no public bucket and no direct client
 -- Storage policies. Upload tokens are minted by the authenticated Edge Function.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
