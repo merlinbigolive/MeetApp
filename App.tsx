@@ -1983,8 +1983,7 @@ export default function App() {
       return;
     }
 
-    // Hold the gallery lock from before opening the picker until the upload is
-    // fully saved/cleaned up, so removal/reordering cannot stale the target slot.
+    // Lock each picker/upload operation; the preview is read-only and makes no cloud changes.
     const galleryLockKey = `${kind}:gallery`;
     if (mediaUploadLocks.current.has(galleryLockKey) ||
         Array.from(mediaUploadLocks.current).some(key => key.startsWith(`${kind}:`))) {
@@ -2021,7 +2020,6 @@ export default function App() {
         }
         if (result.canceled || !result.assets?.[0]) return;
         a = result.assets[0];
-        const selectedType = a.type === 'video' ? 'video' : 'image';
         if (typeof a.fileSize === 'number' && a.fileSize > 50 * 1024 * 1024) {
           Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
           return;
