@@ -15,7 +15,10 @@ For both the signed-in user's profile and another user's profile:
 5. Centered Bio, then centered website link when present.
 6. Centered social links/icons for Facebook, Instagram, Snapchat, and YouTube, showing only configured links.
 7. Stats row: Fans, Following, Beans, Diamonds. Do not substitute Likes for Beans or Diamonds.
-8. Reels and Posts sections below stats.
+8. A content section below stats with two adjacent tabs: **POSTS** and **VIDEOS**. POSTS is selected by default. Keep the tab labels close together with a small visual gap; do not create separate profile screens.
+
+   - **POSTS:** one unified, newest-first feed containing the account's published posts and Reels. Do not split Reels into a third profile tab or duplicate the same item.
+   - **VIDEOS:** a separate gallery containing the account's published long-form landscape videos, each up to 15 minutes. Show landscape thumbnails/cards and open the selected video in a suitable landscape playback view. Enforce the 15-minute maximum on the server as well as in the upload UI. Keep private-profile, block, moderation, and audience visibility rules consistent with the rest of the profile.
 
 Keep the approved typography, spacing, and arrangement unchanged. Do not introduce a new visual theme or redesign.
 
@@ -54,8 +57,11 @@ The Subscription button must be driven by a server-controlled creator offering/e
 ### Beans and Diamonds
 Use authoritative wallet/ledger aggregates with privacy and authorization checks. Never trust client-supplied balances and never map Likes to currency. If the wallet ledger is not yet implemented, keep these values out of the live UI until a secure source exists.
 
-### Reels and Posts
-Reuse the existing published-post data for Posts. Before showing Reels, identify or implement a separate reel data contract and visibility rules; do not duplicate a post and call it a Reel.
+### Posts and long-form Videos
+- **POSTS tab:** reuse the published-post data and include published Reels in the same unified, newest-first feed. Preserve item type metadata so each item renders correctly; do not duplicate a post or Reel.
+- **VIDEOS tab:** implement a distinct long-form video data contract, separate from Posts/Reels. Accept landscape videos only (target 16:9 presentation) with a maximum duration of 15 minutes. Store and validate duration, dimensions/orientation, owner, publication state, audience/privacy, moderation state, and playback asset metadata server-side. Enforce duration/orientation and authorization on the server; client-side checks are only for early feedback.
+- Do not silently raise the existing short profile-media/gallery upload limit to 15 minutes. Long-form video upload needs its own reviewed upload pipeline, size/codec limits, resumable transfer where appropriate, processing/transcoding strategy, storage lifecycle, thumbnail generation, and cleanup. Do not display unprocessed or unauthorized assets.
+- Videos should be paginated/lazy-loaded, with playback initiated only after a user selects a video. Pause playback when leaving the video view or switching accounts.
 
 ## 4. Implementation sequence
 
@@ -64,7 +70,7 @@ Reuse the existing published-post data for Posts. Before showing Reels, identify
 3. Update the profile media model/uploader from three to four top-media slots while preserving current preview, confirm, cancel, ownership, signed-URL, compare-and-swap, and cleanup protections.
 4. Replace the duplicated own-profile and other-profile presentation with one shared `ProfileScreen` component and an explicit `own` / `other` viewing mode. Keep layout props/data-driven; mode changes only owner/viewer actions and privacy-gated content.
 5. Add active-visible video playback control; ensure only the visible active profile video plays and all others pause/unload as appropriate.
-6. Wire social links, creator subscription entitlement, wallet aggregates, and Reels only when their trusted data contracts are available.
+6. Wire social links, creator subscription entitlement, wallet aggregates, the unified Posts feed, and the separate long-form Videos gallery only when their trusted data contracts are available.
 7. Run strict TypeScript, unit/integration tests, Expo Android/iOS exports, Android debug build, and review accessibility/contrast and profile privacy behavior.
 8. Perform physical Android checks for swipe behavior, full-width top-edge media, video lifecycle, profile switching, and upload/replace/remove. Keep iOS build/export checks in CI; record real-device iOS status honestly.
 
