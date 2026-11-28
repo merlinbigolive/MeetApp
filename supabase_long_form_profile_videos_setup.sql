@@ -32,6 +32,7 @@ create table if not exists public.long_form_videos (
   width integer,
   height integer,
   failure_reason text,
+  processing_started_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint long_form_videos_verified_media_check check (
