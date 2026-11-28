@@ -119,7 +119,7 @@ The following first-stage artifacts are now present on the feature branch:
 - `supabase/functions/long-form-video-upload-intent/index.ts`: authenticated server-side upload-intent endpoint that creates a private signed upload token and does not accept client duration/dimensions as verified metadata.
 - `tests/longFormVideoContract.test.cjs`: static contract checks for isolation, access policy, limits, and the upload feature gate.
 
-The endpoint fails closed unless `MEEI_LONG_VIDEO_UPLOADS_ENABLED=true` and a positive `MEEI_LONG_VIDEO_MAX_BYTES` are configured. Before enabling it, the private bucket's actual `file_size_limit` must be set to the same approved cap. The upload-size cap has not yet been selected, so the endpoint is intentionally disabled by default.
+The approved upload cap is 250 MB (262,144,000 bytes). Configure `MEEI_LONG_VIDEO_MAX_BYTES=262144000` and set the private bucket's actual `file_size_limit` to the same value before enabling the endpoint. `MEEI_LONG_VIDEO_UPLOADS_ENABLED` remains false by default, so the endpoint stays disabled until staging validation is complete.
 
 **Remaining before any playable release:** a trusted worker that inspects the uploaded bytes (duration, dimensions, codec and integrity), transcodes, generates a thumbnail, safely marks rows ready, and cleans up failures/orphans; a visibility-checked playback URL endpoint; and end-to-end staging tests. The current profile VIDEOS tab remains a placeholder until those gates pass.
 
