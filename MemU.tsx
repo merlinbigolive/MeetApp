@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   pupilShine: { position: 'absolute', width: '42%', height: '35%', left: '14%', top: '10%', borderRadius: 20, backgroundColor: '#FFFFFF' },
   cheek: { position: 'absolute', width: '22%', height: '10%', borderRadius: 30, backgroundColor: '#F58EA2', opacity: 0.78 },
   muzzle: { position: 'absolute', left: '38%', top: '66%', width: '24%', height: '22%', alignItems: 'center' },
-  nose: { width: '27%', height: '24%', backgroundColor: '#E9879B', borderRadius: 8, transform: [{ rotate: '45deg' }], marginTop: 1 },
+  nose: { width: '19%', height: '17%', backgroundColor: '#FF8FAE', borderRadius: 7, transform: [{ rotate: '45deg' }], marginTop: 2, shadowColor: '#FF6F9B', shadowOpacity: 0.45, shadowRadius: 2, elevation: 2 },
   mouthLeft: { position: 'absolute', top: '28%', left: '25%', width: '28%', height: '30%', borderBottomWidth: 2.5, borderRightWidth: 2, borderColor: '#754A45', borderBottomRightRadius: 12 },
   mouthRight: { position: 'absolute', top: '28%', right: '25%', width: '28%', height: '30%', borderBottomWidth: 2.5, borderLeftWidth: 2, borderColor: '#754A45', borderBottomLeftRadius: 12 },
   whisker: { position: 'absolute', width: '20%', height: 1.5, backgroundColor: '#B99583' },
