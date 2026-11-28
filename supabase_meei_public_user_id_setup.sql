@@ -154,7 +154,7 @@ begin
     raise exception 'Duplicate existing Public User IDs must be resolved before continuing.';
   end if;
 end;
-$;
+$$;
 
 -- Backfill existing profiles before making the public ID mandatory.
 do $
