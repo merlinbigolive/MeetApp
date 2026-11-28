@@ -59,7 +59,7 @@ Reuse the existing published-post data for Posts. Before showing Reels, identify
 ## 5. Safety and release rules
 
 - No production Supabase migration or policy changes without explicit approval.
-- No merge to `main) without explicit approval.
+- No merge to `main` without explicit approval.
 - Keep all changes in a separate draft PR and verify the exact PR head SHA for CI results.
 - Do not claim physical-device behavior is tested based only on CI.
 - Do not add placeholder media labels, fabricated stats, fake subscription buttons, or hard-coded example profile identities.
