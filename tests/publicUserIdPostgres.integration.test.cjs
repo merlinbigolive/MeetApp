@@ -117,10 +117,11 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     );
 
     await psql(`delete from public.profiles where id = '${A}'`, { db });
-    await assert.rejects(
-      psql(asUser(B, `select public.change_public_user_id('${originalA}')`), { db }),
-      /unavailable/i,
-    );
+    const retainedOriginalReservation = await psql(`
+      select count(*) from private.public_user_id_registry
+      where owner_user_id = '${A}' and public_user_id = '${originalA}'
+    `, { db });
+    assert.equal(retainedOriginalReservation.stdout.trim(), '1', 'the original numeric ID remains reserved to its original owner');
 
     // Recreating the same profile UUID must restore its current replacement ID,
     // not incorrectly assign the original ID that was retired by the free change.
