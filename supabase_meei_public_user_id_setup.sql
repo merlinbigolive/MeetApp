@@ -131,6 +131,10 @@ begin
 end;
 $;
 
+-- Prevent table-wide client UPDATE grants from making this server-owned field writable.
+-- Existing least-privilege column grants for other editable profile fields remain intact.
+revoke update on table public.profiles from anon, authenticated;
+
 alter table public.profiles
   alter column public_user_id set not null;
 
