@@ -1,0 +1,65 @@
+# MEEi Approved Profile Layout — Implementation Plan
+
+Status: planning/audit only. No runtime code or database has been changed by this document.
+
+## 1. Locked product layout
+
+The approved profile preview is a layout reference only. Any example person's name or content must never be hard-coded. Every profile renders the real account's own data.
+
+For both the signed-in user's profile and another user's profile:
+
+1. User-uploaded profile photos/videos appear first, flush to the absolute top edge and full screen width. Up to four items, swipeable. No banner, top header, logo, avatar, overlay, media label, placeholder caption, or numbered label may sit above/on the media.
+2. Only the actual selected photo/video content is visible in the media area. Photos render normally. Videos auto-play only while their item is active and visible; inactive/off-screen videos pause.
+3. Centered display name, then centered numeric User ID.
+4. Follow and Message buttons immediately below identity. Show Subscription beside Message only when the creator has an active, server-verified subscription offering enabled.
+5. Centered Bio, then centered website link when present.
+6. Centered social links/icons for Facebook, Instagram, Snapchat, and YouTube, showing only configured links.
+7. Stats row: Fans, Following, Beans, Diamonds. Do not substitute Likes for Beans or Diamonds.
+8. Reels and Posts sections below stats.
+
+Keep the approved typography, spacing, and arrangement unchanged. Do not introduce a new visual theme or redesign.
+
+## 2. Current implementation audit (branch `feature/profile-media-preview`, commit `5fcb132`)
+
+- `Profile` and `OtherProfileScreen` in `App.tsx` still render a top MEEi header, cover backdrop, circular avatar, and the older identity layout. This does not meet the approved layout.
+- The current profile stats are Following, Followers, and Likes. Fans can be presented as the agreed label for the follower count, but Likes must not be relabelled as Beans or Diamonds.
+- The current profile media uploader supports up to three `cover` items and three `post` featured-media items. `supabase_media_setup.sql` constrains `profile_media.position` to 0..2. The approved top profile media strip needs up to four items; its storage/data contract must be migrated deliberately.
+- The existing `profiles` base schema has display name, username, bio, website, privacy, activity and profession fields. The inspected profile setup SQL does not define the four social URL fields or a creator subscription-offering entitlement.
+- The inspected schema/setup SQL does not provide a wallet/ledger source for Beans and Diamonds or a distinct Reels data model. These must not be fabricated in the UI.
+- The current profile media upload flow already has local preview and explicit confirmation. Keep it intact while changing the profile presentation.
+
+## 3. Data contract work required before UI wiring
+
+### Profile links
+Add nullable, validated URL fields for Facebook, Instagram, Snapchat, and YouTube through a reviewed migration. Validate allowed hostnames and normalize URLs server-side or in a shared validation layer. Only render a social icon when its corresponding URL is present and valid.
+
+### Four-item profile media
+Design a backward-compatible migration and app update for four ordered profile media items. Preserve existing cover media ordering and storage objects. Update the position constraint, uploader slot count, fetch ordering, removal/replacement logic, and tests together. Do not delete or rewrite existing media merely to change the UI. Avatar storage may remain for compatibility, but it must not render as a circular profile avatar in the approved layout.
+
+### Creator Subscription
+The Subscription button must be driven by a server-controlled creator offering/entitlement state, not a client-editable profile boolean. Hide it for users without an active offering. Payment and subscription activation must be verified server-side before the button is shown.
+
+### Beans and Diamonds
+Use authoritative wallet/ledger aggregates with privacy and authorization checks. Never trust client-supplied balances and never map Likes to currency. If the wallet ledger is not yet implemented, keep these values out of the live UI until a secure source exists.
+
+### Reels and Posts
+Reuse the existing published-post data for Posts. Before showing Reels, identify or implement a separate reel data contract and visibility rules; do not duplicate a post and call it a Reel.
+
+## 4. Implementation sequence
+
+1. Complete the profile data-contract audit and agree migration boundaries.
+2. Add additive, reversible SQL migration(s) and automated tests; keep them as repository files only until explicitly approved for deployment.
+3. Update the profile media model/uploader from three to four top-media slots while preserving current preview, confirm, cancel, ownership, signed-URL, compare-and-swap, and cleanup protections.
+4. Refactor both own-profile and other-profile screens to the exact approved layout, using the same reusable profile presentation component so typography and spacing cannot drift.
+5. Add active-visible video playback control; ensure only the visible active profile video plays and all others pause/unload as appropriate.
+6. Wire social links, creator subscription entitlement, wallet aggregates, and Reels only when their trusted data contracts are available.
+7. Run strict TypeScript, unit/integration tests, Expo Android/iOS exports, Android debug build, and review accessibility/contrast and profile privacy behavior.
+8. Perform physical Android checks for swipe behavior, full-width top-edge media, video lifecycle, profile switching, and upload/replace/remove. Keep iOS build/export checks in CI; record real-device iOS status honestly.
+
+## 5. Safety and release rules
+
+- No production Supabase migration or policy changes without explicit approval.
+- No merge to `main) without explicit approval.
+- Keep all changes in a separate draft PR and verify the exact PR head SHA for CI results.
+- Do not claim physical-device behavior is tested based only on CI.
+- Do not add placeholder media labels, fabricated stats, fake subscription buttons, or hard-coded example profile identities.
