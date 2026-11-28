@@ -4,7 +4,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const bucket = "meei-long-form-videos";
-const signedUrlTtlSeconds = 5 * 60;
+const signedUrlTtlSeconds = 30 * 60;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
