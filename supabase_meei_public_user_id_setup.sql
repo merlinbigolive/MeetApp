@@ -206,6 +206,28 @@ before insert on public.profiles
 for each row
 execute function private.assign_public_user_id_before_profile_insert();
 
+create or replace function private.guard_public_user_id_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if new.public_user_id is distinct from old.public_user_id
+     and coalesce(current_setting('meei.allow_public_user_id_write', true), '') <> 'on' then
+    raise exception 'Public User IDs can only be changed through the approved MEEi database action.';
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.guard_public_user_id_update() from public, anon, authenticated;
+
+drop trigger if exists profiles_guard_public_user_id_update on public.profiles;
+create trigger profiles_guard_public_user_id_update
+before update of public_user_id on public.profiles
+for each row
+execute function private.guard_public_user_id_update();
+
 create or replace function private.change_public_user_id(p_new_id text)
 returns text
 language plpgsql
@@ -297,6 +319,8 @@ begin
   ) then
     raise exception 'This Public User ID was claimed by another account. Please choose another.';
   end if;
+
+  perform set_config('meei.allow_public_user_id_write', 'on', true);
 
   update public.profiles
   set public_user_id = p_new_id::char(6)
