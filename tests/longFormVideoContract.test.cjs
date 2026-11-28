@@ -79,7 +79,7 @@ test('playback URL issuance authenticates and checks viewer visibility through R
   assert.match(playback, /\.eq\("status", "ready"\)/);
   assert.match(playback, /\.from\("long_form_videos"\)/);
   assert.match(playback, /createSignedUrl\(video\.playback_storage_path, signedUrlTtlSeconds\)/);
-  assert.ok(playback.includes("const signedUrlTtlSeconds = 5 * 60;"));
+  assert.ok(playback.includes("const signedUrlTtlSeconds = 30 * 60;"));
   assert.doesNotMatch(playback, /body\.user_id|body\.storage_path|body\.playback_storage_path/);
 });
 
