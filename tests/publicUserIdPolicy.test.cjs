@@ -23,6 +23,10 @@ test('every repeated custom-ID RPC definition accepts 4-6 alphanumeric character
   }
 });
 
+test('Public User ID setup script has no dangling duplicated table-definition fragments', () => {
+  assert.doesNotMatch(sql, /^\s+and public_user_id <> '123456'\),/m);
+});
+
 test('new profiles receive their Public User ID before NOT NULL constraints are checked', () => {
   assert.match(sql, /create or replace function private\.guard_public_user_id_update\(\)[\s\S]*?current_setting\('meei\.allow_public_user_id_write', true\)/i);
   assert.match(sql, /create trigger profiles_assign_public_user_id\s+before insert on public\.profiles/i);
