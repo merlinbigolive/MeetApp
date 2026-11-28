@@ -14,7 +14,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
-import MEEiKitty from './MEEiKitty';
+import MemU from './MemU';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
@@ -339,7 +339,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
           <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, width: '100%' }}>
             <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: tumbleRotation }, { rotate: swayRotation }, { scale: mascotScale }] }}>
               <View style={{ width: openingMascotWidth, height: openingMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-                <MEEiKitty size={openingMascotWidth} />
+                <MemU size={openingMascotWidth} />
 
 
 
@@ -352,7 +352,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
         ) : (
           <Animated.View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, width: '100%', opacity: welcomeOpacity }}>
             <View style={{ width: welcomeMascotWidth, height: welcomeMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-              <Animated.View style={{ transform: [{ translateY: mascotFloat }, { rotate: swayRotation }] }}><MEEiKitty size={welcomeMascotWidth} /></Animated.View>
+              <Animated.View style={{ transform: [{ translateY: mascotFloat }, { rotate: swayRotation }] }}><MemU size={welcomeMascotWidth} /></Animated.View>
 
 
             </View>
