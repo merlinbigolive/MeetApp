@@ -90,5 +90,7 @@ test('worker streams source and rendition files and reaps stale jobs', () => {
   assert.match(worker, /reapStaleProcessing/);
   assert.match(worker, /deleteObject\(playbackPath\)/);
   assert.match(worker, /processing_lease_expired/);
+  assert.match(worker, /processed_rendition_exceeds_quality_size_limit/);
+  assert.match(worker, /deleteObject\(row\.original_storage_path\)/);
   assert.doesNotMatch(worker, /response\.arrayBuffer\(\).*source/i);
 });
