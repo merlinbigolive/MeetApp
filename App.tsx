@@ -232,7 +232,7 @@ function CoverMediaSlide({ media }: { media: Media }) {
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
 }
 
-export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
+export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'login' | 'signup') => void }) {
   const [visible, setVisible] = useState(true);
   const [welcome, setWelcome] = useState(false);
   const [mascotVisible, setMascotVisible] = useState(false);
@@ -306,8 +306,8 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
     };
   }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, welcomeOpacity]);
 
-  const continueIntoApp = () => {
-    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(); });
+  const continueIntoApp = (mode: 'login' | 'signup') => {
+    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(mode); });
   };
   if (!visible) return null;
 
@@ -318,9 +318,9 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
 
   return (
     <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, opacity: exitOpacity }}>
-      <View style={{ flex: 1, backgroundColor: welcome ? '#F8FCFF' : '#0789F5', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', width: width * 1.2, height: width * 1.2, borderRadius: width, backgroundColor: welcome ? '#E6F5FF' : '#159BFF', top: -width * 0.68, right: -width * 0.42 }} />
-        <View style={{ position: 'absolute', width: width * 0.92, height: width * 0.92, borderRadius: width, backgroundColor: welcome ? '#EFF9FF' : '#0075E9', bottom: -width * 0.48, left: -width * 0.35 }} />
+      <View style={{ flex: 1, backgroundColor: welcome ? '#F7FBEF' : '#24452B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', width: width * 1.2, height: width * 1.2, borderRadius: width, backgroundColor: welcome ? '#EAF6D9' : '#315C38', top: -width * 0.68, right: -width * 0.42 }} />
+        <View style={{ position: 'absolute', width: width * 0.92, height: width * 0.92, borderRadius: width, backgroundColor: welcome ? '#F0F8E5' : '#1B3824', bottom: -width * 0.48, left: -width * 0.35 }} />
         {!welcome ? (
           <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, width: '100%' }}>
             <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: swayRotation }, { scale: mascotScale }] }}>
@@ -333,7 +333,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
               </View>
               <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900', letterSpacing: 2.4, marginTop: 12 }}>HELLO THERE!</Text>
             </Animated.View>
-            {!mascotVisible && <View style={{ alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text><Text style={{ color: '#EAF7FF', fontSize: 13, marginTop: 8 }}>Connect · Chat · Make Friends</Text></View>}
+            {!mascotVisible && <View style={{ alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text><Text style={{ color: '#E6F4D8', fontSize: 13, marginTop: 8 }}>Connect · Chat · Make Friends</Text></View>}
           </View>
         ) : (
           <Animated.View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, width: '100%', opacity: welcomeOpacity }}>
@@ -342,12 +342,17 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
 
 
             </View>
-            <Text style={{ color: '#087FEA', fontSize: 36, fontWeight: '900', letterSpacing: 1.5, marginTop: 8 }}>MEEi</Text>
-            <Text style={{ color: '#142E49', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
-            <Text style={{ color: '#71879A', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Connect with amazing people{ '\n' }around the world!</Text>
-            <Pressable onPress={continueIntoApp} style={{ marginTop: 34, width: Math.min(width - 64, 300), paddingVertical: 15, borderRadius: 28, backgroundColor: '#0789F5', alignItems: 'center', shadowColor: '#0789F5', shadowOpacity: 0.22, shadowRadius: 12, elevation: 4 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Continue →</Text>
-            </Pressable>
+            <Text style={{ color: '#4D9B2A', fontSize: 36, fontWeight: '900', letterSpacing: 1.5, marginTop: 8 }}>MEEi</Text>
+            <Text style={{ color: '#263B27', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
+            <Text style={{ color: '#71836C', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Meet people. Share moments.{ '\n' }Make every connection count.</Text>
+            <View style={{ marginTop: 28, width: Math.min(width - 64, 320), gap: 12 }}>
+              <Pressable onPress={() => continueIntoApp('login')} style={{ paddingVertical: 15, borderRadius: 28, backgroundColor: '#65B936', alignItems: 'center', shadowColor: '#65B936', shadowOpacity: 0.24, shadowRadius: 12, elevation: 4 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>Log in</Text>
+              </Pressable>
+              <Pressable onPress={() => continueIntoApp('signup')} style={{ paddingVertical: 15, borderRadius: 28, borderWidth: 1.5, borderColor: '#65B936', backgroundColor: '#FFFFFF', alignItems: 'center' }}>
+                <Text style={{ color: '#4D8E2D', fontSize: 16, fontWeight: '900' }}>Create account</Text>
+              </Pressable>
+            </View>
           </Animated.View>
         )}
       </View>
