@@ -49,6 +49,23 @@ begin
 end;
 $$;
 
+-- Stop rather than silently leaving existing profiles outside the new format.
+do $$
+declare
+  invalid_names text;
+begin
+  select string_agg(p.username, ', ' order by p.username)
+    into invalid_names
+  from public.profiles p
+  where lower(btrim(p.username)) !~ '^[a-z0-9]{4,6}$'
+     or lower(btrim(p.username)) = '123456';
+
+  if invalid_names is not null then
+    raise exception 'Existing profiles have usernames outside the new 4-6 character policy or use reserved 123456: %. Resolve these accounts before running this SQL.', invalid_names;
+  end if;
+end;
+$$;
+
 -- Prevent duplicate usernames that differ only by case.
 do $$
 begin
@@ -80,7 +97,8 @@ begin
   new.username := lower(btrim(new.username));
 
   if char_length(new.username) not between 4 and 6
-     or new.username !~ '^[a-z0-9]+
+     or new.username !~ '^[a-z0-9]+$' then
+    raise exception 'Username must be 4-6 characters and contain only letters or numbers. Spaces and symbols are not allowed.';
   end if;
 
   normalized := new.username;
