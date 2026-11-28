@@ -113,3 +113,17 @@ These are the compatible ranges to use if/when the pilot adds the modules. Do no
 - On successful metadata commit or explicit discard, remove the SecureStore URL, AsyncStorage record, and app-private temporary media file. On retryable failure, preserve them until expiry or user discard.
 
 This is a conservative prototype decision, not yet proven on physical iOS/Android devices. Add instrumentation-free tests for oversized SecureStore URL handling, owner mismatch, expired records, missing local file, and cleanup idempotency before wiring it into the app.
+
+## React Native file-reader investigation update (28 November 2026)
+
+A source-level review of the pinned stable tus-js-client v4.3.1 implementation found an important limitation that changes the pilot design:
+
+- The stock React Native reader detects an input object with a uri property and calls uriToBlob(uri) before constructing its FileSource. This materializes the selected file as one Blob before chunked TUS requests begin. Therefore, passing the picker asset directly to new tus.Upload(asset, ...) does not meet MEEi's memory-efficiency requirement, even though the network protocol itself is chunked.
+- Do not ship the stock React Native URI reader for MEEi's 50 MiB profile media limit.
+- Expo SDK 54's expo-file-system ~19.0.24 exposes FileHandle random-access reads: set offset, then read a bounded number of bytes. The SDK 54 FileSystem documentation also describes File as implementing Blob, but relying on Blob.slice() alone is not enough to prove that native upload requests avoid buffering the entire file.
+- Preferred prototype direction: supply a custom fileReader to tus.Upload. It should open the app-private persistent file with Expo File.open(FileMode.ReadOnly), report the exact file size, seek to each requested start offset, read no more than the configured chunk length, return that bounded Uint8Array as the slice body, and close the handle when the source is closed. The upload input may remain an object with uri; the custom reader must handle it directly and must not call the stock uriToBlob helper.
+- This is a design hypothesis, not yet a proven implementation. Before wiring it into the profile flow, add isolated tests for exact offset/range behavior, short final chunks, retrying the same range, missing/truncated files, and handle cleanup. Then verify on physical Android and iOS that the React Native HTTP stack accepts the bounded typed-array body and that peak memory remains bounded by a small number of chunks rather than total file size.
+- Keep Supabase's documented 6 MiB chunk recommendation as the initial pilot target, subject to native-device validation. Do not silently fall back to whole-file Blob/ArrayBuffer reads if the custom reader or native request body is unsupported; retain the existing upload path only as an explicit safe fallback while the TUS pilot remains disabled.
+- Pin stable tus-js-client@4.3.1 for the prototype investigation; do not use the v5 prerelease in this SDK 54 pilot. The package's own React Native demo confirms URI-based inputs, but the source inspection above shows why the demo alone is insufficient evidence for MEEi's memory requirements.
+
+The pilot acceptance gate is therefore stricter than basic TUS success: each request body must be a bounded chunk read from disk, not a full-file Blob created before transfer. Physical-device memory and retry tests are mandatory.
