@@ -211,7 +211,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if new.public_user_id is distinct from old.public_user_id
      and coalesce(current_setting('meei.allow_public_user_id_write', true), '') <> 'on' then
@@ -219,7 +219,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function private.guard_public_user_id_update() from public, anon, authenticated;
 
 drop trigger if exists profiles_guard_public_user_id_update on public.profiles;
