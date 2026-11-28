@@ -6,6 +6,7 @@ import {
   MAX_720P_BYTES,
   MAX_1080P_BYTES,
   validateMediaMetadata,
+  getTranscodeSettings,
 } from "../workers/long-form-video/index.mjs";
 
 test("accepts 720p up to 100 MiB", () => {
@@ -49,4 +50,22 @@ test("rejects portrait, square, over-1080p and videos longer than 15 minutes", (
 test("rejects invalid size and duration metadata", () => {
   assert.throws(() => validateMediaMetadata({ sizeBytes: 0, durationSeconds: 10, width: 1280, height: 720 }), /invalid_file_size/);
   assert.throws(() => validateMediaMetadata({ sizeBytes: 10, durationSeconds: 0, width: 1280, height: 720 }), /duration_limit_exceeded/);
+});
+
+test("uses the approved tier-specific video and audio bitrate settings", () => {
+  assert.deepEqual(getTranscodeSettings("720p"), {
+    targetHeight: 720,
+    videoBitrate: "600k",
+    maxVideoBitrate: "700k",
+    bufferSize: "1400k",
+    audioBitrate: "64k",
+  });
+  assert.deepEqual(getTranscodeSettings("1080p"), {
+    targetHeight: 1080,
+    videoBitrate: "1300k",
+    maxVideoBitrate: "1500k",
+    bufferSize: "2600k",
+    audioBitrate: "96k",
+  });
+  assert.throws(() => getTranscodeSettings("4k"), /unsupported_transcode_tier/);
 });
