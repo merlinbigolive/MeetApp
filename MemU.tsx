@@ -25,7 +25,7 @@ export default function MemU({ size }: Props) {
       <View style={[styles.body, { width: size * 0.76, height: size * 0.48, left: size * 0.12, top: size * 0.69, borderRadius: size * 0.27 }]} />
       <View style={[styles.hoodOpening, { width: size * 0.38, height: size * 0.19, left: size * 0.31, top: size * 0.73, borderRadius: size * 0.2 }]} />
       <View style={[styles.logoMark, { top: size * 0.91, left: size * 0.39 }]}>
-        <Text style={[styles.logo, { fontSize: size * 0.075 }]}>MEEi</Text>
+        <Text style={[styles.logo, { fontSize: size * 0.075 }]}>MeMu</Text>
       </View>
       <View style={[styles.paw, { left: size * 0.17, top: size * 1.04, width: size * 0.19, height: size * 0.12, borderRadius: size * 0.1 }]} />
       <Animated.View style={[styles.wavePaw, { right: size * 0.035, top: size * 0.66, width: size * 0.17, height: size * 0.2, borderRadius: size * 0.12, transform: [{ rotate: waveRotation }] }]}>
