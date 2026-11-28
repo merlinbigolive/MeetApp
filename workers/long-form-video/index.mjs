@@ -1,5 +1,8 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -35,6 +38,8 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const BUCKET = "meei-long-form-videos";
 const POLL_MS = Math.max(1000, Number(process.env.WORKER_POLL_MS || 5000));
+const STALE_PROCESSING_MS = 2 * 60 * 60 * 1000;
+const MAX_SOURCE_BYTES = MAX_1080P_BYTES;
 
 async function api(path, init = {}) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -106,18 +111,47 @@ async function probe(inputPath) {
 async function downloadOriginal(row, targetPath) {
   const objectPath = row.original_storage_path.split("/").map(encodeURIComponent).join("/");
   const response = await storageRequest(objectPath);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  await writeFile(targetPath, bytes, { flag: "wx" });
-  return bytes.byteLength;
+  if (!response.body) throw new Error("source_download_body_missing");
+  let receivedBytes = 0;
+  const byteGuard = new Transform({
+    transform(chunk, _encoding, callback) {
+      receivedBytes += chunk.length;
+      if (receivedBytes > MAX_SOURCE_BYTES) {
+        callback(new Error("source_file_exceeds_200_mib"));
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(response.body), byteGuard, createWriteStream(targetPath, { flags: "wx" }));
+  return receivedBytes;
 }
 
-async function uploadObject(objectPath, bytes, contentType) {
+async function uploadFile(objectPath, filePath, contentType) {
   const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  const fileInfo = await stat(filePath);
   const response = await storageRequest(encodedPath, {
     method: "POST",
-    headers: { "Content-Type": contentType, "x-upsert": "true" },
-    body: bytes,
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(fileInfo.size),
+      "x-upsert": "true",
+    },
+    body: createReadStream(filePath),
+    duplex: "half",
   });
+  await response.arrayBuffer();
+}
+
+async function deleteObject(objectPath) {
+  if (!objectPath) return;
+  const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${encodedPath}`, {
+    method: "DELETE",
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok && response.status !== 404) throw new Error(`storage_delete_http_${response.status}`);
   await response.arrayBuffer();
 }
 
@@ -126,6 +160,8 @@ async function processRow(row) {
   const inputPath = join(workDir, "source.bin");
   const outputPath = join(workDir, "playback.mp4");
   const thumbnailPath = join(workDir, "thumbnail.jpg");
+  const playbackPath = `${row.user_id}/${row.id}/playback.mp4`;
+  const posterPath = `${row.user_id}/${row.id}/thumbnail.jpg`;
   try {
     const actualBytes = await downloadOriginal(row, inputPath);
     const metadata = await probe(inputPath);
@@ -155,10 +191,8 @@ async function processRow(row) {
       "-q:v", "3", thumbnailPath,
     ]);
 
-    const playbackPath = `${row.user_id}/${row.id}/playback.mp4`;
-    const posterPath = `${row.user_id}/${row.id}/thumbnail.jpg`;
-    await uploadObject(playbackPath, await readFile(outputPath), "video/mp4");
-    await uploadObject(posterPath, await readFile(thumbnailPath), "image/jpeg");
+    await uploadFile(playbackPath, outputPath, "video/mp4");
+    await uploadFile(posterPath, thumbnailPath, "image/jpeg");
 
     const result = await api(
       `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing`,
@@ -183,6 +217,7 @@ async function processRow(row) {
     console.log(JSON.stringify({ event: "video_ready", video_id: row.id, tier: tier.tier }));
   } catch (error) {
     const reason = String(error?.message || "processing_failed").slice(0, 180);
+    await Promise.allSettled([deleteObject(playbackPath), deleteObject(posterPath)]);
     await api(`long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing`, {
       method: "PATCH",
       body: JSON.stringify({ status: "failed", failure_reason: reason, updated_at: new Date().toISOString() }),
@@ -217,7 +252,7 @@ async function claimNext() {
       {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ status: "processing", updated_at: new Date().toISOString() }),
+        body: JSON.stringify({ status: "processing", processing_started_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
       },
     );
     if (Array.isArray(claimed) && claimed.length === 1) return claimed[0];
