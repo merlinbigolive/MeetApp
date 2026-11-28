@@ -130,7 +130,7 @@ $$;
 revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
 
 -- Fail closed if a pre-existing public ID has no matching permanent owner reservation.
-do $
+do $$
 begin
   if exists (
     select 1
@@ -157,7 +157,7 @@ end;
 $$;
 
 -- Backfill existing profiles before making the public ID mandatory.
-do $
+do $$
 declare
   profile_row record;
   assigned_id char(6);
