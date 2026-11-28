@@ -65,22 +65,70 @@ begin
     raise exception 'A profile owner is required.';
   end if;
 
-  if exists (select 1 from private.public_user_id_accounts a where a.owner_user_id = p_user_id) then
-    return (select a.original_public_user_id from private.public_user_id_accounts a where a.owner_user_id = p_user_id);
-  end if;
-
-  -- Recover safely if an earlier interrupted setup left the original registry
-  -- row but not the matching account record.
+  -- A deleted-and-recreated profile must retain the account's currently
+  -- active ID, not revert to its original ID after a free change.
   select r.public_user_id
     into candidate
   from private.public_user_id_registry r
   where r.owner_user_id = p_user_id
-    and r.reservation_kind = 'original'
+    and r.is_current = true
   for update;
 
   if candidate is not null then
+    if not exists (
+      select 1 from private.public_user_id_accounts a
+      where a.owner_user_id = p_user_id
+    ) then
+      select r.public_user_id
+        into candidate
+      from private.public_user_id_registry r
+      where r.owner_user_id = p_user_id
+        and r.reservation_kind = 'original'
+      for update;
+
+      if candidate is null then
+        raise exception 'Current Public User ID exists without an original reservation.';
+      end if;
+
+      insert into private.public_user_id_accounts (owner_user_id, original_public_user_id)
+      values (p_user_id, candidate);
+    end if;
+    return (
+      select r.public_user_id
+      from private.public_user_id_registry r
+      where r.owner_user_id = p_user_id
+        and r.is_current = true
+    );
+  end if;
+
+  -- Recover an account whose profile and current registry marker were removed
+  -- by restoring its original reservation, never a retired replacement.
+  select a.original_public_user_id
+    into candidate
+  from private.public_user_id_accounts a
+  where a.owner_user_id = p_user_id
+  for update;
+
+  if candidate is null then
+    -- Also recover safely if an interrupted setup left the original registry
+    -- row but not the matching account record.
+    select r.public_user_id
+      into candidate
+    from private.public_user_id_registry r
+    where r.owner_user_id = p_user_id
+      and r.reservation_kind = 'original'
+    for update;
+  end if;
+
+  if candidate is not null then
+    update private.public_user_id_registry
+    set is_current = true
+    where public_user_id = candidate
+      and owner_user_id = p_user_id;
+
     insert into private.public_user_id_accounts (owner_user_id, original_public_user_id)
-    values (p_user_id, candidate);
+    values (p_user_id, candidate)
+    on conflict (owner_user_id) do nothing;
     return candidate;
   end if;
 
