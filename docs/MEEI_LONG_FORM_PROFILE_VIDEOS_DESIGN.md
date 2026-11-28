@@ -121,6 +121,13 @@ The following first-stage artifacts are now present on the feature branch:
 
 The approved upload caps are **720p: 100 MiB (104,857,600 bytes)** and **1080p: 200 MiB (209,715,200 bytes)**, with a maximum duration of 15 minutes for both. The private bucket and upload-intent endpoint use the 200 MiB overall ceiling (`file_size_limit=209715200` and `MEEI_LONG_VIDEO_MAX_BYTES=209715200`). A trusted worker must inspect the actual uploaded bytes and verified dimensions, then enforce the tier-specific cap: up to 720 pixels high is limited to 100 MiB; above 720 and up to 1080 pixels high is limited to 200 MiB. Reject files above 1080p unless a separately approved down-conversion policy is implemented. The worker must also verify the 900-second duration limit. Client-declared resolution and file size are untrusted hints, not authorization to bypass these checks. `MEEI_LONG_VIDEO_UPLOADS_ENABLED` remains false by default, so the endpoint stays disabled until staging validation is complete.
 
-**Remaining before any playable release:** a trusted worker that inspects the uploaded bytes (duration, dimensions, codec and integrity), transcodes, generates a thumbnail, safely marks rows ready, and cleans up failures/orphans; a visibility-checked playback URL endpoint; and end-to-end staging tests. The current profile VIDEOS tab remains a placeholder until those gates pass.
+**Worker implementation foundation added (repository only):**
+
+- `workers/long-form-video/index.mjs` is a self-hosted Node worker using FFprobe/FFmpeg. It checks the downloaded object's actual byte count, probes duration/dimensions/codec, enforces the approved 720p/1080p caps and 900-second limit, transcodes an MP4 rendition, creates a JPEG thumbnail, and only then attempts the `ready` transition.
+- `workers/long-form-video/Dockerfile` packages FFmpeg without selecting a paid media vendor.
+- The worker waits for Storage to confirm that the signed upload has completed before claiming a row, and claims with a conditional `uploading` status update to reduce duplicate processing.
+- `tests/longFormVideoWorker.test.mjs` covers both size boundaries, portrait/square rejection, >1080p rejection, and the 15-minute limit. It is included in `npm run test:unit`.
+
+**Still required before any playable release:** staging validation of Supabase Storage HEAD/download/upload behavior; review and hardening of worker privileges; stuck-`processing` reaper and orphan-rendition cleanup; concurrency/disk/CPU quotas; security review of untrusted media parsing; authorized playback URL endpoint; moderation/takedown; real sample-based end-to-end tests; and a deployment decision. The current profile VIDEOS tab remains a placeholder. The worker is not deployed, uploads remain feature-gated off, and no Supabase migration or production service has been changed.
 
 No SQL was applied to a Supabase project, no Edge Function was deployed, and no external/paid media processor was selected.
