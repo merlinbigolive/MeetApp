@@ -18,3 +18,12 @@ test('the signed-in profile fetches public_user_id from the dedicated database c
   assert.match(app, /select\('username, display_name, public_user_id,/);
   assert.match(app, /setPublicUserId\(profileForm\.publicUserId \|\| null\)/);
 });
+
+test('Change ID is available only on the signed-in owner profile, beside the ID', () => {
+  assert.ok(app.includes('onChangePublicUserId={openPublicUserIdChange}'));
+  assert.ok(app.includes('!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId}'));
+  assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}\n        bio='));
+  assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
+  assert.ok(app.includes('if (!/^\\d{6}$/.test(nextId))'));
+  assert.doesNotMatch(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}\s+onChangePublicUserId=/);
+});
