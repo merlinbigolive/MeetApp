@@ -50,3 +50,12 @@ test('base palettes are immutable to prevent accidental shared mutation', () => 
   assert.equal(Object.isFrozen(LIGHT_C), true);
   assert.equal(Object.isFrozen(DARK_C), true);
 });
+
+test('Public User ID contrast follows the individual profile theme', () => {
+  const { resolvePublicUserIdColor } = require('../meeiTheme');
+  assert.equal(resolvePublicUserIdColor('white'), '#000000');
+  assert.equal(resolvePublicUserIdColor('snake-green-dark'), '#FFFFFF');
+  assert.equal(resolvePublicUserIdColor('purple'), '#FFFFFF');
+  assert.equal(resolvePublicUserIdColor('vip-custom'), '#249BFF');
+  assert.equal(resolvePublicUserIdColor('unknown-theme'), '#000000');
+});
