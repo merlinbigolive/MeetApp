@@ -83,10 +83,6 @@ begin
       insert into private.public_user_id_accounts (owner_user_id, original_public_user_id)
       values (p_user_id, candidate);
 
-      update public.profiles
-      set public_user_id = candidate
-      where id = p_user_id;
-
       insert into private.public_user_id_history
         (owner_user_id, old_public_user_id, new_public_user_id, change_method, points_deducted)
       values (p_user_id, candidate, candidate, 'initial_assignment', 0);
@@ -99,22 +95,27 @@ begin
 end;
 $$;
 
-create or replace function private.assign_public_user_id_after_profile_insert()
+create or replace function private.assign_public_user_id_before_profile_insert()
 returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
-as $$
+as $
 begin
-  perform private.assign_public_user_id(new.id);
+  if new.public_user_id is not null then
+    raise exception 'Public User IDs are assigned by MEEi and cannot be supplied by clients.';
+  end if;
+
+  new.public_user_id := private.assign_public_user_id(new.id);
   return new;
 end;
-$$;
+$;
 
 -- Backfill existing profiles before making the public ID mandatory.
-do $$
+do $
 declare
   profile_row record;
+  assigned_id char(6);
 begin
   for profile_row in
     select p.id
@@ -122,10 +123,13 @@ begin
     where p.public_user_id is null
     order by p.created_at, p.id
   loop
-    perform private.assign_public_user_id(profile_row.id);
+    assigned_id := private.assign_public_user_id(profile_row.id);
+    update public.profiles
+    set public_user_id = assigned_id
+    where id = profile_row.id;
   end loop;
 end;
-$$;
+$;
 
 alter table public.profiles
   alter column public_user_id set not null;
@@ -149,10 +153,9 @@ create unique index if not exists profiles_public_user_id_unique
 
 drop trigger if exists profiles_assign_public_user_id on public.profiles;
 create trigger profiles_assign_public_user_id
-after insert on public.profiles
+before insert on public.profiles
 for each row
-when (new.public_user_id is null)
-execute function private.assign_public_user_id_after_profile_insert();
+execute function private.assign_public_user_id_before_profile_insert();
 
 create or replace function private.change_public_user_id(p_new_id text)
 returns text
@@ -274,7 +277,7 @@ as $$
 $$;
 
 revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
-revoke all on function private.assign_public_user_id_after_profile_insert() from public, anon, authenticated;
+revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
 revoke all on function private.change_public_user_id(text) from public, anon;
 grant execute on function private.change_public_user_id(text) to authenticated;
 revoke all on function public.change_public_user_id(text) from public, anon;
