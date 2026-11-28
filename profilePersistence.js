@@ -34,7 +34,7 @@ function buildProfileUpdate(profile, updatedAt) {
   const activityStatus = PROFILE_ACTIVITY_STATUSES.has(requestedActivity) ? requestedActivity : 'available';
   return {
     display_name: profile.name.trim(),
-    username: profile.username.trim().replace(/[@#]/g, '').toLowerCase(),
+    username: profile.username.trim().toLowerCase(),
     bio: profile.bio.trim(),
     website_url: profile.website.trim() || null,
     profession_category: profile.occupation.trim() || null,
