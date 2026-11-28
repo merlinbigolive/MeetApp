@@ -94,8 +94,8 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       psql(asUser(A, `select public.change_public_user_id('ab-cd')`), { db }),
       /4 to 6 letters or numbers/i,
     );
-    const numericPremium = await psql(asUser(B, `select public.change_public_user_id('12345')`), { db });
-    assert.equal(numericPremium.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), '12345');
+    // Check collisions while B is still eligible for its first free change,
+    // so the registry's "unavailable" result is not masked by the cooldown.
     await assert.rejects(
       psql(asUser(B, `select public.change_public_user_id('${targetA}')`), { db }),
       /unavailable/i,
@@ -104,6 +104,8 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       psql(asUser(B, `select public.change_public_user_id('${originalA}')`), { db }),
       /unavailable/i,
     );
+    const numericPremium = await psql(asUser(B, `select public.change_public_user_id('12345')`), { db });
+    assert.equal(numericPremium.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), '12345');
 
     await assert.rejects(
       psql(asUser(A, `update public.profiles set public_user_id = '123456' where id = '${A}'`), { db }),
