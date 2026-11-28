@@ -9,7 +9,7 @@ const design = readFileSync(join(__dirname, '..', 'docs', 'MEEI_LONG_FORM_PROFIL
 
 test('long-form videos use an isolated private bucket and dedicated table', () => {
   assert.match(migration, /create table if not exists public\.long_form_videos/i);
-  assert.match(migration, /'meei-long-form-videos',[\s\S]*?false,[\s\S]*?null/i);
+  assert.match(migration, /'meei-long-form-videos',[\\s\\S]*?false,[\\s\\S]*?209715200/i);
   assert.match(migration, /public = false/i);
   assert.match(migration, /209715200/);
   assert.match(migration, /file_size_limit = excluded\.file_size_limit/i);
