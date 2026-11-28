@@ -11,8 +11,13 @@ test('long-form videos use an isolated private bucket and dedicated table', () =
   assert.match(migration, /create table if not exists public\.long_form_videos/i);
   assert.match(migration, /'meei-long-form-videos',[\s\S]*?false,[\s\S]*?null/i);
   assert.match(migration, /public = false/i);
-  assert.match(migration, /104857600/);
-  assert.match(edge, /104857600/);
+  assert.match(migration, /209715200/);
+  assert.match(migration, /file_size_limit = excluded\.file_size_limit/i);
+  assert.match(edge, /209715200/);
+  assert.match(design, /720p: 100 MiB \(104,857,600 bytes\)/);
+  assert.match(design, /1080p: 200 MiB \(209,715,200 bytes\)/);
+  assert.match(design, /up to 720 pixels high is limited to 100 MiB/i);
+  assert.match(design, /up to 1080 pixels high is limited to 200 MiB/i);
   assert.doesNotMatch(migration, /bucket_id\s*=\s*'usay-media'/i);
   assert.doesNotMatch(migration, /alter table public\.(posts|profile_media)/i);
   assert.match(migration, /grant select on public\.long_form_videos to authenticated/i);
