@@ -140,3 +140,14 @@ A deeper inspection of the exact v4.3.1 source and type declarations found a com
 - The tus v4.3.1 default HTTP stack sends the returned value through `XMLHttpRequest.send(body)` and its progress handler uses XHR upload progress. Blob is the conservative first body candidate because it matches the stock reader's existing request-body type; however, React Native native XHR behavior, upload progress, retry and memory characteristics still require physical-device validation.
 
 This correction supersedes any earlier suggestion to return a raw `Uint8Array` directly. No application code or dependency was changed by this investigation. The prototype remains unimplemented and disabled until its isolated tests and device checks pass.
+## Isolated disk-backed reader prototype (28 November 2026)
+
+A dependency-free prototype has now been added on this branch:
+
+- `profileMediaTusFileReader.js` implements the TUS `fileReader.openFile` / `FileSource` shape with an injected read-handle factory. This keeps Expo native file access injectable and avoids adding an Expo or TUS dependency before the adapter contract is tested.
+- Each `slice(start, end)` opens a separate read-only handle, seeks to the requested offset, reads only the requested bounded range, wraps only those bytes in a Blob, validates the Blob byte size, and closes the handle in `finally`.
+- The source snapshots file size and rejects invalid ranges, a changed file size, short/truncated reads, oversized chunk requests, and reads after source closure.
+- `tests/profileMediaTusFileReader.test.cjs` adds six Node test cases covering exact range reads, final short chunk, retrying the same range, concurrent independent ranges, missing/changed/truncated files, and cleanup.
+- The adapter is not wired into `profile.tsx`, Supabase Storage, or an actual `tus.Upload` instance. No package/dependency or live Supabase change was made. Native Expo FileHandle integration, React Native XHR Blob handling, upload progress, and memory behavior remain unverified.
+
+Before integration, run the new tests in CI, add an Expo SDK 54 adapter using `File.open(FileMode.ReadOnly)`, and validate the actual native request body and memory profile on the Android device. Keep the pilot disabled until those gates pass.
