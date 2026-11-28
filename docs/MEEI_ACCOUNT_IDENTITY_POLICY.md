@@ -30,6 +30,14 @@ This document records the approved product rules for usernames, numeric User IDs
 - Keep an auditable server-side history of ID changes, including method, timestamp, and SVIP deduction where applicable.
 - Validate the 4–6 character alphanumeric format for custom changes, reserved values, uniqueness, ownership, cooldowns, and SVIP balance on the server for every assignment/change/reset path. Initial account assignment remains six numeric digits. Never rely on client-side validation alone.
 
+## Premium Public User IDs
+
+- Eligible custom Public User IDs are a paid Premium category, including short numeric IDs such as `1234` and `12345`, alphabetic IDs such as `ABCD` and `ABCDEF`, and other eligible 4–6 character alphanumeric IDs.
+- The approved subscription price is ₹1,499 per month, billed monthly. There is no yearly subscription option for this entitlement.
+- Premium ID access must be backed by an active, server-verified monthly subscription entitlement. A client-side flag or successful UI payment callback alone must never authorize a Premium ID reservation or change.
+- The payment provider, subscription activation/webhook verification, renewal handling, and subscription-expiry treatment for an already assigned Premium ID are not implemented or approved yet. Do not enable billing or Premium ID assignment until those server-side rules are designed and tested.
+- The permanently reserved value `123456` is excluded from Premium ID availability and remains governed by its separate reservation/security rule.
+
 ### Implementation status (development branch)
 - A repository-only SQL setup script now defines automatic six-digit numeric initial ID assignment, permanent ID reservation, a protected original-ID record, free-change cooldown enforcement, and a private audit history.
 - The profile data mapper reads the numeric `public_user_id` field, and the shared owner/visitor profile layout displays it separately from the username.
