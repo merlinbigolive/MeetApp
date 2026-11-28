@@ -31,7 +31,10 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ### Implementation status (development branch)
 - A repository-only SQL setup script now defines automatic six-digit ID assignment, permanent ID reservation, a protected original-ID record, free-change cooldown enforcement, and a private audit history.
-- The profile data mapper now reads the numeric `public_user_id` field. The approved profile UI display and SVIP reset/50-point action are not yet wired.
+- The profile data mapper reads the numeric `public_user_id` field, and the shared owner/visitor profile layout displays it separately from the username.
+- Only the signed-in owner profile receives the `Change ID` action, rendered immediately beside that owner's ID. Visitor profiles show the public ID only; they never receive the change callback or button. The ID text itself is not interactive.
+- The owner change dialog accepts exactly six numeric digits and calls the authenticated `change_public_user_id` RPC. The database remains authoritative for ownership, uniqueness, permanent reservations, and the six-month free-change cooldown.
+- SVIP reset/50-point actions are not wired.
 - SVIP point spending remains intentionally disabled until MEEi has an authoritative, server-managed points ledger and active-entitlement source. No client balance is trusted and no billing is enabled.
 - The SQL script has not been applied to any Supabase project. It must first be tested in a disposable project with real Auth roles and database constraints.
 - These implementation notes do not change the product rules above.
