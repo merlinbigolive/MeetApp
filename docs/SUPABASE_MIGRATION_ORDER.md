@@ -53,7 +53,7 @@ Several intermediate scripts intentionally redefine `private.consume_user_rate_l
 
 ## Validation gates before production
 
-1. Run the repository's static Node regression tests and isolated PostgreSQL integration suite on the exact branch commit.
+1. Run the repository's static Node regression tests and isolated PostgreSQL integration suite on the exact branch commit. The numeric Public User ID integration test creates its own temporary local database and verifies allocation, permanent reservations, direct-write denial, cooldown enforcement, and concurrent claims.
 2. In a disposable/staging Supabase project, apply the ordered scripts and verify there are no SQL errors.
 3. Use two distinct real test accounts to verify follow requests, approval, block/unblock, symmetric block behavior, direct INSERT/UPDATE denial, RLS visibility, and account-pair concurrency.
 4. Verify rate-limit actions from each feature wrapper are accepted by both the private helper and table CHECK constraint; verify unsupported actions and unauthenticated calls fail closed.
