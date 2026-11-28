@@ -1,6 +1,6 @@
 # MEEi Profile Media Preview — Implementation Plan
 
-**Status:** Planning only; no application code changed in this commit.
+**Status:** Preview UI implemented in the working branch; automated validation pending.
 **Base:** `4da374a9da4fbdfdaf039726e8697b783bc03b13`
 **Working branch:** `feature/profile-media-preview`
 
@@ -27,9 +27,16 @@ Let a user inspect a selected profile image or video before uploading it. The us
 3. For images, render the selected local URI with contain/cover behavior that does not distort the image.
 4. For videos, use the installed Expo Video API with playback paused by default and visible playback controls.
 5. Confirm continues through the existing upload/save pipeline. Re-check the authenticated session and profile owner at confirmation time; do not trust the earlier picker-time session check alone.
-6. Cancel, Android back, and modal close discard the pending selection and release the gallery lock without changing saved media.
-7. Keep the lock while the preview is open so a second add/replace/remove cannot invalidate the selected gallery slot. Ensure every confirm, cancel, error, and unmount path releases it exactly once.
+6. Cancel, Android back, and modal close discard the pending selection without changing saved media.
+7. The picker operation releases its gallery lock when it opens the preview. Confirmation reacquires the lock and re-reads the current gallery before calculating the target slot; the existing compare-and-swap check still protects against a concurrent remote change.
 8. Preserve the existing 50 MB check and re-check the actual byte length before upload.
+
+### Implementation notes
+
+- Added a local preview modal for selected images and videos, with explicit Confirm upload and Cancel actions.
+- Video preview is paused by default and exposes native playback controls.
+- Confirm passes the selected asset into the existing upload handler; session ownership is re-checked before reading/uploading bytes.
+- The preview stage itself does not read the selected file into memory or call Supabase Storage.
 
 ### Step 2 — Tests and regression checks
 
