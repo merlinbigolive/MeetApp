@@ -67,7 +67,7 @@ The GitHub workflow runs the follow/block integration fixture against an isolate
 
 ## Isolated long-form profile videos
 
-The long-form profile video feature has its own proposed schema and upload-intent Edge Function. It must remain disabled until an the approved maximum upload size is 250 MB (262,144,000 bytes), and the private Storage bucket's `file_size_limit` is set to exactly that cap in the staging/production project.
+The long-form profile video feature has its own proposed schema and upload-intent Edge Function. It must remain disabled until an the approved maximum upload size is 100 MB (104,857,600 bytes), and the private Storage bucket's `file_size_limit` is set to exactly that cap in the staging/production project.
 
 Apply `supabase_long_form_profile_videos_setup.sql` only after `schema.sql`, `supabase_media_setup.sql`, and `supabase_global_account_blocking_setup.sql` (the latter provides `public.is_blocked_for_current_user(uuid)`). This creates a dedicated `long_form_videos` table, private bucket, and server-side upload-intent rate limiter. It does not alter the existing `usay-media` gallery bucket or Posts/Reels schema.
 
