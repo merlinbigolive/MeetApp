@@ -1,5 +1,3 @@
-const { isReservedUsername } = require('./profileValidation');
-
 function buildProfileBootstrapPayloads(user) {
   const userId = String(user && user.id || '');
   if (!userId) throw new Error('A signed-in user ID is required to create a profile.');
