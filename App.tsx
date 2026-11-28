@@ -451,6 +451,9 @@ export default function App() {
   const [username, setUsername] = useState('');
   const [publicUserId, setPublicUserId] = useState<string | null>(null);
   const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
+  const [publicUserIdChangeVisible, setPublicUserIdChangeVisible] = useState(false);
+  const [publicUserIdDraft, setPublicUserIdDraft] = useState('');
+  const [changingPublicUserId, setChangingPublicUserId] = useState(false);
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
   const [occupation, setOccupation] = useState('');
@@ -2361,7 +2364,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2370,6 +2373,7 @@ export default function App() {
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
+    onChangePublicUserId?: () => void;
     accountLabel?: string;
     privateLabel?: string;
     businessName?: string | null;
@@ -2388,7 +2392,10 @@ export default function App() {
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        {!!profilePublicUserId && <Text style={{ marginTop: 3, color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', textAlign: 'center', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>}
+        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
+          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
+        </View>}
         <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
@@ -2424,12 +2431,52 @@ export default function App() {
   };
 
 
+  const openPublicUserIdChange = () => {
+    if (!currentUserId || currentUserId !== loadedProfileUserId || !publicUserId) return;
+    setPublicUserIdDraft(publicUserId);
+    setPublicUserIdChangeVisible(true);
+  };
+
+  const submitPublicUserIdChange = async () => {
+    const nextId = publicUserIdDraft.trim();
+    if (!/^\\d{6}$/.test(nextId)) {
+      Alert.alert('Invalid User ID', 'Enter exactly six digits.');
+      return;
+    }
+    if (nextId === '123456') {
+      Alert.alert('Unavailable User ID', '123456 is permanently reserved by MEEi.');
+      return;
+    }
+    if (nextId === publicUserId) {
+      Alert.alert('No change', 'This is already your current Public User ID.');
+      return;
+    }
+    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId) {
+      Alert.alert('Sign in required', 'Please reload your own profile and try again.');
+      return;
+    }
+    setChangingPublicUserId(true);
+    try {
+      const { data, error } = await supabase.rpc('change_public_user_id', { p_new_id: nextId });
+      if (error) throw error;
+      const confirmedId = typeof data === 'string' ? data.trim() : nextId;
+      setPublicUserId(confirmedId);
+      setPublicUserIdChangeVisible(false);
+      Alert.alert('User ID changed', `Your new Public User ID is ${confirmedId}.`);
+    } catch (error: any) {
+      Alert.alert('Could not change ID', error?.message || 'Please try again later.');
+    } finally {
+      setChangingPublicUserId(false);
+    }
+  };
+
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
+      onChangePublicUserId={openPublicUserIdChange}
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
@@ -2963,6 +3010,22 @@ export default function App() {
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
       <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
+      <Modal visible={publicUserIdChangeVisible} transparent animationType="fade" onRequestClose={() => setPublicUserIdChangeVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 22 }}>
+          <View style={[s.card, { padding: 20, gap: 13 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={s.sectionTitle}>Change Public User ID</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close Change ID" onPress={() => setPublicUserIdChangeVisible(false)} hitSlop={8}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+            </View>
+            <Text style={s.hint}>Choose a new six-digit numeric ID. A free change is available once every six months. Your previous IDs remain reserved and cannot be used by other accounts.</Text>
+            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="Enter 6-digit ID" placeholderTextColor={C.muted} keyboardType="number-pad" maxLength={6} autoFocus style={s.input}/>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^\\d{6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <View style={{flex:1}}>
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
