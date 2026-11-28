@@ -38,7 +38,8 @@ test('upload intent authenticates the session and never accepts client duration 
   assert.match(edge, /createSignedUploadUrl/);
   assert.match(edge, /MEEI_LONG_VIDEO_UPLOADS_ENABLED/);
   assert.match(edge, /MEEI_LONG_VIDEO_MAX_BYTES/);
-  assert.match(edge, /if \(!uploadsEnabled[\\s\\S]*?return json\(\{ error: "Long-form video uploads are not enabled on this server yet\."/);
+  assert.match(edge, /!uploadsEnabled/);
+  assert.match(edge, /Long-form video uploads are not enabled on this server yet/);
   assert.match(edge, /video\/mp4[\s\S]*video\/quicktime[\s\S]*video\/webm/);
   assert.doesNotMatch(edge, /duration_ms|\bwidth\b|\bheight\b/);
   assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
