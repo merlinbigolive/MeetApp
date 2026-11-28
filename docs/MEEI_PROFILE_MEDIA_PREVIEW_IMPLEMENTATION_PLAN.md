@@ -40,6 +40,7 @@ Let a user inspect a selected profile image or video before uploading it. The us
 
 ### Step 2 — Tests and regression checks
 
+- Tapping the media icon opens the native system picker; Android does not request broad gallery permission, while iOS requests Photos access before video-capable cover/post selection.
 - Selecting an image shows its preview and performs no upload until confirmation.
 - Selecting a video shows a paused preview and performs no upload until confirmation.
 - Cancel/back performs no Storage upload and no profile_media mutation.
