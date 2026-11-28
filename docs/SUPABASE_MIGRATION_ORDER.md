@@ -75,4 +75,4 @@ Deploy `supabase/functions/long-form-video-upload-intent` only after the migrati
 
 **Not implemented yet:** media-byte probing, codec validation, verified 720p/1080p tier-specific size checks, 15-minute/landscape verification by a trusted worker, transcoding, thumbnail generation, ready-state finalization, authorized playback URL issuance, and retryable orphan cleanup. Until those are implemented and tested, uploads cannot become playable and the profile VIDEOS tab must remain a placeholder. Do not enable the feature or mark any row `ready` manually.
 
-The initial upload-intent throttle is 3 requests per account per 10 minutes. Revisit it with abuse/cost testing before launch. No migration is applied to a live Supabase project by this repository change.
+The initial upload-intent throttle is 3 requests per account per 10 minutes. Playback URL issuance is separately throttled to 60 requests per account per 10 minutes. Revisit both limits with abuse/cost testing before launch. No migration is applied to a live Supabase project by this repository change.
