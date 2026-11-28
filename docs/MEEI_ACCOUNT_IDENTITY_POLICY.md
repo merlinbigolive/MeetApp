@@ -10,7 +10,7 @@ This document records the approved product rules for usernames, numeric User IDs
 - Usernames are normalized to lowercase before uniqueness checks and storage/display.
 - Usernames must be unique after lowercase normalization.
 - Reserved official MEEi, country-account, Live House, and moderation identities remain protected from ordinary users.
-- Any route or deep link that contains a username must safely encode punctuation, especially slash, rather than treating it as a path separator.
+- Any route or deep link that contains a username must validate the 4–6 character alphanumeric format and safely encode the value as a URL path/query component.
 
 ## Numeric User ID
 
