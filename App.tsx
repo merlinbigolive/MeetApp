@@ -2391,6 +2391,13 @@ export default function App() {
     </View>
   );
 
+  const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
+    <View style={s.section}>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
+      {children}
+    </View>
+  );
+
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
@@ -2447,12 +2454,11 @@ export default function App() {
         </View>}
         <SharedProfileStats following={followingCount} fans={followerCount} />
 
-        <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{ownPublishedPosts.length}</Text></View>
+        <SharedProfilePosts count={ownPublishedPosts.length}>
           {ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
             {ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}
           </ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
-        </View>
+        </SharedProfilePosts>
         {!!posts.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Featured media</Text><Text style={s.coverCount}>{posts.length}/3</Text></View>
           <View style={s.mediaRow}>{[0,1,2].map(i => <MediaTile key={i} label="Add media" media={posts[i]} onPress={() => chooseMedia('post', i)} onRemove={posts[i] ? () => removeMedia('post', i) : undefined} uploading={uploadingMediaKinds.post}/>)}</View>
@@ -2509,12 +2515,11 @@ export default function App() {
           <Text style={s.sectionTitle}>This account is private</Text>
           <Text style={s.hint}>{pending ? 'Your follow request is waiting for approval.' : 'Follow this account and wait for approval to see its posts, cover media and profile details.'}</Text>
         </View> : <>
-          <View style={s.section}>
-            <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{otherPublishedPosts.length}</Text></View>
+          <SharedProfilePosts count={otherPublishedPosts.length}>
             {loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
               {otherPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}
             </ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
-          </View>
+          </SharedProfilePosts>
           {!!otherProfileMedia.posts.length && <View style={s.section}>
             <Text style={s.sectionTitle}>Featured media</Text>
             <View style={s.mediaRow}>{otherProfileMedia.posts.map((media, i) => <MediaTile key={i} label="Post" media={media} onPress={() => setViewer(media)}/>)}</View>
