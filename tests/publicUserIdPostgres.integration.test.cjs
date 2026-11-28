@@ -95,7 +95,7 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       /4 to 6 letters or numbers/i,
     );
     const numericPremium = await psql(asUser(B, `select public.change_public_user_id('12345')`), { db });
-    assert.equal(numericPremium.stdout.trim().split(/\\r?\\n/).filter(Boolean).at(-1), '12345');
+    assert.equal(numericPremium.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), '12345');
     await assert.rejects(
       psql(asUser(B, `select public.change_public_user_id('${targetA}')`), { db }),
       /unavailable/i,
