@@ -9,9 +9,12 @@ This document records the approved product rules for usernames, numeric User IDs
 - Do not allow spaces or punctuation/symbols in usernames; in particular, `@`, `#`, comma, period/dot, underscore, and forward slash are not allowed.
 - Usernames are normalized to lowercase before uniqueness checks and storage/display.
 - Usernames must be unique after lowercase normalization.
-- The exact username `123456` is permanently reserved by MEEi and must never be assigned, claimed, selected, restored, or recovered by any user. Enforce this reservation server-side/database-side on registration, username changes, resets, and account recovery; client-side blocking alone is insufficient.
 - Reserved official MEEi, country-account, Live House, and moderation identities remain protected from ordinary users.
 - Any route or deep link that contains a username must validate the 4–6 character alphanumeric format and safely encode the value as a URL path/query component.
+
+## Permanently reserved identifier
+
+- The value `123456` is one permanently reserved MEEi identifier. No user may claim, select, receive, restore, or recover `123456` as either a custom username or a numeric public User ID. Enforce this single reservation server-side/database-side across registration, assignment, username changes, ID changes/resets, and account recovery; client-side blocking alone is insufficient.
 
 ## Numeric User ID
 
