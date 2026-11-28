@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { tmpdir } from "node:os";
@@ -240,6 +240,36 @@ async function hasUploadedObject(objectPath) {
   return true;
 }
 
+async function reapStaleProcessing() {
+  const cutoff = new Date(Date.now() - STALE_PROCESSING_MS).toISOString();
+  const staleRows = await api(
+    `long_form_videos?select=id,playback_storage_path,thumbnail_storage_path&status=eq.processing&processing_started_at=lt.${encodeURIComponent(cutoff)}&limit=25`,
+  );
+  if (!Array.isArray(staleRows) || staleRows.length === 0) return;
+
+  for (const row of staleRows) {
+    const failed = await api(
+      `long_form_videos?id=eq.${encodeURIComponent(row.id)}&status=eq.processing&processing_started_at=lt.${encodeURIComponent(cutoff)}`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          status: "failed",
+          failure_reason: "processing_lease_expired",
+          updated_at: new Date().toISOString(),
+        }),
+      },
+    );
+    if (Array.isArray(failed) && failed.length === 1) {
+      await Promise.allSettled([
+        deleteObject(row.playback_storage_path),
+        deleteObject(row.thumbnail_storage_path),
+      ]);
+      console.log(JSON.stringify({ event: "video_stale_job_reaped", video_id: row.id }));
+    }
+  }
+}
+
 async function claimNext() {
   const rows = await api("long_form_videos?select=id,user_id,original_storage_path,status&status=eq.uploading&order=created_at.asc&limit=20");
   if (!Array.isArray(rows) || rows.length === 0) return null;
@@ -266,6 +296,7 @@ export async function startWorker() {
   console.log(JSON.stringify({ event: "worker_started", poll_ms: POLL_MS }));
   while (true) {
     try {
+      await reapStaleProcessing();
       const row = await claimNext();
       if (row) await processRow(row);
       else await sleep(POLL_MS);
