@@ -1,0 +1,290 @@
+-- MEEi numeric Public User ID allocation and free-change foundation.
+-- Run only after schema.sql has created public.profiles.
+-- Test in a disposable Supabase project first. Do NOT run in production without
+-- explicit owner approval. This script does not enable SVIP billing or point spending.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+alter table public.profiles
+  add column if not exists public_user_id char(6);
+
+create table if not exists private.public_user_id_registry (
+  public_user_id char(6) primary key
+    check (public_user_id ~ '^[0-9]{6}$' and public_user_id <> '123456'),
+  owner_user_id uuid not null,
+  reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
+  reserved_at timestamptz not null default now(),
+  is_current boolean not null default true
+);
+
+-- Never cascade-delete registry rows: retired IDs remain reserved forever,
+-- including after an account is deleted.
+create unique index if not exists public_user_id_one_current_per_owner
+  on private.public_user_id_registry (owner_user_id)
+  where is_current;
+
+create table if not exists private.public_user_id_accounts (
+  owner_user_id uuid primary key,
+  original_public_user_id char(6) not null unique
+    references private.public_user_id_registry(public_user_id),
+  last_free_change_at timestamptz
+);
+
+create table if not exists private.public_user_id_history (
+  id bigint generated always as identity primary key,
+  owner_user_id uuid not null,
+  old_public_user_id char(6) not null,
+  new_public_user_id char(6) not null,
+  change_method text not null check (change_method in ('initial_assignment', 'free_change')),
+  points_deducted integer not null default 0 check (points_deducted = 0),
+  changed_at timestamptz not null default now()
+);
+
+alter table private.public_user_id_registry enable row level security;
+alter table private.public_user_id_accounts enable row level security;
+alter table private.public_user_id_history enable row level security;
+revoke all on all tables in schema private from public, anon, authenticated;
+revoke all on all sequences in schema private from public, anon, authenticated;
+
+create or replace function private.assign_public_user_id(p_user_id uuid)
+returns char(6)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  candidate char(6);
+  inserted_rows integer;
+  attempt integer;
+begin
+  if p_user_id is null then
+    raise exception 'A profile owner is required.';
+  end if;
+
+  if exists (select 1 from private.public_user_id_accounts a where a.owner_user_id = p_user_id) then
+    return (select a.original_public_user_id from private.public_user_id_accounts a where a.owner_user_id = p_user_id);
+  end if;
+
+  for attempt in 1..500 loop
+    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::char(6);
+    if candidate = '123456' then
+      continue;
+    end if;
+
+    insert into private.public_user_id_registry
+      (public_user_id, owner_user_id, reservation_kind, is_current)
+    values (candidate, p_user_id, 'original', true)
+    on conflict (public_user_id) do nothing;
+
+    get diagnostics inserted_rows = row_count;
+    if inserted_rows = 1 then
+      insert into private.public_user_id_accounts (owner_user_id, original_public_user_id)
+      values (p_user_id, candidate);
+
+      update public.profiles
+      set public_user_id = candidate
+      where id = p_user_id;
+
+      insert into private.public_user_id_history
+        (owner_user_id, old_public_user_id, new_public_user_id, change_method, points_deducted)
+      values (p_user_id, candidate, candidate, 'initial_assignment', 0);
+
+      return candidate;
+    end if;
+  end loop;
+
+  raise exception 'Unable to allocate a unique Public User ID. Please retry.';
+end;
+$$;
+
+create or replace function private.assign_public_user_id_after_profile_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  perform private.assign_public_user_id(new.id);
+  return new;
+end;
+$$;
+
+-- Backfill existing profiles before making the public ID mandatory.
+do $$
+declare
+  profile_row record;
+begin
+  for profile_row in
+    select p.id
+    from public.profiles p
+    where p.public_user_id is null
+    order by p.created_at, p.id
+  loop
+    perform private.assign_public_user_id(profile_row.id);
+  end loop;
+end;
+$$;
+
+alter table public.profiles
+  alter column public_user_id set not null;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.profiles'::regclass
+      and conname = 'profiles_public_user_id_format_check'
+  ) then
+    alter table public.profiles
+      add constraint profiles_public_user_id_format_check
+      check (public_user_id ~ '^[0-9]{6}$' and public_user_id <> '123456');
+  end if;
+end;
+$$;
+
+create unique index if not exists profiles_public_user_id_unique
+  on public.profiles (public_user_id);
+
+drop trigger if exists profiles_assign_public_user_id on public.profiles;
+create trigger profiles_assign_public_user_id
+after insert on public.profiles
+for each row
+when (new.public_user_id is null)
+execute function private.assign_public_user_id_after_profile_insert();
+
+create or replace function private.change_public_user_id(p_new_id text)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $$
+declare
+  actor_id uuid := auth.uid();
+  current_id char(6);
+  original_id char(6);
+  reserved_owner uuid;
+begin
+  if actor_id is null then
+    raise exception 'Authentication required.';
+  end if;
+
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Public User ID must contain exactly six digits.';
+  end if;
+
+  if p_new_id = '123456' then
+    raise exception '123456 is permanently reserved by MEEi.';
+  end if;
+
+  select p.public_user_id
+    into current_id
+  from public.profiles p
+  where p.id = actor_id
+  for update;
+
+  if current_id is null then
+    raise exception 'Profile or Public User ID not found.';
+  end if;
+
+  if p_new_id::char(6) = current_id then
+    raise exception 'This is already your current Public User ID.';
+  end if;
+
+  select a.original_public_user_id
+    into original_id
+  from private.public_user_id_accounts a
+  where a.owner_user_id = actor_id
+  for update;
+
+  if original_id is null then
+    raise exception 'Original Public User ID reservation is missing. Contact MEEi support.';
+  end if;
+
+  if exists (
+    select 1
+    from private.public_user_id_accounts a
+    where a.owner_user_id = actor_id
+      and a.last_free_change_at is not null
+      and a.last_free_change_at > now() - interval '6 months'
+  ) then
+    raise exception 'A free Public User ID change is available once every six months.';
+  end if;
+
+  -- The registry also contains retired IDs. An ID can only be reactivated by
+  -- its original owner; no retired ID is ever transferred to another account.
+  select r.owner_user_id
+    into reserved_owner
+  from private.public_user_id_registry r
+  where r.public_user_id = p_new_id::char(6)
+  for update;
+
+  if reserved_owner is not null and reserved_owner <> actor_id then
+    raise exception 'This Public User ID is unavailable.';
+  end if;
+
+  update private.public_user_id_registry
+  set is_current = false
+  where owner_user_id = actor_id
+    and is_current = true;
+
+  insert into private.public_user_id_registry
+    (public_user_id, owner_user_id, reservation_kind, is_current)
+  values (p_new_id::char(6), actor_id, 'replacement', true)
+  on conflict (public_user_id) do update
+    set is_current = true
+    where private.public_user_id_registry.owner_user_id = actor_id;
+
+  if not exists (
+    select 1
+    from private.public_user_id_registry r
+    where r.public_user_id = p_new_id::char(6)
+      and r.owner_user_id = actor_id
+      and r.is_current = true
+  ) then
+    raise exception 'This Public User ID was claimed by another account. Please choose another.';
+  end if;
+
+  update public.profiles
+  set public_user_id = p_new_id::char(6)
+  where id = actor_id;
+
+  update private.public_user_id_accounts
+  set last_free_change_at = now()
+  where owner_user_id = actor_id;
+
+  insert into private.public_user_id_history
+    (owner_user_id, old_public_user_id, new_public_user_id, change_method, points_deducted)
+  values (actor_id, current_id, p_new_id::char(6), 'free_change', 0);
+
+  return p_new_id;
+end;
+$$;
+
+-- Public RPC is invoker-rights; the private implementation checks auth.uid()
+-- and runs with its tightly scoped owner privileges.
+create or replace function public.change_public_user_id(p_new_id text)
+returns text
+language sql
+security invoker
+set search_path = pg_catalog, public, private
+as $$
+  select private.change_public_user_id(p_new_id);
+$$;
+
+revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
+revoke all on function private.assign_public_user_id_after_profile_insert() from public, anon, authenticated;
+revoke all on function private.change_public_user_id(text) from public, anon;
+grant execute on function private.change_public_user_id(text) to authenticated;
+revoke all on function public.change_public_user_id(text) from public, anon;
+grant execute on function public.change_public_user_id(text) to authenticated;
+
+comment on column public.profiles.public_user_id is
+  'MEEi public six-digit numeric User ID. Assigned and changed only by trusted database functions.';
+comment on table private.public_user_id_registry is
+  'Permanent reservation registry. Never delete or transfer an ID, including IDs belonging to deleted accounts.';
+comment on table private.public_user_id_accounts is
+  'Protected original Public User ID and free-change cooldown state.';
+comment on table private.public_user_id_history is
+  'Append-only audit history for numeric Public User ID assignment and changes.';
