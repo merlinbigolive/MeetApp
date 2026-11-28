@@ -178,7 +178,7 @@ with check (user_id = (select auth.uid()));
 create or replace function public.consume_long_form_video_playback_limit()
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, private, pg_temp
 as $function$
 declare
