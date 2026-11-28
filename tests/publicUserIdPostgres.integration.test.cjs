@@ -26,7 +26,7 @@ async function psql(sql, options = {}) {
 }
 
 function asUser(userId, statement, role = 'authenticated') {
-  return `set role ${role}; select set_config('request.jwt.claim.sub', '${userId}', false); ${statement}; reset role;`;
+  return `set role ${role}; select set_config('request.jwt.claim.sub', '${userId}', false); ${statement};`;
 }
 
 async function createProfile(db, id, username) {
