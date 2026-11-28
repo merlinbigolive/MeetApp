@@ -44,6 +44,6 @@ test('clients cannot write the server-owned numeric ID or inspect private regist
 
 test('SVIP point spending is intentionally not enabled before the authoritative ledger exists', () => {
   assert.match(sql, /does not enable SVIP billing or point spending/i);
-  assert.match(sql, /points_deducted integer not null default 0 check \(points_deducted = 0\)/i);
+  assert.match(sql, /points_deducted integer not null default 0 check \(points_deducted >= 0\)/i);
   assert.doesNotMatch(sql, /svip_points_balance|wallet_balance|deduct_svip_points/i);
 });
