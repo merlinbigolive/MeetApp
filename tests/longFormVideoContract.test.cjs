@@ -27,6 +27,8 @@ test('long-form videos use an isolated private bucket and dedicated table', () =
 test('ready records require verified landscape media no longer than 15 minutes', () => {
   assert.match(migration, /duration_ms is not null/i);
   assert.match(migration, /duration_ms between 1 and 900000/i);
+  assert.match(migration, /declared_size_bytes between 1 and 209715200/i);
+  assert.match(migration, /height <= 1080/i);
   assert.match(migration, /width is not null/i);
   assert.match(migration, /height is not null/i);
   assert.match(migration, /width > height/i);
