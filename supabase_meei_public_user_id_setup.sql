@@ -130,6 +130,36 @@ end;
 $$;
 revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated, service_role;
 
+drop trigger if exists profiles_assign_public_user_id on public.profiles;
+create trigger profiles_assign_public_user_id
+before insert on public.profiles
+for each row
+execute function private.assign_public_user_id_before_profile_insert();
+
+create or replace function private.guard_public_user_id_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.public_user_id is distinct from old.public_user_id
+     and coalesce(current_setting('meei.allow_public_user_id_write', true), '') <> 'on' then
+    raise exception 'Public User IDs can only be changed through the approved MEEi database action.';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.guard_public_user_id_update() from public, anon, authenticated, service_role;
+
+drop trigger if exists profiles_guard_public_user_id_update on public.profiles;
+create trigger profiles_guard_public_user_id_update
+before update of public_user_id on public.profiles
+for each row
+execute function private.guard_public_user_id_update();
+
+revoke update on table public.profiles from anon, authenticated;
+
 -- Fail closed if a pre-existing public ID has no matching permanent owner reservation.
 do $$
 begin
@@ -163,6 +193,7 @@ declare
   profile_row record;
   assigned_id char(6);
 begin
+  perform set_config('meei.allow_public_user_id_write', 'on', true);
   for profile_row in
     select p.id
     from public.profiles p
@@ -176,10 +207,6 @@ begin
   end loop;
 end;
 $$;
-
--- Prevent table-wide client UPDATE grants from making this server-owned field writable.
--- Existing least-privilege column grants for other editable profile fields remain intact.
-revoke update on table public.profiles from anon, authenticated;
 
 alter table public.profiles
   alter column public_user_id set not null;
@@ -200,34 +227,6 @@ $$;
 
 create unique index if not exists profiles_public_user_id_unique
   on public.profiles (public_user_id);
-
-drop trigger if exists profiles_assign_public_user_id on public.profiles;
-create trigger profiles_assign_public_user_id
-before insert on public.profiles
-for each row
-execute function private.assign_public_user_id_before_profile_insert();
-
-create or replace function private.guard_public_user_id_update()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public
-as $$
-begin
-  if new.public_user_id is distinct from old.public_user_id
-     and coalesce(current_setting('meei.allow_public_user_id_write', true), '') <> 'on' then
-    raise exception 'Public User IDs can only be changed through the approved MEEi database action.';
-  end if;
-  return new;
-end;
-$$;
-revoke all on function private.guard_public_user_id_update() from public, anon, authenticated, service_role;
-
-drop trigger if exists profiles_guard_public_user_id_update on public.profiles;
-create trigger profiles_guard_public_user_id_update
-before update of public_user_id on public.profiles
-for each row
-execute function private.guard_public_user_id_update();
 
 create or replace function private.change_public_user_id(p_new_id text)
 returns text
