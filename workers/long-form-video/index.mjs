@@ -85,7 +85,7 @@ function run(binary, args, timeoutMs = 10 * 60_000) {
 
 async function probe(inputPath) {
   const { stdout } = await run("ffprobe", [
-    "-v", "error", "-select_streams", "v:0",
+    "-v", "error", "-protocol_whitelist", "file,pipe", "-select_streams", "v:0",
     "-show_entries", "stream=codec_name,width,height:format=duration,format_name",
     "-of", "json", inputPath,
   ], 60_000);
