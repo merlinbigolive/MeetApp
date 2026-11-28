@@ -4,7 +4,7 @@ const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfil
 
 test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
-    display_name: 'Creator', username: 'creator_1', bio: 'Hello',
+    display_name: 'Creator', username: 'king', bio: 'Hello',
     website_url: 'https://example.com', profession_category: 'Artist',
     account_type: 'personal', is_private: true, activity_status: 'AVAILABLE',
     country_code: 'in', country_name: 'India',
@@ -40,7 +40,7 @@ test('maps business profile fields without leaking values into personal fields',
 });
 
 const base = {
-  name: ' Creator ', username: ' @CREATOR_1 ', bio: ' Hello ',
+  name: ' Creator ', username: ' KING ', bio: ' Hello ',
   website: ' https://example.com ', occupation: ' Artist ',
   accountType: 'personal', businessName: 'Old business',
   businessCategory: 'Old category', businessDescription: 'Old description',
@@ -58,6 +58,11 @@ test('builds a normalized personal profile update and clears business-only field
     country_name: 'India', activity_status: 'available',
     updated_at: '2026-11-27T00:00:00.000Z',
   });
+});
+
+test('does not silently strip forbidden username symbols before validation', () => {
+  const payload = buildProfileUpdate({ ...base, username: ' @King# ' }, 'timestamp');
+  assert.equal(payload.username, '@king#');
 });
 
 test('preserves business fields only for business accounts', () => {
