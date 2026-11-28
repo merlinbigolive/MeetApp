@@ -33,9 +33,11 @@ This document records the approved product rules for usernames, numeric User IDs
 ## Premium Public User IDs
 
 - Eligible custom Public User IDs are a paid Premium category, including short numeric IDs such as `1234` and `12345`, alphabetic IDs such as `ABCD` and `ABCDEF`, and other eligible 4–6 character alphanumeric IDs.
-- The approved subscription price is ₹1,499 per month, billed monthly. There is no yearly subscription option for this entitlement.
-- Premium ID access must be backed by an active, server-verified monthly subscription entitlement. A client-side flag or successful UI payment callback alone must never authorize a Premium ID reservation or change.
-- The payment provider, subscription activation/webhook verification, renewal handling, and subscription-expiry treatment for an already assigned Premium ID are not implemented or approved yet. Do not enable billing or Premium ID assignment until those server-side rules are designed and tested.
+- The approved Premium Public User ID subscription is annual only: ₹3,600 paid in one upfront payment for 12 months. The ₹300/month figure is an equivalent price breakdown only; monthly instalments or monthly billing are not offered.
+- Premium ID access must be backed by an active, server-verified annual subscription entitlement covering the full 12-month term. A client-side flag or successful UI payment callback alone must never authorize a Premium ID reservation or change.
+- If the user does not renew before the 12-month term ends, the Premium ID entitlement expires and the profile's displayed Public User ID must automatically revert to that account's exact original six-digit numeric ID assigned at account creation. The original ID must remain permanently reserved to that same account while the Premium ID is active and after reversion; it must never be transferred to another user.
+- Existing registry policy keeps every issued custom ID reserved to its owning account; expiry/reversion must not transfer the expired Premium ID to another account.
+- Payment provider selection, payment verification/webhooks, annual renewal handling, expiry scheduling, and the server-side atomic reversion workflow are not implemented yet. Do not enable billing or Premium ID assignment until these controls are designed and tested.
 - The permanently reserved value `123456` is excluded from Premium ID availability and remains governed by its separate reservation/security rule.
 
 ### Implementation status (development branch)
