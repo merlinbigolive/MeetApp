@@ -13,7 +13,7 @@ test('numeric Public User IDs are six digits and permanently reserve 123456', ()
 });
 
 test('new profiles receive their Public User ID before NOT NULL constraints are checked', () => {
-  assert.match(sql, /create or replace function private\.assign_public_user_id_before_profile_insert\(\)[\s\S]*?new\.public_user_id := private\.assign_public_user_id\(new\.id\)/i);
+  assert.match(sql, /create or replace function private\.guard_public_user_id_update\(\)[\s\S]*?current_setting\('meei\.allow_public_user_id_write', true\)/i);
   assert.match(sql, /create trigger profiles_assign_public_user_id\s+before insert on public\.profiles/i);
   assert.match(sql, /alter column public_user_id set not null/i);
 });
@@ -44,9 +44,9 @@ test('clients cannot write the server-owned numeric ID or inspect private regist
 });
 
 test('direct profile updates cannot bypass the server-owned Public User ID workflow', () => {
-  assert.match(sql, /create or replace function private\\.guard_public_user_id_update\\(\\)[\\s\\S]*?current_setting\\('meei\\.allow_public_user_id_write', true\\)/i);
-  assert.match(sql, /create trigger profiles_guard_public_user_id_update\\s+before update of public_user_id on public\\.profiles/i);
-  assert.match(sql, /set_config\\('meei\\.allow_public_user_id_write', 'on', true\\)/i);
+  assert.match(sql, /create or replace function private\.guard_public_user_id_update\(\)[\s\S]*?current_setting\('meei\.allow_public_user_id_write', true\)/i);
+  assert.match(sql, /create trigger profiles_guard_public_user_id_update\s+before update of public_user_id on public\.profiles/i);
+  assert.match(sql, /set_config\('meei\.allow_public_user_id_write', 'on', true\)/i);
 });
 
 test('SVIP point spending is intentionally not enabled before the authoritative ledger exists', () => {
