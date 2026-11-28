@@ -2352,7 +2352,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2366,6 +2366,11 @@ export default function App() {
     businessDescription?: string | null;
     onScroll: (event: any) => void;
     identityActions?: React.ReactNode;
+    statsFollowing: number;
+    statsFans: number;
+    postsCount: number;
+    postsContent: React.ReactNode;
+    showPosts?: boolean;
     children: React.ReactNode;
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
@@ -2380,6 +2385,8 @@ export default function App() {
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
+      <SharedProfileStats following={statsFollowing} fans={statsFans} />
+      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
       {children}
     </ScrollView>
   );
@@ -2418,6 +2425,10 @@ export default function App() {
       businessCategory={businessCategory}
       businessDescription={businessDescription}
       onScroll={handleProfileScroll}
+      statsFollowing={followingCount}
+      statsFans={followerCount}
+      postsCount={ownPublishedPosts.length}
+      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2444,13 +2455,6 @@ export default function App() {
         </>}
     >
       <View style={s.profileBody}>
-        <SharedProfileStats following={followingCount} fans={followerCount} />
-
-        <SharedProfilePosts count={ownPublishedPosts.length}>
-          {ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-            {ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}
-          </ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
-        </SharedProfilePosts>
         {!!followRequests.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
           {followRequests.map(request => <View key={request.follower_id} style={s.personRow}>
@@ -2500,6 +2504,11 @@ export default function App() {
         businessCategory={selectedProfile.business_category}
         businessDescription={selectedProfile.business_description}
         onScroll={handleProfileScroll}
+        statsFollowing={otherFollowingCount}
+        statsFans={otherFollowerCount}
+        postsCount={otherPublishedPosts.length}
+        showPosts={!selectedProfile.is_private || following}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
@@ -2508,18 +2517,11 @@ export default function App() {
         </>}
       >
       <View style={s.profileBody}>
-        <SharedProfileStats following={otherFollowingCount} fans={otherFollowerCount} />
-
         {selectedProfile.is_private && !following ? <View style={s.section}>
           <Ionicons name="lock-closed" size={26} color={C.cyan}/>
           <Text style={s.sectionTitle}>This account is private</Text>
           <Text style={s.hint}>{pending ? 'Your follow request is waiting for approval.' : 'Follow this account and wait for approval to see its posts, cover media and profile details.'}</Text>
         </View> : <>
-          <SharedProfilePosts count={otherPublishedPosts.length}>
-            {loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-              {otherPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}
-            </ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
-          </SharedProfilePosts>
           {!!otherProfileMedia.posts.length && <View style={s.section}>
             <Text style={s.sectionTitle}>Featured media</Text>
             <View style={s.mediaRow}>{otherProfileMedia.posts.map((media, i) => <MediaTile key={i} label="Post" media={media} onPress={() => setViewer(media)}/>)}</View>
