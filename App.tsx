@@ -33,7 +33,7 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -449,6 +449,8 @@ export default function App() {
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [publicUserId, setPublicUserId] = useState<string | null>(null);
+  const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
   const [occupation, setOccupation] = useState('');
@@ -730,7 +732,7 @@ export default function App() {
         setCurrentUserId(userId);
         const { data, error } = await supabase
           .from('profiles')
-          .select('username, display_name, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
         if (!active) return;
@@ -744,6 +746,7 @@ export default function App() {
         const profileForm = mapProfileRecord(data);
         setName(profileForm.name);
         setUsername(profileForm.username);
+        setPublicUserId(profileForm.publicUserId || null);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
         setOccupation(profileForm.occupation);
@@ -1138,6 +1141,11 @@ export default function App() {
     if (!selectedProfile || !supabase) return;
     let active = true;
     const loadOtherProfile = async () => {
+      setOtherPublicUserId(null);
+      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      if (!active) return;
+      if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
+      else setOtherPublicUserId(identityRow?.public_user_id || null);
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
         setOtherProfileMedia({ avatar: null, covers: [], posts: [] });
@@ -2353,10 +2361,18 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const resolvePublicUserIdColor = (profileTheme: string = 'white') => {
+    if (profileTheme === 'snake-green-dark' || profileTheme === 'purple') return '#FFFFFF';
+    if (profileTheme === 'vip-custom') return '#249BFF';
+    return '#000000';
+  };
+
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
+    publicUserId?: string | null;
+    profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2378,6 +2394,7 @@ export default function App() {
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
+        {!!profilePublicUserId && <Text style={{ marginTop: 3, color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', textAlign: 'center', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>}
         <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
@@ -2418,6 +2435,7 @@ export default function App() {
       media={covers}
       displayName={name}
       username={username}
+      publicUserId={publicUserId}
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
@@ -2487,6 +2505,7 @@ export default function App() {
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
+        publicUserId={otherPublicUserId || selectedProfile.public_user_id}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
