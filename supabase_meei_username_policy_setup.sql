@@ -135,37 +135,3 @@ comment on table public.reserved_usernames is
   'Private reservation registry for official MEEi brand and Moderation Team usernames. Do not grant client read access.';
 comment on function public.enforce_meei_username_policy() is
   'Normalizes usernames to lowercase, enforces 4-6 alphanumeric characters, and blocks reserved MEEi identities including 123456 on every profile insert/update.';
- then
-    raise exception 'Username must be 4-6 characters and contain only letters or numbers. Spaces and symbols are not allowed.';
-  end if;
-
-  normalized := new.username;
-
-  -- Reserve MEEI followed by digits for official country-code identities.
-  if request_role <> 'service_role' then
-    if normalized ~ '^meei[0-9]+$'
-       or exists (
-         select 1
-         from public.reserved_usernames r
-         where r.normalized_name = normalized
-       ) then
-      raise exception 'This username is reserved for the official MEEi or Moderation Team account.';
-    end if;
-  end if;
-
-  return new;
-end;
-$$;
-
-drop trigger if exists profiles_enforce_meei_username_policy on public.profiles;
-create trigger profiles_enforce_meei_username_policy
-before insert or update of username on public.profiles
-for each row execute function public.enforce_meei_username_policy();
-
-create unique index if not exists profiles_username_lower_unique
-  on public.profiles (lower(username));
-
-comment on table public.reserved_usernames is
-  'Private reservation registry for official MEEi brand and Moderation Team usernames. Do not grant client read access.';
-comment on function public.enforce_meei_username_policy() is
-  'Normalizes usernames to lowercase, enforces 4-6 alphanumeric characters, and blocks reserved MEEi identities including 123456 on every profile insert/update.';
