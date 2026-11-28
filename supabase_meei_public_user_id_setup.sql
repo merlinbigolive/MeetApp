@@ -4,6 +4,7 @@
 -- explicit owner approval. This script does not enable SVIP billing or point spending.
 
 create schema if not exists private;
+revoke create on schema private from public, anon, authenticated, service_role;
 alter table public.profiles
   add column if not exists public_user_id char(6);
 
