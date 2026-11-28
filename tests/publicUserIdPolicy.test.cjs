@@ -43,6 +43,12 @@ test('clients cannot write the server-owned numeric ID or inspect private regist
   assert.match(sql, /alter table private\.public_user_id_history enable row level security/i);
 });
 
+test('direct profile updates cannot bypass the server-owned Public User ID workflow', () => {
+  assert.match(sql, /create or replace function private\\.guard_public_user_id_update\\(\\)[\\s\\S]*?current_setting\\('meei\\.allow_public_user_id_write', true\\)/i);
+  assert.match(sql, /create trigger profiles_guard_public_user_id_update\\s+before update of public_user_id on public\\.profiles/i);
+  assert.match(sql, /set_config\\('meei\\.allow_public_user_id_write', 'on', true\\)/i);
+});
+
 test('SVIP point spending is intentionally not enabled before the authoritative ledger exists', () => {
   assert.match(sql, /does not enable SVIP billing or point spending/i);
   assert.match(sql, /points_deducted integer not null default 0 check \(points_deducted >= 0\)/i);
