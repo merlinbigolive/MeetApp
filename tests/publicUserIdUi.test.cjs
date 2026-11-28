@@ -5,7 +5,7 @@ const { join } = require('node:path');
 
 const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
 
-test('owner and visitor profile layouts render the numeric Public User ID separately from username', () => {
+test('owner and visitor profile layouts render the Public User ID separately from username', () => {
   assert.match(app, /publicUserId:\s*profilePublicUserId/);
   assert.match(app, /ID : \{profilePublicUserId\}/);
   assert.match(app, /publicUserId=\{publicUserId\}/);
@@ -24,6 +24,7 @@ test('Change ID is available only on the signed-in owner profile, beside the ID'
   assert.ok(app.includes('!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId}'));
   assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}\n        bio='));
   assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
-  assert.ok(app.includes('if (!/^\\d{6}$/.test(nextId))'));
+  assert.ok(app.includes("if (!/^[a-z0-9]{4,6}$/.test(nextId))"));
+  assert.ok(app.includes("value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toLowerCase()"));
   assert.doesNotMatch(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}\s+onChangePublicUserId=/);
 });
