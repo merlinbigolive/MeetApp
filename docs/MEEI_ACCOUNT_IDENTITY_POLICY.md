@@ -4,6 +4,8 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ## Username
 
+- Usernames must contain at least four characters; four is the minimum, not a fixed length.
+- Users may use letters, numbers, or a combination of both (for example, `king`, `1234`, or `ab12`).
 - Usernames are stored and displayed in lowercase.
 - Allowed characters: lowercase letters, numbers, comma (,), period/dot (.), underscore (_), and forward slash (/).
 - Do not allow @ or # as part of the stored username.
