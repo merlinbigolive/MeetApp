@@ -1,10 +1,24 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 type Props = { size: number };
 
 /** Hand-built, dependency-free MEEi kitten mascot. All artwork is native vector-like UI. */
 export default function MEEiKitty({ size }: Props) {
+  const wave = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(1900),
+      Animated.timing(wave, { toValue: -1, duration: 150, useNativeDriver: true }),
+      Animated.timing(wave, { toValue: 1, duration: 150, useNativeDriver: true }),
+      Animated.timing(wave, { toValue: -1, duration: 150, useNativeDriver: true }),
+      Animated.timing(wave, { toValue: 0, duration: 150, useNativeDriver: true }),
+      Animated.delay(1400),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [wave]);
+  const waveRotation = wave.interpolate({ inputRange: [-1, 1], outputRange: ['-28deg', '28deg'] });
   return (
     <View style={[styles.stage, { width: size, height: size * 1.245 }]}>
       <View style={[styles.tail, { width: size * 0.23, height: size * 0.34, borderRadius: size * 0.2, left: size * 0.69, top: size * 0.58 }]} />
@@ -14,7 +28,9 @@ export default function MEEiKitty({ size }: Props) {
         <Text style={[styles.logo, { fontSize: size * 0.075 }]}>MEEi</Text>
       </View>
       <View style={[styles.paw, { left: size * 0.17, top: size * 1.04, width: size * 0.19, height: size * 0.12, borderRadius: size * 0.1 }]} />
-      <View style={[styles.paw, { right: size * 0.17, top: size * 1.04, width: size * 0.19, height: size * 0.12, borderRadius: size * 0.1 }]} />
+      <Animated.View style={[styles.wavePaw, { right: size * 0.035, top: size * 0.66, width: size * 0.17, height: size * 0.2, borderRadius: size * 0.12, transform: [{ rotate: waveRotation }] }]}>
+        <View style={styles.waveHand} />
+      </Animated.View>
 
       <View style={[styles.ear, { left: size * 0.12, top: size * 0.015, width: size * 0.28, height: size * 0.34, transform: [{ rotate: '-17deg' }] }]}>
         <View style={styles.innerEar} />
@@ -50,6 +66,8 @@ const styles = StyleSheet.create({
   logoMark: { position: 'absolute', alignItems: 'center' },
   logo: { color: '#8BEA39', fontWeight: '900', letterSpacing: 1.2 },
   paw: { position: 'absolute', backgroundColor: '#F2D9C8', borderWidth: 3, borderColor: '#D7B9A6' },
+  wavePaw: { position: 'absolute', zIndex: 4, backgroundColor: '#171D25', borderWidth: 3, borderColor: '#0C1118', alignItems: 'center', justifyContent: 'center' },
+  waveHand: { width: '70%', height: '66%', backgroundColor: '#F2D9C8', borderRadius: 30, borderWidth: 2, borderColor: '#D7B9A6' },
   ear: { position: 'absolute', zIndex: 1, backgroundColor: '#F3DCCB', borderWidth: 4, borderColor: '#D8BBA8', borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, alignItems: 'center', justifyContent: 'center' },
   innerEar: { width: '55%', height: '62%', marginTop: '17%', backgroundColor: '#F49AAE', borderRadius: 30, opacity: 0.9 },
   head: { position: 'absolute', zIndex: 2, backgroundColor: '#F5E1D2', borderWidth: 4, borderColor: '#DCC1AF', shadowColor: '#7B5541', shadowOpacity: 0.22, shadowRadius: 9, elevation: 8 },
