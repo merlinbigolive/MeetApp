@@ -37,8 +37,8 @@ create table if not exists private.public_user_id_history (
   owner_user_id uuid not null,
   old_public_user_id char(6) not null,
   new_public_user_id char(6) not null,
-  change_method text not null check (change_method in ('initial_assignment', 'free_change')),
-  points_deducted integer not null default 0 check (points_deducted = 0),
+  change_method text not null check (change_method in ('initial_assignment', 'free_change', 'svip_change', 'svip_reset')),
+  points_deducted integer not null default 0 check (points_deducted >= 0),
   changed_at timestamptz not null default now()
 );
 
@@ -236,12 +236,12 @@ begin
   where owner_user_id = actor_id
     and is_current = true;
 
-  insert into private.public_user_id_registry
+  insert into private.public_user_id_registry as registry
     (public_user_id, owner_user_id, reservation_kind, is_current)
   values (p_new_id::char(6), actor_id, 'replacement', true)
   on conflict (public_user_id) do update
     set is_current = true
-    where private.public_user_id_registry.owner_user_id = actor_id;
+    where registry.owner_user_id = actor_id;
 
   if not exists (
     select 1
