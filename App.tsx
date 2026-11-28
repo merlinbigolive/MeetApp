@@ -2002,10 +2002,16 @@ export default function App() {
       } else {
         let result: Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>;
         try {
-          const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (!permission.granted) {
-            Alert.alert('Permission needed', 'Allow MEEi to access your phone gallery.');
-            return;
+          // Android's system Photo Picker grants access only to the item the user selects.
+          // Avoid requesting broad photo/video library access on Android.
+          // On iOS, request Photos access before opening the picker for cover/post,
+          // because those galleries also allow original video selection on SDK 54.
+          if (Platform.OS === 'ios' && kind !== 'avatar') {
+            const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (!permission.granted) {
+              Alert.alert('Permission needed', 'Allow MEEi to access the selected photo or video so it can be uploaded.');
+              return;
+            }
           }
           result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: kind === 'avatar' ? ['images'] : ['images', 'videos'],
