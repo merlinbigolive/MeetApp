@@ -100,7 +100,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
-as $
+as $$
 begin
   if new.public_user_id is not null then
     raise exception 'Public User IDs are assigned by MEEi and cannot be supplied by clients.';
@@ -109,10 +109,10 @@ begin
   new.public_user_id := private.assign_public_user_id(new.id);
   return new;
 end;
-$;
+$$;
 
 -- Backfill existing profiles before making the public ID mandatory.
-do $
+do $$
 declare
   profile_row record;
   assigned_id char(6);
@@ -129,7 +129,7 @@ begin
     where id = profile_row.id;
   end loop;
 end;
-$;
+$$;
 
 -- Prevent table-wide client UPDATE grants from making this server-owned field writable.
 -- Existing least-privilege column grants for other editable profile fields remain intact.
