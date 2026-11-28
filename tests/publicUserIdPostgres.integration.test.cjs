@@ -74,12 +74,12 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       /cannot be supplied by clients/i,
     );
 
-    const targetA = await nextAvailableId(db);
+    const targetA = 'Ab12';
     const changed = await psql(asUser(A, `select public.change_public_user_id('${targetA}')`), { db });
-    assert.equal(changed.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), targetA);
+    assert.equal(changed.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), 'ab12');
 
     await assert.rejects(
-      psql(asUser(A, `select public.change_public_user_id('${await nextAvailableId(db)}')`), { db }),
+      psql(asUser(A, `select public.change_public_user_id('zz99')`), { db }),
       /once every six months/i,
     );
     await assert.rejects(
@@ -87,9 +87,15 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       /permanently reserved/i,
     );
     await assert.rejects(
-      psql(asUser(A, `select public.change_public_user_id('12345')`), { db }),
-      /exactly six digits/i,
+      psql(asUser(A, `select public.change_public_user_id('abc')`), { db }),
+      /4 to 6 letters or numbers/i,
     );
+    await assert.rejects(
+      psql(asUser(A, `select public.change_public_user_id('ab-cd')`), { db }),
+      /4 to 6 letters or numbers/i,
+    );
+    const numericPremium = await psql(asUser(B, `select public.change_public_user_id('12345')`), { db });
+    assert.equal(numericPremium.stdout.trim().split(/\\r?\\n/).filter(Boolean).at(-1), '12345');
     await assert.rejects(
       psql(asUser(B, `select public.change_public_user_id('${targetA}')`), { db }),
       /unavailable/i,
@@ -131,7 +137,7 @@ test('Public User ID assignment and free changes are enforced atomically by Post
 
     await createProfile(db, C, 'public_id_c');
     await createProfile(db, D, 'public_id_d');
-    const sharedTarget = await nextAvailableId(db);
+    const sharedTarget = 'c9d8';
     const race = await Promise.allSettled([
       psql(asUser(C, `select public.change_public_user_id('${sharedTarget}')`), { db }),
       psql(asUser(D, `select public.change_public_user_id('${sharedTarget}')`), { db }),
