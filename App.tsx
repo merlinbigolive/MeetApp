@@ -2463,15 +2463,6 @@ export default function App() {
             <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, true)} style={s.followButton}><Text style={s.followButtonText}>Accept</Text></Pressable>
           </View>)}
         </View>}
-        {!!posts.length && <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Featured media</Text><Text style={s.coverCount}>{posts.length}/3</Text></View>
-          <View style={s.mediaRow}>{[0,1,2].map(i => <MediaTile key={i} label="Add media" media={posts[i]} onPress={() => chooseMedia('post', i)} onRemove={posts[i] ? () => removeMedia('post', i) : undefined} uploading={uploadingMediaKinds.post}/>)}</View>
-        </View>}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>About</Text>
-          {!!occupation && <View style={s.infoLine}><Ionicons name="briefcase-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{occupation}</Text></View>}
-          <View style={s.infoLine}><Ionicons name="time-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{activity}</Text></View>
-        </View>
         <Text style={s.footerNote}>Profile details and uploaded media are synced with your MEEi account.</Text>
       </View>
 
@@ -2522,15 +2513,6 @@ export default function App() {
           <Text style={s.sectionTitle}>This account is private</Text>
           <Text style={s.hint}>{pending ? 'Your follow request is waiting for approval.' : 'Follow this account and wait for approval to see its posts, cover media and profile details.'}</Text>
         </View> : <>
-          {!!otherProfileMedia.posts.length && <View style={s.section}>
-            <Text style={s.sectionTitle}>Featured media</Text>
-            <View style={s.mediaRow}>{otherProfileMedia.posts.map((media, i) => <MediaTile key={i} label="Post" media={media} onPress={() => setViewer(media)}/>)}</View>
-          </View>}
-          <View style={s.section}>
-            <Text style={s.sectionTitle}>About</Text>
-            {!!selectedProfile.profession_category && <View style={s.infoLine}><Ionicons name="briefcase-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.profession_category}</Text></View>}
-            {!!selectedProfile.activity_status && <View style={s.infoLine}><Ionicons name="time-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.activity_status}</Text></View>}
-          </View>
         </>}
       </View>
 
