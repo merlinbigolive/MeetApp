@@ -114,6 +114,21 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       /unavailable/i,
     );
 
+    // Recreating the same profile UUID must restore its current replacement ID,
+    // not incorrectly assign the original ID that was retired by the free change.
+    const recoveredA = await createProfile(db, A, 'public_id_a_recreated');
+    assert.equal(recoveredA, targetA);
+    const recoveredCurrentCount = await psql(`
+      select count(*) from private.public_user_id_registry
+      where owner_user_id = '${A}' and is_current = true and public_user_id = '${targetA}'
+    `, { db });
+    assert.equal(recoveredCurrentCount.stdout.trim(), '1');
+    const recoveredOriginalCurrentCount = await psql(`
+      select count(*) from private.public_user_id_registry
+      where owner_user_id = '${A}' and is_current = true and public_user_id = '${originalA}'
+    `, { db });
+    assert.equal(recoveredOriginalCurrentCount.stdout.trim(), '0');
+
     await createProfile(db, C, 'public_id_c');
     await createProfile(db, D, 'public_id_d');
     const sharedTarget = await nextAvailableId(db);
