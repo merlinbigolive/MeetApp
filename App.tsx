@@ -237,7 +237,8 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
   const [welcome, setWelcome] = useState(false);
   const [mascotVisible, setMascotVisible] = useState(false);
   const { width } = useWindowDimensions();
-  const mascotY = useRef(new Animated.Value(42)).current;
+  const mascotY = useRef(new Animated.Value(-260)).current;
+  const mascotRotation = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.72)).current;
   const mascotOpacity = useRef(new Animated.Value(0)).current;
   const mascotFloat = useRef(new Animated.Value(0)).current;
@@ -253,9 +254,21 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
       if (!alive) return;
       setMascotVisible(true);
       Animated.parallel([
-        Animated.spring(mascotY, { toValue: 0, useNativeDriver: true, damping: 12, stiffness: 105 }),
-        Animated.spring(mascotScale, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 100 }),
-        Animated.timing(mascotOpacity, { toValue: 1, duration: 520, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.parallel([
+            Animated.timing(mascotY, { toValue: 30, duration: 900, useNativeDriver: true }),
+            Animated.timing(mascotRotation, { toValue: 0.5, duration: 900, useNativeDriver: true }),
+          ]),
+          Animated.parallel([
+            Animated.spring(mascotY, { toValue: 0, useNativeDriver: true, damping: 10, stiffness: 125 }),
+            Animated.timing(mascotRotation, { toValue: 1, duration: 650, useNativeDriver: true }),
+          ]),
+        ]),
+        Animated.sequence([
+          Animated.timing(mascotScale, { toValue: 0.94, duration: 900, useNativeDriver: true }),
+          Animated.spring(mascotScale, { toValue: 1, useNativeDriver: true, damping: 9, stiffness: 150 }),
+        ]),
+        Animated.timing(mascotOpacity, { toValue: 1, duration: 260, useNativeDriver: true }),
       ]).start();
     }, 420);
 
@@ -304,7 +317,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
       swayLoop.stop();
       blushLoop.stop();
     };
-  }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, welcomeOpacity]);
+  }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, mascotRotation, welcomeOpacity]);
 
   const continueIntoApp = (mode: 'login' | 'signup') => {
     Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(mode); });
@@ -315,6 +328,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
   const welcomeMascotWidth = Math.min(width * 0.48, 190);
   const blinkLineOpacity = blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const swayRotation = mascotSway.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] });
+  const tumbleRotation = mascotRotation.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '180deg', '360deg'] });
 
   return (
     <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, opacity: exitOpacity }}>
@@ -323,7 +337,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
         <View style={{ position: 'absolute', width: width * 0.92, height: width * 0.92, borderRadius: width, backgroundColor: welcome ? '#F0F8E5' : '#1B3824', bottom: -width * 0.48, left: -width * 0.35 }} />
         {!welcome ? (
           <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, width: '100%' }}>
-            <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: swayRotation }, { scale: mascotScale }] }}>
+            <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: tumbleRotation }, { rotate: swayRotation }, { scale: mascotScale }] }}>
               <View style={{ width: openingMascotWidth, height: openingMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
                 <MEEiKitty size={openingMascotWidth} />
 
