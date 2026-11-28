@@ -10,6 +10,8 @@ This document records the approved product rules for usernames, numeric User IDs
 - Usernames are normalized to lowercase before uniqueness checks and storage/display.
 - Usernames must be unique after lowercase normalization.
 - Reserved official MEEi, country-account, Live House, and moderation identities remain protected from ordinary users.
+- The official Live House account uses the reserved username/handle `LiveHouse`. Under the existing lowercase-normalization rule, its stored normalized value is `livehouse`; the official account may present the canonical display casing `LiveHouse`.
+- `livehouse` is the sole 9-character exception to the ordinary 4–6 character username limit, and only a trusted service-role account provisioning operation may assign it. Ordinary users must be blocked server-side from registering, changing to, or recovering this reserved username. This exception applies to the username/handle only; Public User IDs remain limited to 4–6 alphanumeric characters.
 - Any route or deep link that contains a username must validate the 4–6 character alphanumeric format and safely encode the value as a URL path/query component.
 
 ## Permanently reserved identifier
