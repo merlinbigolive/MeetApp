@@ -96,6 +96,7 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
+        onScrollBeginDrag={() => setActiveIndex(-1)}
         onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
       >
         {available.map((item, index) => (
