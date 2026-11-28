@@ -2439,7 +2439,7 @@ export default function App() {
 
   const submitPublicUserIdChange = async () => {
     const nextId = publicUserIdDraft.trim();
-    if (!/^\\d{6}$/.test(nextId)) {
+    if (!/^\d{6}$/.test(nextId)) {
       Alert.alert('Invalid User ID', 'Enter exactly six digits.');
       return;
     }
@@ -3021,7 +3021,7 @@ export default function App() {
             <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="Enter 6-digit ID" placeholderTextColor={C.muted} keyboardType="number-pad" maxLength={6} autoFocus style={s.input}/>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^\\d{6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
             </View>
           </View>
         </View>
