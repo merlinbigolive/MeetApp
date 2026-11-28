@@ -1,5 +1,5 @@
 -- MEEi numeric Public User ID allocation and free-change foundation.
--- Run only after schema.sql has created public.profiles.
+-- Run after schema.sql and supabase_profile_access_privilege_hardening.sql.
 -- Test in a disposable Supabase project first. Do NOT run in production without
 -- explicit owner approval. This script does not enable SVIP billing or point spending.
 
