@@ -6,11 +6,11 @@ test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
     display_name: 'Creator', username: 'king', bio: 'Hello',
     website_url: 'https://example.com', profession_category: 'Artist',
-    account_type: 'personal', is_private: true, activity_status: 'AVAILABLE',
+    account_type: 'personal', is_private: true, activity_status: 'AVAILABLE', public_user_id: '654321',
     country_code: 'in', country_name: 'India',
   });
   assert.deepEqual(result, {
-    name: 'Creator', username: 'creator_1', publicUserId: '', bio: 'Hello',
+    name: 'Creator', username: 'king', publicUserId: '654321', bio: 'Hello',
     website: 'https://example.com', occupation: 'Artist',
     accountType: 'personal', businessName: '', businessCategory: '',
     businessDescription: '', isPrivateAccount: true, activity: 'Available',
