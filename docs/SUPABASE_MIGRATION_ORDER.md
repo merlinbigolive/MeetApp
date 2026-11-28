@@ -63,3 +63,16 @@ Several intermediate scripts intentionally redefine `private.consume_user_rate_l
 ## What CI does and does not prove
 
 The GitHub workflow runs the follow/block integration fixture against an isolated PostgreSQL 16 service, including RLS-role simulation and concurrency cases. This is useful database integration coverage, but it is not a real Supabase Auth/staging test with two provisioned accounts. CI success also does not apply SQL to any Supabase project.
+
+
+## Isolated long-form profile videos
+
+The long-form profile video feature has its own proposed schema and upload-intent Edge Function. It must remain disabled until an owner-approved maximum upload size is chosen and the private Storage bucket's `file_size_limit` is set to exactly that cap in the staging/production project.
+
+Apply `supabase_long_form_profile_videos_setup.sql` only after `schema.sql`, `supabase_media_setup.sql`, and `supabase_global_account_blocking_setup.sql` (the latter provides `public.is_blocked_for_current_user(uuid)`). This creates a dedicated `long_form_videos` table, private bucket, and server-side upload-intent rate limiter. It does not alter the existing `usay-media` gallery bucket or Posts/Reels schema.
+
+Deploy `supabase/functions/long-form-video-upload-intent` only after the migration is staged and the Storage bucket size cap matches the configured `MEEI_LONG_VIDEO_MAX_BYTES`. Keep `MEEI_LONG_VIDEO_UPLOADS_ENABLED` unset/false until that validation is complete. The endpoint accepts metadata and issues a short-lived signed upload token; it does not trust client-supplied duration or dimensions.
+
+**Not implemented yet:** media-byte probing, codec validation, 15-minute/landscape verification by a trusted worker, transcoding, thumbnail generation, ready-state finalization, authorized playback URL issuance, and retryable orphan cleanup. Until those are implemented and tested, uploads cannot become playable and the profile VIDEOS tab must remain a placeholder. Do not enable the feature or mark any row `ready` manually.
+
+The initial upload-intent throttle is 3 requests per account per 10 minutes. Revisit it with abuse/cost testing before launch. No migration is applied to a live Supabase project by this repository change.
