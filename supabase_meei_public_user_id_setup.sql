@@ -1570,9 +1570,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
-  end if;
 
   if p_new_id = '123456' then
     raise exception '123456 is permanently reserved by MEEi.';
@@ -2847,9 +2844,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
-  end if;
 
   if p_new_id = '123456' then
     raise exception '123456 is permanently reserved by MEEi.';
@@ -4124,9 +4118,6 @@ comment on table private.public_user_id_accounts is
   'Protected original Public User ID and free-change cooldown state.';
 comment on table private.public_user_id_history is
   'Append-only audit history for numeric Public User ID assignment and changes.';
- then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
-  end if;
 
   if p_new_id = '123456' then
     raise exception '123456 is permanently reserved by MEEi.';
