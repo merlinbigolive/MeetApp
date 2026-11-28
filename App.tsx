@@ -28,6 +28,8 @@ type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vl
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
 type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; viewer_liked: boolean; comment_count: number; media: Media };
+
+const isProfileReel = (post: PublishedPost) => post.post_type === 'video' && post.content_category === 'reels';
 type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | null };
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
@@ -2352,7 +2354,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, reelsCount, reelsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2370,6 +2372,8 @@ export default function App() {
     statsFans: number;
     postsCount: number;
     postsContent: React.ReactNode;
+    reelsCount: number;
+    reelsContent: React.ReactNode;
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
@@ -2386,7 +2390,10 @@ export default function App() {
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
+      {showPosts && <>
+        <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>
+        <SharedProfileReels count={reelsCount}>{reelsContent}</SharedProfileReels>
+      </>}
       {children}
     </ScrollView>
   );
@@ -2401,6 +2408,13 @@ export default function App() {
   const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
     <View style={s.section}>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
+      {children}
+    </View>
+  );
+
+  const SharedProfileReels = ({ count, children }: { count: number; children: React.ReactNode }) => (
+    <View style={s.section}>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Reels</Text><Text style={s.coverCount}>{count}</Text></View>
       {children}
     </View>
   );
@@ -2427,8 +2441,10 @@ export default function App() {
       onScroll={handleProfileScroll}
       statsFollowing={followingCount}
       statsFans={followerCount}
-      postsCount={ownPublishedPosts.length}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
+      postsCount={ownPublishedPosts.filter(post => !isProfileReel(post)).length}
+      postsContent={ownPublishedPosts.some(post => !isProfileReel(post)) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.filter(post => !isProfileReel(post)).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your published posts will appear here.</Text>}
+      reelsCount={ownPublishedPosts.filter(isProfileReel).length}
+      reelsContent={ownPublishedPosts.some(isProfileReel) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.filter(isProfileReel).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your published Reels will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2497,9 +2513,11 @@ export default function App() {
         onScroll={handleProfileScroll}
         statsFollowing={otherFollowingCount}
         statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
+        postsCount={otherPublishedPosts.filter(post => !isProfileReel(post)).length}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.some(post => !isProfileReel(post)) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.filter(post => !isProfileReel(post)).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
+        reelsCount={otherPublishedPosts.filter(isProfileReel).length}
+        reelsContent={loadingOtherProfile ? <Text style={s.hint}>Loading Reels…</Text> : otherPublishedPosts.some(isProfileReel) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.filter(isProfileReel).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
