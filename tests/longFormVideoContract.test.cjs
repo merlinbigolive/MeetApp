@@ -11,8 +11,8 @@ test('long-form videos use an isolated private bucket and dedicated table', () =
   assert.match(migration, /create table if not exists public\.long_form_videos/i);
   assert.match(migration, /'meei-long-form-videos',[\s\S]*?false,[\s\S]*?null/i);
   assert.match(migration, /public = false/i);
-  assert.match(migration, /262144000/);
-  assert.match(edge, /262144000/);
+  assert.match(migration, /104857600/);
+  assert.match(edge, /104857600/);
   assert.doesNotMatch(migration, /bucket_id\s*=\s*'usay-media'/i);
   assert.doesNotMatch(migration, /alter table public\.(posts|profile_media)/i);
   assert.match(migration, /grant select on public\.long_form_videos to authenticated/i);
