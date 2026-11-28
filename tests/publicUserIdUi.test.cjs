@@ -30,7 +30,6 @@ test('Change ID is available only on the signed-in owner profile, beside the ID'
   assert.doesNotMatch(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}\s+onChangePublicUserId=/);
 });
 
-
 test('custom Public User ID accepts 4-6 alphanumeric characters and rejects symbols', () => {
   const validId = /^[a-z0-9]{4,6}$/;
   for (const value of ['1234', '12345', '123456', 'abcd', 'abcde', 'abcdef', 'ab12', 'a1b2c3']) {
@@ -40,11 +39,6 @@ test('custom Public User ID accepts 4-6 alphanumeric characters and rejects symb
     assert.equal(validId.test(value), false, value);
   }
   assert.ok(sql.includes('p_new_id := lower(btrim(p_new_id))'));
-  assert.ok(sql.includes("p_new_id !~ '^[a-z0-9]{4,6}
-  assert.match(sql, /p_new_id !~ '\\^\\[a-z0-9\\]\\{4,6\\}\\\$'/);
-  assert.match(sql, /p_new_id = '123456'/);
-});
-"));
-  assert.match(sql, /p_new_id !~ '\\^\\[a-z0-9\\]\\{4,6\\}\\\$'/);
-  assert.match(sql, /p_new_id = '123456'/);
+  assert.ok(sql.includes("p_new_id !~ '^[a-z0-9]{4,6}$'"));
+  assert.ok(sql.includes("p_new_id = '123456'"));
 });
