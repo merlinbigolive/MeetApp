@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -86,7 +86,7 @@ function run(binary, args, timeoutMs = 10 * 60_000) {
 async function probe(inputPath) {
   const { stdout } = await run("ffprobe", [
     "-v", "error", "-select_streams", "v:0",
-    "-show_entries", "stream=codec_name,width,height:format=duration",
+    "-show_entries", "stream=codec_name,width,height:format=duration,format_name",
     "-of", "json", inputPath,
   ], 60_000);
   const parsed = JSON.parse(stdout);
@@ -95,17 +95,19 @@ async function probe(inputPath) {
   const durationSeconds = Number(parsed.format?.duration);
   const width = Number(stream.width);
   const height = Number(stream.height);
+  const formatName = String(parsed.format?.format_name || "");
+  if (!/(^|,)(mov|mp4|matroska|webm)(,|$)/.test(formatName)) throw new Error("unsupported_video_container");
   if (!["h264", "hevc", "vp9", "av1", "mpeg4"].includes(stream.codec_name)) {
     throw new Error("unsupported_video_codec");
   }
-  return { durationSeconds, width, height, codec: stream.codec_name };
+  return { durationSeconds, width, height, codec: stream.codec_name, formatName };
 }
 
 async function downloadOriginal(row, targetPath) {
   const objectPath = row.original_storage_path.split("/").map(encodeURIComponent).join("/");
   const response = await storageRequest(objectPath);
   const bytes = Buffer.from(await response.arrayBuffer());
-  await import("node:fs/promises").then(({ writeFile }) => writeFile(targetPath, bytes, { flag: "wx" }));
+  await writeFile(targetPath, bytes, { flag: "wx" });
   return bytes.byteLength;
 }
 
@@ -136,7 +138,7 @@ async function processRow(row) {
 
     const targetHeight = tier.tier === "720p" ? 720 : 1080;
     await run("ffmpeg", [
-      "-hide_banner", "-loglevel", "error", "-y", "-i", inputPath,
+      "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-y", "-i", inputPath,
       "-map", "0:v:0", "-map", "0:a?",
       "-vf", `scale=-2:min(${targetHeight},ih)`,
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
@@ -144,7 +146,7 @@ async function processRow(row) {
       "-movflags", "+faststart", outputPath,
     ]);
     await run("ffmpeg", [
-      "-hide_banner", "-loglevel", "error", "-y", "-ss", "2",
+      "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-y", "-ss", "0",
       "-i", outputPath, "-frames:v", "1", "-vf", "scale=1280:-2",
       "-q:v", "3", thumbnailPath,
     ]);
