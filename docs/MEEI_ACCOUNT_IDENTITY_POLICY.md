@@ -29,6 +29,13 @@ This document records the approved product rules for usernames, numeric User IDs
 - Keep an auditable server-side history of ID changes, including method, timestamp, and SVIP deduction where applicable.
 - Validate six-digit format, reserved values, uniqueness, ownership, cooldowns, and SVIP balance on the server for every assignment/change/reset path. Never rely on client-side validation alone.
 
+### Implementation status (development branch)
+- A repository-only SQL setup script now defines automatic six-digit ID assignment, permanent ID reservation, a protected original-ID record, free-change cooldown enforcement, and a private audit history.
+- The profile data mapper now reads the numeric `public_user_id` field. The approved profile UI display and SVIP reset/50-point action are not yet wired.
+- SVIP point spending remains intentionally disabled until MEEi has an authoritative, server-managed points ledger and active-entitlement source. No client balance is trusted and no billing is enabled.
+- The SQL script has not been applied to any Supabase project. It must first be tested in a disposable project with real Auth roles and database constraints.
+- These implementation notes do not change the product rules above.
+
 ## Date of birth
 
 - Once a user saves their date of birth, it is locked against ordinary self-service editing.
