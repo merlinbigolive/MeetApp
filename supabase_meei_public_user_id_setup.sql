@@ -293,7 +293,10 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  end if;
+
   if p_new_id = '123456' then
     raise exception '123456 is permanently reserved by MEEi.';
   end if;
