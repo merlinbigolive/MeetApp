@@ -185,6 +185,11 @@ async function processRow(row) {
       "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
       "-movflags", "+faststart", outputPath,
     ]);
+    const renditionBytes = (await stat(outputPath)).size;
+    if (renditionBytes <= 0 || renditionBytes > tier.maxBytes) {
+      throw new Error("processed_rendition_exceeds_quality_size_limit");
+    }
+
     await run("ffmpeg", [
       "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-y", "-ss", "0",
       "-i", outputPath, "-frames:v", "1", "-vf", "scale=1280:-2",
