@@ -61,11 +61,14 @@ test('direct profile updates cannot bypass the server-owned Public User ID workf
   assert.match(sql, /set_config\('meei\.allow_public_user_id_write', 'on', true\)/i);
 });
 
-test('Premium Public ID price is monthly and billing remains server-gated', () => {
-  assert.match(policy, /₹1,499 per month/i);
-  assert.match(policy, /billed monthly/i);
-  assert.match(policy, /active, server-verified monthly subscription entitlement/i);
-  assert.match(policy, /subscription-expiry treatment[\s\S]*?not implemented or approved yet/i);
+test('Premium Public ID is annual upfront and expiry restores the original ID', () => {
+  assert.match(policy, /₹3,600 paid in one upfront payment for 12 months/i);
+  assert.match(policy, /₹300\/month figure is an equivalent price breakdown only/i);
+  assert.match(policy, /active, server-verified annual subscription entitlement/i);
+  assert.match(policy, /does not renew[\s\S]*?revert to that account's exact original six-digit numeric ID/i);
+  assert.match(policy, /original ID must remain permanently reserved to that same account/i);
+  assert.match(policy, /annual renewal handling[\s\S]*?not implemented yet/i);
+  assert.doesNotMatch(policy, /₹1,499 per month/i);
 });
 
 test('SVIP point spending is intentionally not enabled before the authoritative ledger exists', () => {
