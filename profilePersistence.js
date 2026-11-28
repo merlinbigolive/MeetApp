@@ -14,6 +14,7 @@ function mapProfileRecord(record) {
   return {
     name: record.display_name || 'MEEi User',
     username: record.username || 'your_username',
+    publicUserId: record.public_user_id || '',
     bio: record.bio || '',
     website: record.website_url || '',
     occupation: record.profession_category || '',
