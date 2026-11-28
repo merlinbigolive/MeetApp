@@ -137,12 +137,16 @@ async function processRow(row) {
     });
 
     const targetHeight = tier.tier === "720p" ? 720 : 1080;
+    const videoBitrate = tier.tier === "720p" ? "800k" : "1500k";
+    const maxVideoBitrate = tier.tier === "720p" ? "1000k" : "1800k";
+    const bufferSize = tier.tier === "720p" ? "1600k" : "3000k";
     await run("ffmpeg", [
       "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-y", "-i", inputPath,
       "-map", "0:v:0", "-map", "0:a?",
       "-vf", `scale=-2:min(${targetHeight},ih)`,
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+      "-c:v", "libx264", "-preset", "veryfast", "-b:v", videoBitrate,
+      "-maxrate", maxVideoBitrate, "-bufsize", bufferSize,
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
       "-movflags", "+faststart", outputPath,
     ]);
     await run("ffmpeg", [
