@@ -77,3 +77,17 @@ The pilot must preserve all of the following:
 ## Acceptance criteria
 
 TUS is not ready to replace the current upload until actual byte progress, interrupted-upload resume after app restart, account isolation, persistent local-file availability, gallery compare-and-swap safety, cleanup, and Android/iOS builds are all verified with evidence.
+
+
+## Verified protocol findings (28 November 2026)
+
+- Supabase currently recommends TUS for files larger than 6 MB, unstable networks, or byte-progress reporting. Its documented chunk size is 6 MiB and should not be changed unless Supabase updates its guidance.
+- Use the direct Storage hostname form `https://<project-ref>.storage.supabase.co/storage/v1/upload/resumable`, not the generic project API hostname, for the TUS endpoint.
+- Supabase documents that each upload gets a unique upload URL valid for up to 24 hours. An expired session must be restarted; the local file must still be available.
+- Supabase documents conflict protection: concurrent clients sharing one upload URL cannot both write; separate upload URLs targeting the same object path can conflict, while `x-upsert` changes the winner semantics. The pilot should keep unique object paths and must not enable upsert, preserving the app's metadata compare-and-swap design.
+- `tus-js-client` supports React Native file URI objects, but React Native has no browser Web Storage. Its built-in URL persistence/fingerprint resume options are therefore unavailable; a custom `urlStorage` adapter is required. The documented adapter contract includes `findAllUploads`, `findUploadsByFingerprint`, `removeUpload`, and `addUpload`.
+- `tus-js-client` exposes actual byte progress through `onProgress(bytesSent, bytesTotal)`.
+- Expo SecureStore provides encrypted key-value storage backed by Android Keystore / iOS Keychain, but the documentation warns that large values may fail on some iOS versions (historically around 2 KB). Therefore, do not assume a full TUS URL/record always fits in one SecureStore value. The implementation must validate URL size and choose a secure, tested record layout or a different protected storage design.
+- Expo FileSystem's modern `File` / `Directory` API supports copying/moving files. The current online Expo documentation redirected the SDK 54 URL to the latest SDK docs during this review, so implementation must still confirm the exact installed SDK 54 package/API versions from Expo's SDK 54 compatibility data before coding.
+
+Sources reviewed: Supabase Storage resumable upload docs; tus-js-client React Native and URL storage API docs; Expo FileSystem and SecureStore docs. See the implementation PR description for source links and test evidence when code is added.
