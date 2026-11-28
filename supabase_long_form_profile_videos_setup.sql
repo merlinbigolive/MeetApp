@@ -149,7 +149,7 @@ values (
   'meei-long-form-videos',
   'meei-long-form-videos',
   false,
-  262144000,
+  104857600,
   array['video/mp4', 'video/quicktime', 'video/webm']
 )
 on conflict (id) do update set
