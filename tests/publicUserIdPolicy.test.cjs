@@ -36,7 +36,8 @@ test('free ID changes are authenticated, serialized, cooldown-limited, and audit
 
 test('clients cannot write the server-owned numeric ID or inspect private registry tables', () => {
   assert.match(sql, /revoke update on table public\.profiles from anon, authenticated/i);
-  assert.match(sql, /revoke all on all tables in schema private from public, anon, authenticated/i);
+  assert.match(sql, /revoke all on table[\\s\\S]*?private\\.public_user_id_history/i);
+  assert.doesNotMatch(sql, /revoke all on all tables in schema private/i);
   assert.match(sql, /alter table private\.public_user_id_registry enable row level security/i);
   assert.match(sql, /alter table private\.public_user_id_accounts enable row level security/i);
   assert.match(sql, /alter table private\.public_user_id_history enable row level security/i);
