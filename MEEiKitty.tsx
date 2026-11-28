@@ -4,7 +4,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 type Props = { size: number };
 
 /** Hand-built, dependency-free MEEi kitten mascot. All artwork is native vector-like UI. */
-export default function MEEiKitty({ size }: Props) {
+export default function MemU({ size }: Props) {
   const wave = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
@@ -72,8 +72,8 @@ const styles = StyleSheet.create({
   innerEar: { width: '55%', height: '62%', marginTop: '17%', backgroundColor: '#F49AAE', borderRadius: 30, opacity: 0.9 },
   head: { position: 'absolute', zIndex: 2, backgroundColor: '#F5E1D2', borderWidth: 4, borderColor: '#DCC1AF', shadowColor: '#7B5541', shadowOpacity: 0.22, shadowRadius: 9, elevation: 8 },
   foreheadShine: { position: 'absolute', backgroundColor: '#FFF5ED', opacity: 0.8 },
-  eye: { position: 'absolute', width: '19%', height: '28%', borderRadius: 30, backgroundColor: '#3B261F', borderWidth: 2, borderColor: '#2B1C19', overflow: 'hidden' },
-  pupilShine: { position: 'absolute', width: '36%', height: '31%', left: '18%', top: '12%', borderRadius: 20, backgroundColor: '#FFFFFF' },
+  eye: { position: 'absolute', width: '21%', height: '31%', borderRadius: 30, backgroundColor: '#087DDA', borderWidth: 2, borderColor: '#0754A0', overflow: 'hidden', shadowColor: '#28A9FF', shadowOpacity: 0.75, shadowRadius: 7, elevation: 5 },
+  pupilShine: { position: 'absolute', width: '42%', height: '35%', left: '14%', top: '10%', borderRadius: 20, backgroundColor: '#FFFFFF' },
   cheek: { position: 'absolute', width: '22%', height: '10%', borderRadius: 30, backgroundColor: '#F58EA2', opacity: 0.78 },
   muzzle: { position: 'absolute', left: '38%', top: '66%', width: '24%', height: '22%', alignItems: 'center' },
   nose: { width: '27%', height: '24%', backgroundColor: '#E9879B', borderRadius: 8, transform: [{ rotate: '45deg' }], marginTop: 1 },
