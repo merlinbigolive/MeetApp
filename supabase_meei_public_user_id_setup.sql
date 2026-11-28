@@ -10,7 +10,7 @@ alter table public.profiles
 
 create table if not exists private.public_user_id_registry (
   public_user_id varchar(6) primary key
-    check (public_user_id ~ '^[A-Za-z0-9]{4,6} and public_user_id <> '123456'),
+    check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456'),
   owner_user_id uuid not null,
   reservation_kind text not null check (reservation_kind in ('original', 'replacement')),
   reserved_at timestamptz not null default now(),
@@ -268,7 +268,7 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_public_user_id_format_check
-      check (public_user_id ~ '^[A-Za-z0-9]{4,6});
+      check (public_user_id ~ '^[A-Za-z0-9]{4,6}$');
   end if;
 end;
 $$;
@@ -532,7 +532,7 @@ begin
   end if;
 
   for attempt in 1..500 loop
-    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::varchar(6);
+    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0');
     if candidate = '123456' then
       continue;
     end if;
@@ -667,7 +667,7 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_public_user_id_format_check
-      check (public_user_id ~ '^[A-Za-z0-9]{4,6} and public_user_id <> '123456');
+      check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456');
   end if;
 end;
 $$;
@@ -691,8 +691,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -833,8 +834,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -975,8 +977,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -1216,7 +1219,7 @@ begin
   end if;
 
   for attempt in 1..500 loop
-    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::varchar(6);
+    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0');
     if candidate = '123456' then
       continue;
     end if;
@@ -1351,7 +1354,7 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_public_user_id_format_check
-      check (public_user_id ~ '^[A-Za-z0-9]{4,6} and public_user_id <> '123456');
+      check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456');
   end if;
 end;
 $$;
@@ -1375,8 +1378,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -1517,8 +1521,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -1876,7 +1881,7 @@ begin
   end if;
 
   for attempt in 1..500 loop
-    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::varchar(6);
+    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0');
     if candidate = '123456' then
       continue;
     end if;
@@ -2011,7 +2016,7 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_public_user_id_format_check
-      check (public_user_id ~ '^[A-Za-z0-9]{4,6} and public_user_id <> '123456');
+      check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456');
   end if;
 end;
 $$;
@@ -2035,8 +2040,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -2177,8 +2183,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -2319,8 +2326,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -2560,7 +2568,7 @@ begin
   end if;
 
   for attempt in 1..500 loop
-    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0')::varchar(6);
+    candidate := lpad((floor(random() * 900000)::integer + 100000)::text, 6, '0');
     if candidate = '123456' then
       continue;
     end if;
@@ -2695,7 +2703,7 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_public_user_id_format_check
-      check (public_user_id ~ '^[A-Za-z0-9]{4,6} and public_user_id <> '123456');
+      check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456');
   end if;
 end;
 $$;
@@ -2719,8 +2727,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
@@ -2861,8 +2870,9 @@ begin
     raise exception 'Authentication required.';
   end if;
 
-  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
-    raise exception 'Public User ID must contain exactly six digits.';
+  p_new_id := lower(btrim(p_new_id));
+  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
+    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
   end if;
 
   if p_new_id = '123456' then
