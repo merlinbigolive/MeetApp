@@ -2384,6 +2384,13 @@ export default function App() {
     </ScrollView>
   );
 
+  const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
+    <View style={s.stats}>
+      <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
+      <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+    </View>
+  );
+
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
@@ -2438,11 +2445,7 @@ export default function App() {
             <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, true)} style={s.followButton}><Text style={s.followButtonText}>Accept</Text></Pressable>
           </View>)}
         </View>}
-        <View style={s.stats}>
-          <View style={s.stat}><Text style={s.statNum}>{followingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{followerCount.toLocaleString()}</Text><Text style={s.statLabel}>Followers</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{likesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
-        </View>
+        <SharedProfileStats following={followingCount} fans={followerCount} />
 
         <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{ownPublishedPosts.length}</Text></View>
@@ -2499,11 +2502,7 @@ export default function App() {
         </>}
       >
       <View style={s.profileBody}>
-        <View style={s.stats}>
-          <View style={s.stat}><Text style={s.statNum}>{otherFollowingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{otherFollowerCount.toLocaleString()}</Text><Text style={s.statLabel}>Followers</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{otherLikesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
-        </View>
+        <SharedProfileStats following={otherFollowingCount} fans={otherFollowerCount} />
 
         {selectedProfile.is_private && !following ? <View style={s.section}>
           <Ionicons name="lock-closed" size={26} color={C.cyan}/>
