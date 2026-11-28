@@ -151,3 +151,10 @@ A dependency-free prototype has now been added on this branch:
 - The adapter is not wired into `profile.tsx`, Supabase Storage, or an actual `tus.Upload` instance. No package/dependency or live Supabase change was made. Native Expo FileHandle integration, React Native XHR Blob handling, upload progress, and memory behavior remain unverified.
 
 Before integration, run the new tests in CI, add an Expo SDK 54 adapter using `File.open(FileMode.ReadOnly)`, and validate the actual native request body and memory profile on the Android device. Keep the pilot disabled until those gates pass.
+## Expo SDK 54 native FileHandle adapter (28 November 2026)
+
+- Added the direct dependency `expo-file-system@~19.0.24`, matching the Expo SDK 54 bundled version.
+- Added `profileMediaExpoTusFileReader.ts`. It adapts SDK 54 `File.open()` / `FileHandle.readBytes(length)` to the isolated reader and closes native handles through the reader's per-slice cleanup.
+- SDK 54 `FileHandle.readBytes` is synchronous and returns a bounded `Uint8Array`; the adapter wraps it in an async function to satisfy the generic reader interface. FileHandle `offset`, `size`, and `close()` are used directly.
+- The adapter deliberately accepts only `file://` app-private persistent URIs. It rejects picker `content://` or cache inputs rather than silently uploading a non-persistent source. The copy-to-app-private step is not yet implemented.
+- This adapter is still not wired into profile upload or `tus.Upload`. The generated dependency lockfile is CI-only in this repository. Native Android/iOS runtime and XHR Blob tests remain required.
