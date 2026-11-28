@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const sql = readFileSync(join(__dirname, '..', 'supabase_meei_public_user_id_setup.sql'), 'utf8');
+const usernameSql = readFileSync(join(__dirname, '..', 'supabase_meei_username_policy_setup.sql'), 'utf8');
 const policy = readFileSync(join(__dirname, '..', 'docs', 'MEEI_ACCOUNT_IDENTITY_POLICY.md'), 'utf8');
 
 test('new account IDs remain six-digit numeric and 123456 is permanently reserved', () => {
@@ -69,9 +70,9 @@ test('direct profile updates cannot bypass the server-owned Public User ID workf
 test('official LiveHouse username is reserved and service-role-only exception', () => {
   assert.ok(policy.includes('official Live House account uses the reserved username/handle `LiveHouse`'));
   assert.ok(policy.includes('stored normalized value is `livehouse`'));
-  assert.ok(sql.includes("('livehouse', 'brand', 'Official MEEi Live House account"));
-  assert.ok(sql.includes("request_role = 'service_role' and new.username = 'livehouse'"));
-  assert.ok(sql.includes("lower(btrim(p.username)) <> 'livehouse'"));
+  assert.ok(usernameSql.includes("('livehouse', 'brand', 'Official MEEi Live House account"));
+  assert.ok(usernameSql.includes("new.username = 'livehouse' and request_role = 'service_role'"));
+  assert.ok(usernameSql.includes("lower(btrim(p.username)) <> 'livehouse'"));
   assert.ok(policy.includes('Public User IDs remain limited to 4–6 alphanumeric characters'));
 });
 
