@@ -17,6 +17,7 @@ import { supabase } from './supabase';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 
@@ -755,7 +756,7 @@ export default function App() {
         }));
         if (!active) return;
         setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
-        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, 4));
+        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
         setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
         if (hydrated.some(item => item.media.unavailable)) {
           Alert.alert('Some profile media unavailable', 'Your profile details loaded, but one or more photos or videos could not be opened. Your saved items are still listed so you can manage them or try again later.');
@@ -1113,7 +1114,7 @@ export default function App() {
       const valid = hydrated;
       setOtherProfileMedia({
         avatar: valid.find(item => item.kind === 'avatar')?.media || null,
-        covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,4),
+        covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,PROFILE_MEDIA_GALLERY_LIMIT),
         posts: valid.filter(item => item.kind === 'post').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,3),
       });
       if (postsResult.error) Alert.alert('Could not load published posts', postsResult.error.message);
@@ -1926,7 +1927,7 @@ export default function App() {
     // can invalidate the result so stale signed URLs never overwrite new state.
     if (shouldApply()) {
       if (kind === 'avatar') setAvatar(hydrated[0]?.media || null);
-      if (kind === 'cover') setCovers(hydrated.map(item => item.media).slice(0, 4));
+      if (kind === 'cover') setCovers(hydrated.map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
       if (kind === 'post') setPosts(hydrated.map(item => item.media).slice(0, 3));
     }
     return (rows || []) as CloudMediaRow[];
@@ -1974,7 +1975,7 @@ export default function App() {
   }, [mediaRefreshKey]);
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset) => {
-    if (kind === 'cover' && covers.length >= 4 && index === undefined) {
+    if (kind === 'cover' && !canAddProfileMedia(covers.length) && index === undefined) {
       Alert.alert('Profile media full', 'You can add up to 4 profile photos/videos.');
       return;
     }
@@ -2067,7 +2068,7 @@ export default function App() {
         if (index !== undefined && !visibleRow) {
           throw new Error('This gallery item could not be matched to its saved record. Refresh your profile and try again.');
         }
-        targetPosition = visibleRow?.position ?? [0, 1, 2, 3].find(position => !orderedPositions.includes(position)) ?? -1;
+        targetPosition = visibleRow?.position ?? getNextProfileMediaPosition(orderedPositions);
         if (targetPosition < 0) {
           Alert.alert('Gallery full', 'Remove an existing item before adding another.');
           return;
