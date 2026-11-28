@@ -15,7 +15,7 @@ For both the signed-in user's profile and another user's profile:
 5. Centered Bio, then centered website link when present.
 6. Centered social links/icons for Facebook, Instagram, Snapchat, and YouTube, showing only configured links.
 7. Stats row: Fans, Following, Beans, Diamonds. Do not substitute Likes for Beans or Diamonds.
-8. A content section below stats with two adjacent tabs: **POSTS** and **VIDEOS**. POSTS is selected by default. Keep the tab labels close together with a small visual gap; do not create separate profile screens.
+8. A content navigation row directly below the profile content/stats area, with **POSTS** and **VIDEOS** displayed side-by-side on the same horizontal line (for example: `POSTS             VIDEOS`). They must not be stacked vertically. Treat them as two tabs in one row, with a clear but modest gap and a visible selected state. POSTS is selected by default. Selecting either tab changes only the content area below the tab row; keep the profile identity/header layout intact.
 
    - **POSTS:** one unified, newest-first feed containing the account's published posts and Reels. Do not split Reels into a third profile tab or duplicate the same item.
    - **VIDEOS:** a separate gallery containing the account's published long-form landscape videos, each up to 15 minutes. Show landscape thumbnails/cards and open the selected video in a suitable landscape playback view. Enforce the 15-minute maximum on the server as well as in the upload UI. Keep private-profile, block, moderation, and audience visibility rules consistent with the rest of the profile.
