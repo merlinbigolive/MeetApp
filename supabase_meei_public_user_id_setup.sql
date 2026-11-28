@@ -94,7 +94,7 @@ begin
 
   raise exception 'Unable to allocate a unique Public User ID. Please retry.';
 end;
-$;
+$$;
 revoke all on function private.assign_public_user_id(uuid) from public, anon, authenticated;
 
 create or replace function private.assign_public_user_id_before_profile_insert()
@@ -111,7 +111,7 @@ begin
   new.public_user_id := private.assign_public_user_id(new.id);
   return new;
 end;
-$;
+$$;
 revoke all on function private.assign_public_user_id_before_profile_insert() from public, anon, authenticated;
 
 -- Backfill existing profiles before making the public ID mandatory.
@@ -270,7 +270,7 @@ begin
 
   return p_new_id;
 end;
-$;
+$$;
 revoke all on function private.change_public_user_id(text) from public, anon;
 
 -- Public RPC is invoker-rights; the private implementation checks auth.uid()
@@ -282,7 +282,7 @@ security invoker
 set search_path = pg_catalog, public, private
 as $$
   select private.change_public_user_id(p_new_id);
-$;
+$$;
 revoke all on function public.change_public_user_id(text) from public, anon;
 grant usage on schema private to authenticated;
 grant execute on function private.change_public_user_id(text) to authenticated;
