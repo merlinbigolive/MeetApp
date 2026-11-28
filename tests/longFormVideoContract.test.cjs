@@ -5,6 +5,7 @@ const { join } = require('node:path');
 
 const migration = readFileSync(join(__dirname, '..', 'supabase_long_form_profile_videos_setup.sql'), 'utf8');
 const edge = readFileSync(join(__dirname, '..', 'supabase', 'functions', 'long-form-video-upload-intent', 'index.ts'), 'utf8');
+const playback = readFileSync(join(__dirname, '..', 'supabase', 'functions', 'long-form-video-playback-url', 'index.ts'), 'utf8');
 const design = readFileSync(join(__dirname, '..', 'docs', 'MEEI_LONG_FORM_PROFILE_VIDEOS_DESIGN.md'), 'utf8');
 
 test('long-form videos use an isolated private bucket and dedicated table', () => {
@@ -62,4 +63,16 @@ test('design keeps the list one-video-per-row and processing worker as a release
   assert.match(design, /one-video-per-row/i);
   assert.match(design, /trusted processing worker/i);
   assert.match(design, /No paid service is authorized/i);
+});
+
+test('playback URL issuance authenticates and checks viewer visibility through RLS', () => {
+  assert.match(migration, /consume_long_form_video_playback_limit/i);
+  assert.match(migration, /return v_count <= 60/i);
+  assert.match(playback, /auth\.getUser\(token\)/);
+  assert.match(playback, /consume_long_form_video_playback_limit/);
+  assert.match(playback, /\.eq\("status", "ready"\)/);
+  assert.match(playback, /\.from\("long_form_videos"\)/);
+  assert.match(playback, /createSignedUrl\(video\.playback_storage_path, signedUrlTtlSeconds\)/);
+  assert.match(playback, /signedUrlTtlSeconds = 60 \* 60/);
+  assert.doesNotMatch(playback, /body\.user_id|body\.storage_path|body\.playback_storage_path/);
 });
