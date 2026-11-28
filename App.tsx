@@ -55,6 +55,63 @@ function LongVideoPreview({ uri }: { uri: string }) {
   return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
 }
 
+
+function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+  const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+    return () => player.pause();
+  }, [active, player]);
+  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+}
+
+function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
+  const [ratio, setRatio] = useState(1);
+  const height = Math.min(520, Math.max(220, width / ratio));
+  return (
+    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+      <Image
+        source={{ uri: media.uri }}
+        style={{ width, height }}
+        resizeMode="contain"
+        onLoad={event => {
+          const source = event.nativeEvent.source;
+          if (source?.width > 0 && source?.height > 0) setRatio(source.width / source.height);
+        }}
+      />
+    </Pressable>
+  );
+}
+
+function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+  const { width } = useWindowDimensions();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const available = media.filter(item => !!item.uri && !item.unavailable);
+  if (!available.length) return null;
+  return (
+    <View style={{ width, marginLeft: -16, marginRight: -16 }}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
+      >
+        {available.map((item, index) => (
+          <View key={item.storagePath || item.uri} style={{ width }}>
+            {item.type === 'image'
+              ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
+                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+                </Pressable>}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, active, onVisibilityChange }: {
   id: string; uri: string; onPress: () => void; postTop: number; scrollY: number;
   viewportHeight: number; active: boolean; onVisibilityChange: (id: string, ratio: number) => void;
@@ -2299,24 +2356,8 @@ export default function App() {
       if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
       lastProfileScrollY.current = y;
     }}>
-      <View style={s.top}><Text style={s.pageTitle}>MEEi</Text></View>
-      <Animated.View style={[s.identity, { paddingTop: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [92, 282] }) }]}>
-        <Animated.View style={[s.coverBackdrop, { height: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [235, 450] }) }]}>
-          {covers[0]?.type === 'image' && !covers[0]?.unavailable ? <Image source={{uri:covers[0].uri}} style={s.coverBackdropImage}/> :
-            covers[0]?.type === 'video' && !covers[0]?.unavailable ? <ProfileCoverVideo uri={covers[0].uri} /> :
-            <View style={s.coverBackdropEmpty}/>}
-          <View style={s.coverBackdropShade}/>
-          {isOwnProfile && <Pressable disabled={uploadingMediaKinds.cover} onPress={() => chooseMedia('cover')} style={s.coverEdit}>{uploadingMediaKinds.cover ? <ActivityIndicator size="small" color="#FFFFFF"/> : <Ionicons name="camera" size={15} color="#FFFFFF"/>}</Pressable>}
-          {isOwnProfile && uploadingMediaKinds.cover && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 18, alignItems: 'center' }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(8,18,30,0.76)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 }}><ActivityIndicator size="small" color="#FFFFFF"/><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Uploading cover…</Text></View></View>}
-          {!!covers.length && <Pressable onPress={() => setCoverExpanded(true)} style={s.coverViewTap}/>}
-        </Animated.View>
-        <Animated.View {...avatarPan.panHandlers}>
-        <Pressable disabled={uploadingMediaKinds.avatar} onPress={() => isOwnProfile ? chooseMedia('avatar') : undefined} style={s.avatarWrap}>
-          {avatar && !avatar.unavailable ? <Image source={{uri:avatar.uri}} style={s.avatar} /> : <View style={s.avatarFallback}><Ionicons name="person" size={38} color={C.cyan}/></View>}
-          {isOwnProfile && <View style={s.camera}>{uploadingMediaKinds.avatar ? <ActivityIndicator size="small" color="#FFFFFF"/> : <Ionicons name="camera" size={13} color="#fff"/>}</View>}
-          {isOwnProfile && uploadingMediaKinds.avatar && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 60, backgroundColor: 'rgba(8,18,30,0.58)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color="#FFFFFF"/><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', marginTop: 5 }}>Uploading</Text></View>}
-        </Pressable>
-        </Animated.View>
+      <ProfileEdgeGallery media={covers} onOpen={setViewer} />
+      <View style={s.identity}>
         <View style={s.nameLine}><Text style={s.name}>{name}</Text></View>
         <Text style={s.username}>{username.replace(/[@#]/g, '')}</Text>
         {accountType === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
@@ -2324,7 +2365,7 @@ export default function App() {
         {accountType === 'business' && !!businessName && <View style={s.businessInfo}><Text style={s.businessName}>{businessName}</Text>{!!businessCategory && <Text style={s.personBio}>{businessCategory}</Text>}{!!businessDescription && <Text style={s.infoText}>{businessDescription}</Text>}</View>}
         {!!website && <Pressable onPress={openWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{website}</Text></Pressable>}
          
-      </Animated.View>
+      </View>
       <View style={s.profileBody}>
         {!!followRequests.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
@@ -2398,27 +2439,8 @@ export default function App() {
       if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
       lastProfileScrollY.current = y;
     }}>
-      <View style={[s.top, { justifyContent: 'space-between' }]}>
-        <Pressable onPress={() => setSelectedProfile(null)} style={{ padding: 8 }}><Ionicons name="arrow-back" size={24} color={C.text}/></Pressable>
-        <Text style={s.pageTitle}>MEEi</Text><View style={{ width: 40 }}/>
-      </View>
+      <ProfileEdgeGallery media={otherProfileMedia.covers} onOpen={setViewer} />
       <View style={s.identity}>
-<Animated.View style={[s.coverBackdrop, { height: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [190, 420] }) }]}>
-          {otherProfileMedia.covers[0] && !otherProfileMedia.covers[0].unavailable && !!otherProfileMedia.covers[0].uri
-            ? otherProfileMedia.covers[0].type === 'image'
-              ? <Image source={{uri:otherProfileMedia.covers[0].uri}} style={s.coverBackdropImage}/>
-              : <ProfileCoverVideo uri={otherProfileMedia.covers[0].uri} />
-            : <View style={s.coverBackdropEmpty}/>}
-          <View style={s.coverBackdropShade}/>
-          {!!otherProfileMedia.covers.length && <Pressable onPress={() => setOtherCoverExpanded(true)} style={s.coverViewTap}/>}
-        </Animated.View>
-        <Animated.View {...avatarPan.panHandlers} style={{ transform: [{ translateY: avatarDrag }] }}>
-        <Pressable onPress={() => otherProfileMedia.avatar && !otherProfileMedia.avatar.unavailable && !!otherProfileMedia.avatar.uri && setViewer(otherProfileMedia.avatar)} style={s.avatarWrap}>
-          {otherProfileMedia.avatar && !otherProfileMedia.avatar.unavailable && !!otherProfileMedia.avatar.uri
-            ? <Image source={{uri:otherProfileMedia.avatar.uri}} style={s.avatar}/>
-            : <View style={s.avatarFallback}><Ionicons name="person" size={38} color={C.cyan}/></View>}
-        </Pressable>
-        </Animated.View>
         <View style={s.nameLine}><Text style={s.name}>{selectedProfile.display_name}</Text></View>
         <Text style={s.username}>{selectedProfile.username.replace(/[@#]/g, '')}</Text>
         {selectedProfile.is_private && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Private Account</Text></View>}
