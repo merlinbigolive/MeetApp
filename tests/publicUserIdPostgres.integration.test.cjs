@@ -16,6 +16,7 @@ const A = '20000000-0000-4000-8000-000000000001';
 const B = '20000000-0000-4000-8000-000000000002';
 const C = '20000000-0000-4000-8000-000000000003';
 const D = '20000000-0000-4000-8000-000000000004';
+const E = '20000000-0000-4000-8000-000000000005';
 
 async function psql(sql, options = {}) {
   const args = ['-X', '-v', 'ON_ERROR_STOP=1', '--dbname', options.db || databaseUrl];
@@ -67,6 +68,11 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     assert.notEqual(originalA, '123456');
     assert.match(originalB, /^[0-9]{6}$/);
     assert.notEqual(originalB, originalA);
+
+    await assert.rejects(
+      psql(asUser(E, `insert into public.profiles(id, username, display_name, public_user_id) values ('${E}', 'public_id_spoof', 'Spoof', '123456')`), { db }),
+      /cannot be supplied by clients/i,
+    );
 
     const targetA = await nextAvailableId(db);
     const changed = await psql(asUser(A, `select public.change_public_user_id('${targetA}')`), { db });
