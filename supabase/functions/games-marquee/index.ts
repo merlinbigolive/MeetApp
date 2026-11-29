@@ -64,6 +64,17 @@ Deno.serve(async (request) => {
     const userId = authData.user.id;
     const action = String(body?.action || "");
 
+    if (action === "get_birthday_settings") {
+      const { data, error } = await admin.rpc("games_marquee_get_my_birthday", { p_user_id: userId });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : null;
+      return json({
+        date_of_birth: row?.date_of_birth ?? null,
+        opted_in: row?.opted_in === true,
+        time_zone: row?.time_zone || "UTC",
+      });
+    }
+
     if (action === "set_birthday") {
       if (typeof body.opted_in !== "boolean") {
         return json({ error: "Choose whether your birthday may appear in the game ticker." }, 400);
