@@ -18,7 +18,7 @@ create table if not exists private.games_birthday_profiles (
   time_zone text not null default 'UTC',
   updated_at timestamptz not null default now(),
   constraint games_birthday_profiles_date_range
-    check (date_of_birth between date '1900-01-01' and current_date),
+    check (date_of_birth between date '1900-01-01' and date '2100-12-31'),
   constraint games_birthday_profiles_timezone_not_empty
     check (length(btrim(time_zone)) between 1 and 80)
 );
@@ -177,7 +177,20 @@ end;
 $$;
 
 create or replace function public.games_marquee_admin_list(p_actor_user_id uuid)
-returns setof private.games_marquee_announcements
+returns table (
+  id uuid,
+  game_scope text,
+  message text,
+  is_active boolean,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_by uuid,
+  updated_by uuid,
+  created_at timestamptz,
+  updated_at timestamptz,
+  published_at timestamptz,
+  deleted_at timestamptz
+)
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
@@ -195,7 +208,7 @@ begin
   end if;
 
   return query
-  select a.* from private.games_marquee_announcements a
+  select a.id, a.game_scope, a.message, a.is_active, a.starts_at, a.ends_at,\n         a.created_by, a.updated_by, a.created_at, a.updated_at, a.published_at, a.deleted_at\n  from private.games_marquee_announcements a
   where a.deleted_at is null
   order by a.updated_at desc;
 end;
@@ -229,7 +242,7 @@ begin
   ) then
     raise exception 'Admin access required' using errcode = '42501';
   end if;
-  if p_game_scope not in ('ludo', 'chess', 'both')
+  if p_game_scope is null or p_game_scope not in ('ludo', 'chess', 'both')
      or p_message is null
      or char_length(btrim(p_message)) not between 1 and 240
      or p_message ~ '[[:cntrl:]]'
