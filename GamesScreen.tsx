@@ -61,6 +61,7 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
       : (item.message?.length || 0) + 12), 0)
     : fallback.length;
   const tickerWidth = Math.max(420, textLength * 8);
+  const tickerKey = items.map(item => [item.item_id, item.item_type, item.username, item.country_flag, item.message].join(':')).join('|');
 
   useEffect(() => {
     offset.setValue(360);
@@ -72,7 +73,7 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
     }));
     animation.start();
     return () => animation.stop();
-  }, [offset, tickerWidth, items]);
+  }, [offset, tickerWidth, tickerKey]);
 
   return (
     <View style={styles.marqueeWrap} accessibilityLabel="Birthday and admin announcement marquee">
