@@ -32,8 +32,10 @@ Status: draft design for PR #16. No production schema or Edge Function has been 
 - A room cannot exceed its fixed player count. Matchmaking and seat allocation must be atomic to prevent double-joining.
 - Disconnect/reconnect grace, abandoned-room cleanup, rematch behavior, and anti-spam thresholds must be defined before production rollout.
 
-## Draft data model
+## Draft data model and selector
 See `supabase_games_multiplayer_draft.sql`. It defines private room, player, move, chat, voluntary matchmaking preference, and pairwise match-history storage with RLS enabled and no direct client table policies. It is deliberately not an applied migration.
+
+The pure candidate-ranking helper is `supabase/functions/_shared/game-matchmaking.mjs`, with unit coverage in `tests/gameMatchmakingPolicy.test.mjs`. It ranks a bounded candidate set for Chess/Ludo, applies the gender-balance preference, penalizes recent repeat opponents, keeps undisclosed/opted-out users eligible, and switches the entire candidate set to queue-age-first fallback once the oldest ticket reaches the configured threshold. It does not authenticate users, lock queue rows, allocate seats, persist match history, or provide concurrency safety; those responsibilities must be implemented transactionally in the server endpoint before the helper can be used in production.
 
 ## Required server endpoints
 1. `games-room`: authenticated create/join/matchmaking and room snapshot.
