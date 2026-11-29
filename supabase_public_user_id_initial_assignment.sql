@@ -32,7 +32,7 @@ do $backfill$
 declare
   v_profile record;
   v_candidate text;
-  v_reserved boolean;
+  v_reserved integer;
 begin
   for v_profile in
     select id from public.profiles
@@ -113,7 +113,6 @@ drop trigger if exists profiles_assign_initial_public_user_id on public.profiles
 create trigger profiles_assign_initial_public_user_id
 before insert on public.profiles
 for each row
-when (new.public_user_id is null or new.original_public_user_id is null)
 execute function private.assign_initial_public_user_id();
 
 create or replace function private.prevent_direct_public_user_id_change()
