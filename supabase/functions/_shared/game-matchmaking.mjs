@@ -32,7 +32,7 @@ function combinations(items, size) {
   return output;
 }
 
-function scoreGroup(group, gameType, nowMs, fallbackAfterMs) {
+function scoreGroup(group, gameType, nowMs, fallbackMode) {
   let males = 0;
   let females = 0;
   let known = 0;
@@ -67,16 +67,14 @@ function scoreGroup(group, gameType, nowMs, fallbackAfterMs) {
     : Math.abs(males - females);
 
   const oldestWaitMs = Math.max(...group.map((player) => Math.max(0, nowMs - player.queuedAtMs)));
-  const fallback = oldestWaitMs >= fallbackAfterMs;
-
   // Before timeout: prefer balance, then avoid repeats, then respect queue age.
-  // After timeout: queue age takes priority so fairness never traps users waiting
-  // indefinitely for a particular gender composition.
-  const tuple = fallback
+  // Once the oldest eligible ticket expires, use the same fallback ordering for
+  // every candidate group so tuple dimensions are never compared inconsistently.
+  const tuple = fallbackMode
     ? [-oldestWaitMs, -totalWaitMs, balancePenalty, repeatPenalty]
     : [balancePenalty, repeatPenalty, -oldestWaitMs, -totalWaitMs];
 
-  return { tuple, fallback, balancePenalty, repeatPenalty, oldestWaitMs };
+  return { tuple, fallback: fallbackMode, balancePenalty, repeatPenalty, oldestWaitMs };
 }
 
 function compareScores(a, b) {
@@ -109,8 +107,9 @@ export function selectFairMatch(input) {
   if (pool.length < required) return null;
   if (pool.length > 16) throw new RangeError("Pass at most 16 locked candidates per selection.");
 
+  const fallbackMode = pool.some((player) => nowMs - player.queuedAtMs >= fallbackAfterMs);
   const ranked = combinations(pool, required).map((group) => {
-    const score = scoreGroup(group, gameType, nowMs, fallbackAfterMs);
+    const score = scoreGroup(group, gameType, nowMs, fallbackMode);
     return { ...score, key: group.map((player) => player.userId).sort().join("|"), group };
   }).sort(compareScores);
 
