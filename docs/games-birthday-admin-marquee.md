@@ -29,8 +29,11 @@ Display one premium horizontal scrolling announcement strip immediately above th
 - Respect reduced-motion/accessibility preferences where supported; provide readable static content to assist screen readers.
 
 ## Implementation status
-- Added a visual marquee preview at the top of both Ludo and Chess game screens in `GamesScreen.tsx`.
-- The current preview uses clearly illustrative placeholder text. It is not connected to real birthday data or admin announcements.
-- Repository tree currently has no dedicated admin dashboard/panel screen. The admin-panel management UI, authorization integration, database persistence, birthday privacy preference, and live data feed remain pending.
-- Do not claim the marquee is live until backend and admin panel are implemented and tested.
+- `GamesScreen.tsx` renders the ticker above both boards and requests the selected game's feed from the `games-marquee` Edge Function every 30 seconds. Birthday usernames are bold and country flags are included.
+- `GamesBirthdaySettings.tsx` lets a signed-in user set their date and explicitly opt in/out. The date is stored in a private table; only the user's own settings endpoint returns the date.
+- `GamesMarqueeAdminPanel.tsx` provides admin-only create, edit, publish, pause/resume and delete controls for plain-text announcements scoped to Ludo, Chess or both.
+- Admin visibility in the app uses server-managed `app_metadata.meei_role`; the Edge Function verifies the user JWT and the SQL admin RPCs independently check the stored app metadata. The app currently has no general-purpose Admin Dashboard, so this Games Marquee panel is reachable from the Games page by authorized admins.
+- `supabase_games_marquee_draft.sql` contains the private birthday storage, feed and admin RPCs. `supabase/functions/games-marquee/index.ts` implements the authenticated API. Neither is deployed or applied to production.
+- Automated helper, Edge Function contract and PostgreSQL integration tests have been added. CI must pass before calling this implementation verified.
+- The UI will show a neutral ticker message until the Edge Function and SQL draft are deployed together.
 - No production Supabase schema changes or deployment are authorized by this draft.
