@@ -13,12 +13,15 @@ create schema if not exists private;
 
 create table if not exists private.games_birthday_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  date_of_birth date not null,
+  birthday_month smallint not null,
+  birthday_day smallint not null,
   opted_in boolean not null default false,
   time_zone text not null default 'UTC',
   updated_at timestamptz not null default now(),
-  constraint games_birthday_profiles_date_range
-    check (date_of_birth between date '1900-01-01' and date '2100-12-31'),
+  constraint games_birthday_profiles_month_range
+    check (birthday_month between 1 and 12),
+  constraint games_birthday_profiles_day_range
+    check (birthday_day between 1 and 31),
   constraint games_birthday_profiles_timezone_not_empty
     check (length(btrim(time_zone)) between 1 and 80)
 );
@@ -74,7 +77,8 @@ grant usage, select on all sequences in schema private to service_role;
 
 create or replace function public.games_marquee_set_my_birthday(
   p_user_id uuid,
-  p_date_of_birth date,
+  p_birthday_month smallint,
+  p_birthday_day smallint,
   p_opted_in boolean,
   p_time_zone text default 'UTC'
 )
@@ -91,26 +95,35 @@ begin
     raise exception 'Invalid birthday settings' using errcode = '22023';
   end if;
 
-  if p_date_of_birth is null then
+  if p_birthday_month is null or p_birthday_day is null then
     if p_opted_in then
-      raise exception 'A birthday date is required to enable birthday display' using errcode = '22023';
+      raise exception 'A birthday month and day are required to enable birthday display' using errcode = '22023';
+    end if;
+    if p_birthday_month is not null or p_birthday_day is not null then
+      raise exception 'Birthday month and day must both be provided' using errcode = '22023';
     end if;
     delete from private.games_birthday_profiles where user_id = p_user_id;
     return;
   end if;
 
-  if p_date_of_birth < date '1900-01-01' or p_date_of_birth > current_date then
-    raise exception 'Birthday date is outside the supported range' using errcode = '22023';
+  if p_birthday_month not between 1 and 12 or p_birthday_day not between 1 and 31 then
+    raise exception 'Birthday month/day is outside the supported range' using errcode = '22023';
   end if;
+  begin
+    perform make_date(2000, p_birthday_month, p_birthday_day);
+  exception when others then
+    raise exception 'Invalid birthday month/day' using errcode = '22023';
+  end;
   if p_time_zone is null or length(btrim(p_time_zone)) not between 1 and 80
      or not exists (select 1 from pg_timezone_names where name = p_time_zone) then
     raise exception 'A valid IANA time zone is required' using errcode = '22023';
   end if;
 
-  insert into private.games_birthday_profiles(user_id, date_of_birth, opted_in, time_zone, updated_at)
-  values (p_user_id, p_date_of_birth, p_opted_in, p_time_zone, now())
+  insert into private.games_birthday_profiles(user_id, birthday_month, birthday_day, opted_in, time_zone, updated_at)
+  values (p_user_id, p_birthday_month, p_birthday_day, p_opted_in, p_time_zone, now())
   on conflict (user_id) do update
-    set date_of_birth = excluded.date_of_birth,
+    set birthday_month = excluded.birthday_month,
+        birthday_day = excluded.birthday_day,
         opted_in = excluded.opted_in,
         time_zone = excluded.time_zone,
         updated_at = now();
@@ -152,8 +165,8 @@ begin
   from private.games_birthday_profiles bp
   join public.profiles p on p.id = bp.user_id
   where bp.opted_in = true
-    and to_char((now() at time zone bp.time_zone)::date, 'MM-DD')
-        = to_char(bp.date_of_birth, 'MM-DD')
+    and extract(month from (now() at time zone bp.time_zone)::date)::smallint = bp.birthday_month
+    and extract(day from (now() at time zone bp.time_zone)::date)::smallint = bp.birthday_day
     and nullif(btrim(p.username), '') is not null
 
   union all
@@ -325,7 +338,7 @@ begin
 end;
 $$;
 
-revoke all on function public.games_marquee_set_my_birthday(uuid, date, boolean, text) from public, anon, authenticated;
+revoke all on function public.games_marquee_set_my_birthday(uuid, smallint, smallint, boolean, text) from public, anon, authenticated;
 revoke all on function public.games_marquee_get_feed(text) from public, anon, authenticated;
 revoke all on function public.games_marquee_admin_list(uuid) from public, anon, authenticated;
 revoke all on function public.games_marquee_admin_upsert(uuid, uuid, text, text, boolean, timestamptz, timestamptz) from public, anon, authenticated;
@@ -339,7 +352,7 @@ grant execute on function public.games_marquee_admin_delete(uuid, uuid) to servi
 
 
 create or replace function public.games_marquee_get_my_birthday(p_user_id uuid)
-returns table (date_of_birth date, opted_in boolean, time_zone text)
+returns table (birthday_month smallint, birthday_day smallint, opted_in boolean, time_zone text)
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
@@ -353,7 +366,7 @@ begin
   end if;
 
   return query
-  select bp.date_of_birth, bp.opted_in, bp.time_zone
+  select bp.birthday_month, bp.birthday_day, bp.opted_in, bp.time_zone
   from private.games_birthday_profiles bp
   where bp.user_id = p_user_id;
 end;
