@@ -77,6 +77,9 @@ test('game matchmaking queue and match creation are private and transaction-safe
         (select count(*) from private.game_matchmaking_queue where game_type='ludo' and status='matched' and matched_room_id='${roomId}');
     `);
     assert.equal(state.stdout.trim(), '4:6:4');
+
+    const activeRoom = await psql(asService(`select public.games_get_my_active_room('${M1}', 'ludo');`));
+    assert.equal(activeRoom.stdout.trim().split(/\r?\n/).at(-1), roomId);
     await assert.rejects(
       psql(asService(`select public.games_create_match_from_queue('ludo', array['${M1}'::uuid,'${M2}'::uuid,'${F1}'::uuid,'${F2}'::uuid]);`)),
       /no longer waiting|already in an active game/i,
