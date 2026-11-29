@@ -221,7 +221,9 @@ begin
   end if;
 
   return query
-  select a.id, a.game_scope, a.message, a.is_active, a.starts_at, a.ends_at,\n         a.created_by, a.updated_by, a.created_at, a.updated_at, a.published_at, a.deleted_at\n  from private.games_marquee_announcements a
+  select a.id, a.game_scope, a.message, a.is_active, a.starts_at, a.ends_at,
+         a.created_by, a.updated_by, a.created_at, a.updated_at, a.published_at, a.deleted_at
+  from private.games_marquee_announcements a
   where a.deleted_at is null
   order by a.updated_at desc;
 end;
