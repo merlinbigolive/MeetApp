@@ -170,6 +170,9 @@ language plpgsql
 security definer
 set search_path = pg_catalog, public, private
 as $$
+declare
+  v_existing private.game_matchmaking_profiles%rowtype;
+  v_is_queued_or_playing boolean;
 begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
