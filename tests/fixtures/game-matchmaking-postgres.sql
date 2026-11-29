@@ -19,3 +19,8 @@ drop function if exists public.games_queue_join(uuid, text) cascade;
 drop function if exists public.games_queue_leave(uuid, text) cascade;
 drop function if exists public.games_matchmaking_candidates(text, integer) cascade;
 drop function if exists public.games_create_match_from_queue(text, uuid[]) cascade;
+
+create table if not exists public.profiles (
+  id uuid primary key,
+  username text not null
+);
