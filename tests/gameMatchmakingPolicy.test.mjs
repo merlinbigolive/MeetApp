@@ -16,16 +16,16 @@ test("Chess prefers an opted-in mixed-gender pair when both are available", () =
   assert.equal(result.balancePenalty, 0);
 });
 
-test("Chess avoids a recent repeat pairing when an equally balanced alternative exists", () => {
+test("Chess avoids repeating the same male opponent when another male is waiting", () => {
   const result = selectFairMatch({
     gameType: "chess", nowMs: NOW, fallbackAfterMs: 60_000,
     candidates: [
-      player("m1", "male", NOW - 1_000, { f1: 3 }),
-      player("f1", "female"),
-      player("f2", "female"),
+      player("m1", "male", NOW - 1_000, { m2: 3 }),
+      player("m2", "male"),
+      player("m3", "male"),
     ],
   });
-  assert.deepEqual(new Set(result.userIds), new Set(["m1", "f2"]));
+  assert.deepEqual(new Set(result.userIds), new Set(["m1", "m3"]));
   assert.equal(result.repeatPenalty, 0);
 });
 
@@ -64,6 +64,27 @@ test("Timeout fallback prioritizes the oldest waiting group over gender balance"
   });
   assert.deepEqual(new Set(result.userIds), new Set(["old-m", "old-m2"]));
   assert.equal(result.usedFallback, true);
+});
+
+
+test("A match selected for a caller always includes that caller", () => {
+  const result = selectFairMatch({
+    gameType: "chess", requiredUserId: "m2", nowMs: NOW, fallbackAfterMs: 60_000,
+    candidates: [player("m1", "male"), player("f1", "female"), player("m2", "male")],
+  });
+  assert.ok(result.userIds.includes("m2"));
+  assert.deepEqual(new Set(result.userIds), new Set(["m2", "f1"]));
+});
+
+test("Returns null when the required caller is not in the candidate pool", () => {
+  const result = selectFairMatch({
+    gameType: "ludo", requiredUserId: "missing", nowMs: NOW, fallbackAfterMs: 60_000,
+    candidates: [
+      player("m1", "male"), player("m2", "male"),
+      player("f1", "female"), player("f2", "female"),
+    ],
+  });
+  assert.equal(result, null);
 });
 
 test("Returns null when fewer than the required players are queued", () => {
