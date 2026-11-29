@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   countryCodeToFlag,
-  isValidIsoDate,
+  isValidMonthDay,
   isValidTimeZone,
   normalizeMarqueeMessage,
 } from "../supabase/functions/_shared/game-marquee.mjs";
 
-test("birthday dates accept real ISO calendar dates only", () => {
-  assert.equal(isValidIsoDate("2000-02-29"), true);
-  assert.equal(isValidIsoDate("2025-02-29"), false);
-  assert.equal(isValidIsoDate("2026-13-01"), false);
-  assert.equal(isValidIsoDate("1899-12-31"), false);
-  assert.equal(isValidIsoDate("2026-1-01"), false);
+test("birthday month/day accepts real calendar dates without storing a birth year", () => {
+  assert.equal(isValidMonthDay("02-29"), true);
+  assert.equal(isValidMonthDay("02-30"), false);
+  assert.equal(isValidMonthDay("13-01"), false);
+  assert.equal(isValidMonthDay("00-10"), false);
+  assert.equal(isValidMonthDay("1-01"), false);
 });
 
 test("country flags are generated only from two-letter ISO codes", () => {
