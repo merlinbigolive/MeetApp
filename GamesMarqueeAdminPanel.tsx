@@ -137,6 +137,10 @@ export default function GamesMarqueeAdminPanel({ visible, onClose }: { visible: 
               style={styles.input}
             />
             <Text style={styles.counter}>{message.length}/240</Text>
+            <View style={styles.preview}>
+              <Text style={styles.previewLabel}>TICKER PREVIEW</Text>
+              <Text style={styles.previewMessage}>📢 {message.trim() || 'Your announcement will scroll above the game board'}</Text>
+            </View>
             <View style={styles.scopeRow}>
               {(['ludo', 'chess', 'both'] as Scope[]).map(value => (
                 <Pressable key={value} onPress={() => setScope(value)} style={[styles.scope, scope === value && styles.scopeActive]}>
@@ -195,6 +199,9 @@ const styles = StyleSheet.create({
   hint: { color: '#71819A', fontSize: 11, lineHeight: 16 },
   input: { minHeight: 88, borderWidth: 1, borderColor: '#DCE7F5', borderRadius: 12, padding: 12, color: '#14233B', textAlignVertical: 'top', backgroundColor: '#F8FAFD' },
   counter: { color: '#8795A9', fontSize: 10, textAlign: 'right', marginTop: -6 },
+  preview: { backgroundColor: '#10213B', borderRadius: 12, padding: 12, gap: 6 },
+  previewLabel: { color: '#FFD978', fontSize: 8, fontWeight: '900', letterSpacing: 1.2 },
+  previewMessage: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', lineHeight: 18 },
   scopeRow: { flexDirection: 'row', gap: 8 },
   scope: { flex: 1, paddingVertical: 10, borderRadius: 11, backgroundColor: '#EEF3FA', alignItems: 'center' },
   scopeActive: { backgroundColor: '#10213B' },
