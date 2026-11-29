@@ -53,7 +53,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
     await psql(asService(`
       select public.games_marquee_set_my_birthday(
         '${BIRTHDAY_USER}',
-        extract(month from current_date)::smallint,\n        extract(day from current_date)::smallint,
+        extract(month from (now() at time zone 'Asia/Kolkata')::date)::smallint,\n        extract(day from (now() at time zone 'Asia/Kolkata')::date)::smallint,
         true,
         'Asia/Kolkata'
       );
