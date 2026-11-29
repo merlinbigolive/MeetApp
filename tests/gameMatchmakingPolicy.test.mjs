@@ -67,6 +67,21 @@ test("Timeout fallback prioritizes the oldest waiting group over gender balance"
 });
 
 
+
+test("Ludo prefers an exact 2+2 disclosed balance over a group with unknown genders", () => {
+  const result = selectFairMatch({
+    gameType: "ludo", requiredUserId: "m1", nowMs: NOW, fallbackAfterMs: 60_000,
+    candidates: [
+      player("m1", "male"), player("m2", "male"),
+      player("f1", "female"), player("f2", "female"),
+      { userId: "u1", gender: "male", optedIn: false, queuedAtMs: NOW - 5_000 },
+      { userId: "u2", gender: "undisclosed", optedIn: true, queuedAtMs: NOW - 5_000 },
+    ],
+  });
+  assert.deepEqual(new Set(result.userIds), new Set(["m1", "m2", "f1", "f2"]));
+  assert.equal(result.balancePenalty, 0);
+});
+
 test("A match selected for a caller always includes that caller", () => {
   const result = selectFairMatch({
     gameType: "chess", requiredUserId: "m2", nowMs: NOW, fallbackAfterMs: 60_000,
