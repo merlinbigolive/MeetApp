@@ -14,7 +14,8 @@ create table if not exists auth.users (
   raw_app_meta_data jsonb not null default '{}'::jsonb
 );
 
-drop schema if exists private cascade;
+-- Keep the private schema intact because the marquee and matchmaking
+-- integration suites share this disposable CI database.
 drop function if exists public.games_set_matchmaking_profile(uuid, text, boolean) cascade;
 drop function if exists public.games_queue_join(uuid, text) cascade;
 drop function if exists public.games_queue_leave(uuid, text) cascade;
