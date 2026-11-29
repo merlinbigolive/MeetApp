@@ -1,0 +1,119 @@
+const VALID_GENDERS = new Set(["male", "female", "undisclosed"]);
+
+function normalizeCandidate(candidate) {
+  if (!candidate || typeof candidate.userId !== "string" || !candidate.userId.trim()) {
+    throw new TypeError("Every matchmaking candidate needs a userId.");
+  }
+  const optedIn = candidate.optedIn === true;
+  const gender = VALID_GENDERS.has(candidate.gender) ? candidate.gender : "undisclosed";
+  const matchingGender = optedIn ? gender : "undisclosed";
+  const queuedAtMs = Number.isFinite(candidate.queuedAtMs) ? candidate.queuedAtMs : 0;
+  const recentOpponentCounts = candidate.recentOpponentCounts && typeof candidate.recentOpponentCounts === "object"
+    ? candidate.recentOpponentCounts
+    : {};
+  return { userId: candidate.userId, gender: matchingGender, queuedAtMs, recentOpponentCounts };
+}
+
+function combinations(items, size) {
+  const output = [];
+  const chosen = [];
+  function visit(start) {
+    if (chosen.length === size) {
+      output.push([...chosen]);
+      return;
+    }
+    for (let index = start; index <= items.length - (size - chosen.length); index += 1) {
+      chosen.push(items[index]);
+      visit(index + 1);
+      chosen.pop();
+    }
+  }
+  visit(0);
+  return output;
+}
+
+function scoreGroup(group, gameType, nowMs, fallbackAfterMs) {
+  let males = 0;
+  let females = 0;
+  let known = 0;
+  let repeatPenalty = 0;
+  let totalWaitMs = 0;
+
+  for (const player of group) {
+    if (player.gender === "male") males += 1;
+    if (player.gender === "female") females += 1;
+    if (player.gender === "male" || player.gender === "female") known += 1;
+    totalWaitMs += Math.max(0, nowMs - player.queuedAtMs);
+  }
+
+  for (let left = 0; left < group.length; left += 1) {
+    for (let right = left + 1; right < group.length; right += 1) {
+      const a = group[left];
+      const b = group[right];
+      const pairCount = Number(a.recentOpponentCounts[b.userId] ?? b.recentOpponentCounts[a.userId] ?? 0);
+      repeatPenalty += Number.isFinite(pairCount) && pairCount > 0 ? pairCount : 0;
+    }
+  }
+
+  // Unknown/opted-out members remain eligible and do not count as either gender.
+  // Ludo targets an even split among the voluntarily disclosed members.
+  const balancePenalty = gameType === "chess"
+    ? (known === 2 && males === 2 || known === 2 && females === 2 ? 1 : 0)
+    : Math.abs(males - females);
+
+  const oldestWaitMs = Math.max(...group.map((player) => Math.max(0, nowMs - player.queuedAtMs)));
+  const fallback = oldestWaitMs >= fallbackAfterMs;
+
+  // Before timeout: prefer balance, then avoid repeats, then respect queue age.
+  // After timeout: queue age takes priority so fairness never traps users waiting
+  // indefinitely for a particular gender composition.
+  const tuple = fallback
+    ? [-oldestWaitMs, balancePenalty, repeatPenalty, -totalWaitMs]
+    : [balancePenalty, repeatPenalty, -oldestWaitMs, -totalWaitMs];
+
+  return { tuple, fallback, balancePenalty, repeatPenalty, oldestWaitMs };
+}
+
+function compareScores(a, b) {
+  for (let index = 0; index < a.tuple.length; index += 1) {
+    if (a.tuple[index] !== b.tuple[index]) return a.tuple[index] - b.tuple[index];
+  }
+  return a.key.localeCompare(b.key);
+}
+
+/**
+ * Pure candidate-group selector. Call it only after the database transaction
+ * has locked/claimed the queue rows; this helper does not provide concurrency
+ * control or establish identity/eligibility.
+ *
+ * @param {{gameType:"ludo"|"chess", candidates:Array, nowMs:number, fallbackAfterMs:number}} input
+ * @returns {{userIds:string[], usedFallback:boolean, balancePenalty:number, repeatPenalty:number}|null}
+ */
+export function selectFairMatch(input) {
+  const { gameType, candidates, nowMs, fallbackAfterMs } = input ?? {};
+  if (gameType !== "ludo" && gameType !== "chess") throw new TypeError("Unsupported game type.");
+  if (!Array.isArray(candidates)) throw new TypeError("Candidates must be an array.");
+  if (!Number.isFinite(nowMs) || !Number.isFinite(fallbackAfterMs) || fallbackAfterMs < 0) {
+    throw new TypeError("Valid nowMs and fallbackAfterMs values are required.");
+  }
+
+  const required = gameType === "ludo" ? 4 : 2;
+  const normalized = candidates.map(normalizeCandidate);
+  const unique = new Map(normalized.map((candidate) => [candidate.userId, candidate]));
+  const pool = [...unique.values()].sort((a, b) => a.queuedAtMs - b.queuedAtMs || a.userId.localeCompare(b.userId));
+  if (pool.length < required) return null;
+  if (pool.length > 16) throw new RangeError("Pass at most 16 locked candidates per selection.");
+
+  const ranked = combinations(pool, required).map((group) => {
+    const score = scoreGroup(group, gameType, nowMs, fallbackAfterMs);
+    return { ...score, key: group.map((player) => player.userId).sort().join("|"), group };
+  }).sort(compareScores);
+
+  const best = ranked[0];
+  return {
+    userIds: best.group.map((player) => player.userId),
+    usedFallback: best.fallback,
+    balancePenalty: best.balancePenalty,
+    repeatPenalty: best.repeatPenalty,
+  };
+}
