@@ -13,13 +13,15 @@ import { ensureProfileExists } from './profileBootstrap';
 
 type AuthMode = 'login' | 'signup';
 
-export default function AuthGate({ children }: { children: React.ReactNode }) {
+export default function AuthGate({ children, initialMode = 'login' }: { children: React.ReactNode; initialMode?: AuthMode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [profileReady, setProfileReady] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileAttempt, setProfileAttempt] = useState(0);
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  useEffect(() => { setMode(initialMode); }, [initialMode]);
   const [phone, setPhone] = useState('');
   const [phoneCode, setPhoneCode] = useState('');
   const [phoneCodeSent, setPhoneCodeSent] = useState(false);

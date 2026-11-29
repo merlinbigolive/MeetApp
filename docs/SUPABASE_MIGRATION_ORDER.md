@@ -63,3 +63,25 @@ Several intermediate scripts intentionally redefine `private.consume_user_rate_l
 ## What CI does and does not prove
 
 The GitHub workflow runs the follow/block integration fixture against an isolated PostgreSQL 16 service, including RLS-role simulation and concurrency cases. This is useful database integration coverage, but it is not a real Supabase Auth/staging test with two provisioned accounts. CI success also does not apply SQL to any Supabase project.
+
+
+## Isolated long-form profile videos
+
+The long-form profile video feature has its own proposed schema and upload-intent Edge Function. The approved maximums are 720p: 100 MiB (104,857,600 bytes) and 1080p: 200 MiB (209,715,200 bytes), both up to 15 minutes. The private Storage bucket's overall `file_size_limit` is 209715200 bytes; a trusted media worker must additionally enforce the 100 MiB cap for verified videos up to 720 pixels high and the 200 MiB cap for verified videos above 720 and up to 1080 pixels high.
+
+Apply `supabase_long_form_profile_videos_setup.sql` only after `schema.sql`, `supabase_media_setup.sql`, and `supabase_global_account_blocking_setup.sql` (the latter provides `public.is_blocked_for_current_user(uuid)`). This creates a dedicated `long_form_videos` table, private bucket, and server-side upload-intent rate limiter. It does not alter the existing `usay-media` gallery bucket or Posts/Reels schema.
+
+Deploy `supabase/functions/long-form-video-upload-intent` only after the migration is staged and the Storage bucket size cap matches the configured `MEEI_LONG_VIDEO_MAX_BYTES=209715200`. Keep `MEEI_LONG_VIDEO_UPLOADS_ENABLED` unset/false until that validation is complete. The endpoint accepts metadata and issues a short-lived signed upload token; it does not trust client-supplied duration or dimensions.
+
+**Not implemented yet:** media-byte probing, codec validation, verified 720p/1080p tier-specific size checks, 15-minute/landscape verification by a trusted worker, transcoding, thumbnail generation, ready-state finalization, authorized playback URL issuance, and retryable orphan cleanup. Until those are implemented and tested, uploads cannot become playable and the profile VIDEOS tab must remain a placeholder. Do not enable the feature or mark any row `ready` manually.
+
+The initial upload-intent throttle is 3 requests per account per 10 minutes. Playback URL issuance is separately throttled to 60 requests per account per 10 minutes. Revisit both limits with abuse/cost testing before launch. No migration is applied to a live Supabase project by this repository change.
+
+
+## Initial Public User ID assignment
+
+Apply `supabase_public_user_id_initial_assignment.sql` only after the base `schema.sql` has created `public.profiles`. It creates a private reservation registry, assigns every existing profile a unique six-digit numeric ID (100000–999999, excluding 123456), and assigns the same format to newly inserted profiles. The original numeric ID remains reserved even if the account is later deleted.
+
+The migration also blocks direct client-side edits to either Public User ID column. It is a foundation only: custom-ID changes, six-month free-change eligibility, SVIP points, Premium annual entitlement/payment verification, and expiry reversion are deliberately not implemented. Those require separate trusted server-side workflows and tests. Do not show an enabled Change ID action or add the ID field to client queries until this migration has been staged and applied successfully.
+
+Validate backfill uniqueness, concurrent profile creation, permanent reservation after account deletion, and rejection of direct ID-column updates in a disposable Supabase project. This repository migration has not been applied to any live Supabase project; production application requires explicit owner approval.
