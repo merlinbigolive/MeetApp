@@ -124,6 +124,14 @@ test('game matchmaking queue and match creation are private and transaction-safe
     );
   });
 
+
+  await t.test('a player already seated in an active Ludo room cannot enter the Chess queue', async () => {
+    await assert.rejects(
+      psql(asService(`select public.games_queue_join('${M1}', 'chess');`)),
+      /already in an active game/i,
+    );
+  });
+
   await t.test('leaving the queue cancels only a waiting ticket', async () => {
     const joined = await psql(asService(`select public.games_queue_join('${M2}', 'chess');`));
     assert.match(joined.stdout.trim().split(/\r?\n/).at(-1), /^[0-9a-f-]{36}$/i);
