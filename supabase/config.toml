@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.long-form-video-upload-intent]
 verify_jwt = false
+
+[functions.games-matchmaking]
+verify_jwt = false
