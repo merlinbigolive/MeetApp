@@ -5,7 +5,7 @@
 Display one premium horizontal scrolling announcement strip immediately above the Ludo board and immediately above the Chess board. The strip is shared in visual design across both games.
 
 ### Birthday announcements
-- Automatically include users whose birthday is today, using their saved date of birth and the account's country code/flag.
+- Automatically include users whose birthday is today, using their privately saved birthday month/day and the account's country code/flag.
 - Message format: `🎂 Happy Birthday, @username 🇮🇳`.
 - Render the username in bold; render the country flag beside it.
 - Birthday visibility must be opt-in. If a user has not enabled birthday display, do not publish their birthday in the game marquee.
