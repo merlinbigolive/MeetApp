@@ -676,6 +676,7 @@ export default function App() {
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [customVipVisible, setCustomVipVisible] = useState(false);
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -2484,6 +2485,10 @@ export default function App() {
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
+          {isOwnProfile && <Pressable onPress={() => setCustomVipVisible(true)} style={{ marginTop: 10, width: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D6A83F', backgroundColor: C.panel, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Ionicons name="diamond-outline" size={18} color="#D6A83F"/>
+            <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
+          </Pressable>}
         </>}
     >
       <View style={s.profileBody}>
@@ -3155,6 +3160,51 @@ export default function App() {
             </Pressable>
           </Pressable>
         </Pressable>
+      </Modal>
+      <Modal visible={customVipVisible} animationType="slide" onRequestClose={() => setCustomVipVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 54 : 28 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
+            <Text style={{ color: C.text, fontSize: 21, fontWeight: '800' }}>Custom VIP Profile</Text>
+            <Pressable onPress={() => setCustomVipVisible(false)} accessibilityRole="button" accessibilityLabel="Close Custom VIP Profile">
+              <Ionicons name="close" size={25} color={C.text}/>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 36 }}>
+            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Choose a plan to enjoy a premium profile experience and apply for identity verification.</Text>
+            <View style={{ borderWidth: 1.5, borderColor: '#16A34A', borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>6 Months</Text>
+                <View style={{ backgroundColor: '#16A34A', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>RECOMMENDED</Text>
+                </View>
+              </View>
+              <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹3,999</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>₹666.50/month</Text>
+              <View style={{ height: 1, backgroundColor: C.border }}/>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>Benefits</Text>
+              {['Custom VIP profile design', 'Premium profile appearance', 'Apply for Blue Tick verification with valid ID proof', 'Blue Tick after authorized admin approval'].map(item => <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                <Ionicons name="checkmark-circle" size={17} color="#16A34A"/>
+                <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
+              </View>)}
+            </View>
+            <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
+              <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>1 Year</Text>
+              <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹7,199</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>Approximately ₹599.92/month</Text>
+              <View style={{ height: 1, backgroundColor: C.border }}/>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>Benefits</Text>
+              {['Custom VIP profile design', 'Premium profile appearance', 'Apply for Blue Tick verification with valid ID proof', 'Blue Tick after authorized admin approval'].map(item => <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                <Ionicons name="checkmark-circle" size={17} color={C.pink}/>
+                <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
+              </View>)}
+            </View>
+            <View style={{ borderRadius: 12, backgroundColor: C.panel, padding: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 9 }}>
+              <Ionicons name="shield-checkmark-outline" size={20} color={C.cyan}/>
+              <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, flex: 1 }}>Blue Tick is not automatic with purchase. Submit valid identity proof; an authorized MEEi admin must review and approve it before the badge appears.</Text>
+            </View>
+            <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>Plan checkout and identity-document submission will appear once secure payment and verification services are ready.</Text>
+          </ScrollView>
+        </View>
       </Modal>
       <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
         <View style={s.modalShade}><ScrollView style={s.editSheet} contentContainerStyle={{paddingBottom:28}}>
