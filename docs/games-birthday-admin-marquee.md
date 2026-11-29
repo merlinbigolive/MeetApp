@@ -30,7 +30,7 @@ Display one premium horizontal scrolling announcement strip immediately above th
 
 ## Implementation status
 - `GamesScreen.tsx` renders the ticker above both boards and requests the selected game's feed from the `games-marquee` Edge Function every 30 seconds. Birthday usernames are bold and country flags are included.
-- `GamesBirthdaySettings.tsx` lets a signed-in user set their date and explicitly opt in/out. The date is stored in a private table; only the user's own settings endpoint returns the date.
+- `GamesBirthdaySettings.tsx` lets a signed-in user set their date and explicitly opt in/out. Only birthday month and day are stored in a private table; the birth year is never collected or stored.
 - `GamesMarqueeAdminPanel.tsx` provides admin-only create, edit, publish, pause/resume and delete controls for plain-text announcements scoped to Ludo, Chess or both.
 - Admin visibility in the app uses server-managed `app_metadata.meei_role`; the Edge Function verifies the user JWT and the SQL admin RPCs independently check the stored app metadata. The app currently has no general-purpose Admin Dashboard, so this Games Marquee panel is reachable from the Games page by authorized admins.
 - `supabase_games_marquee_draft.sql` contains the private birthday storage, feed and admin RPCs. `supabase/functions/games-marquee/index.ts` implements the authenticated API. Neither is deployed or applied to production.
