@@ -53,7 +53,7 @@ Use foreign keys, unique/partial indexes for one pending request per user, stric
 
 ## Current repository findings and implementation gate
 
-The repository already contains a **legacy global admin check** for post-report moderation: `supabase_post_reports_admin_queue_setup.sql` reads the server-managed JWT `app_metadata.me ei_role` claim (the actual claim key is `meei_role`) and treats the value `admin` as global report-review authority. Its header says that claim must be assigned or removed only by a trusted server using the Supabase service-role Admin API; clients must never set it. This is not a country-aware role system and does not establish who the canonical MEEi Main Admin is.
+The repository already contains a **legacy global admin check** for post-report moderation: `supabase_post_reports_admin_queue_setup.sql` reads the server-managed JWT `app_metadata ->> 'meei_role'` claim (the actual claim key is `meei_role`) and treats the value `admin` as global report-review authority. Its header says that claim must be assigned or removed only by a trusted server using the Supabase service-role Admin API; clients must never set it. This is not a country-aware role system and does not establish who the canonical MEEi Main Admin is.
 
 No repository evidence identifies the canonical owner's Supabase Auth user UUID or documents a secure first-Main-Admin bootstrap procedure. Do not guess an email, infer the owner from a GitHub account, promote the first registered user, or automatically equate every legacy `meei_role=admin` account with the new `main_admin` role.
 
