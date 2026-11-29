@@ -39,7 +39,7 @@ type FollowRequest = { follower_id: string; username: string; display_name: stri
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
 
-const LONG_VIDEOS_PUBLIC_ENABLED = false; // Keep the completed Long Videos experience private until monetization is ready.
+const LONG_VIDEOS_PUBLIC_ENABLED = true; // Public long-form video browsing is available; payments and monetization remain disabled.
 
 const CUCKOO_SOUND_FILE = 'cuckoo_default_natural.wav';
 const CUCKOO_SOUND_CHANNEL = 'messages-cuckoo-sound';
