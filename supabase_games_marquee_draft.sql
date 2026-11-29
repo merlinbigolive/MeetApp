@@ -344,7 +344,7 @@ revoke all on function public.games_marquee_admin_list(uuid) from public, anon, 
 revoke all on function public.games_marquee_admin_upsert(uuid, uuid, text, text, boolean, timestamptz, timestamptz) from public, anon, authenticated;
 revoke all on function public.games_marquee_admin_delete(uuid, uuid) from public, anon, authenticated;
 
-grant execute on function public.games_marquee_set_my_birthday(uuid, date, boolean, text) to service_role;
+grant execute on function public.games_marquee_set_my_birthday(uuid, smallint, smallint, boolean, text) to service_role;
 grant execute on function public.games_marquee_get_feed(text) to service_role;
 grant execute on function public.games_marquee_admin_list(uuid) to service_role;
 grant execute on function public.games_marquee_admin_upsert(uuid, uuid, text, text, boolean, timestamptz, timestamptz) to service_role;
