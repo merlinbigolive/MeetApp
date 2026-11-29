@@ -9,9 +9,9 @@ const config = readFileSync(new URL("../supabase/config.toml", import.meta.url),
 test("birthday storage stays private and feed includes only opted-in users", () => {
   assert.match(sql, /private\.games_birthday_profiles/);
   assert.match(sql, /bp\.opted_in = true/);
-  assert.match(sql, /to_char\(\(now\(\) at time zone bp\.time_zone\)::date, 'MM-DD'\)/);
+  assert.match(sql, /extract\(month from \(now\(\) at time zone bp\.time_zone\)::date\)::smallint = bp\.birthday_month/);\n  assert.match(sql, /extract\(day from \(now\(\) at time zone bp\.time_zone\)::date\)::smallint = bp\.birthday_day/);
   const feedFunction = sql.split('create or replace function public.games_marquee_get_feed')[1].split('create or replace function public.games_marquee_admin_list')[0];
-  assert.doesNotMatch(feedFunction.split('language plpgsql')[0], /date_of_birth/i);
+  assert.doesNotMatch(feedFunction.split('language plpgsql')[0], /date_of_birth|birthday_year/i);\n  assert.doesNotMatch(sql, /date_of_birth/);
   assert.match(sql, /revoke all on schema private from anon, authenticated/i);
   assert.match(sql, /alter table private\.games_birthday_profiles enable row level security/i);
 });
