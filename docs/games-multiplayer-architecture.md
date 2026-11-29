@@ -3,10 +3,22 @@
 Status: draft design for PR #16. No production schema or Edge Function has been deployed.
 
 ## Locked product rules
-- Ludo has exactly four players; Chess has exactly two.
+- Ludo has exactly four players; Chess has exactly two players.
 - Both games are free: no Diamonds, entry fee, wagers, or cash rewards.
 - Chat below each board is text-only. Every rendered message shows the sender's profile username.
 - No voice or audio controls.
+
+## Gender-balanced matchmaking (founder-approved)
+- Apply the same fairness policy to Ludo and Chess.
+- Gender is a voluntary, self-declared matchmaking attribute, never inferred from a name, photo, voice, or other profile information.
+- The current `public.profiles` table has no gender field. Keep this attribute in the private `game_matchmaking_profiles` table; do not expose it on public profiles or in chat.
+- Only users who explicitly opt in to gender-aware matchmaking contribute a male/female value. Users who do not opt in, or choose undisclosed, remain eligible and are treated as unknown for balancing.
+- Chess: prefer a male/female pairing when both are waiting; otherwise choose the fairest available opponent.
+- Ludo: when the available opted-in pool allows it, prefer a 2 male + 2 female group. If that exact balance is impossible, minimize the gender imbalance without excluding undisclosed/non-opted-in players.
+- Avoid repeating the same same-gender opponent/group when other suitable players are available. Use recent match history as a fairness penalty, not an absolute block.
+- Never leave a player waiting indefinitely just to achieve a gender mix. After a bounded configurable wait, fall back to the best available valid group. The wait duration must be set and measured before rollout; it is not hard-coded in this draft.
+- Matchmaking must remain atomic: lock/claim candidate tickets in a transaction, re-check eligibility and recent history, then create the room and persist pairwise match history. Concurrent requests must not assign one player to two active matches.
+- Do not reveal another player's private matchmaking attribute in API responses. Return only the match/seat details needed to play.
 
 ## Architecture
 - Supabase Auth supplies the caller identity. The client never supplies a trusted user ID or username.
@@ -21,7 +33,7 @@ Status: draft design for PR #16. No production schema or Edge Function has been 
 - Disconnect/reconnect grace, abandoned-room cleanup, rematch behavior, and anti-spam thresholds must be defined before production rollout.
 
 ## Draft data model
-See `supabase_games_multiplayer_draft.sql`. It defines private room, player, move, and text-chat storage with RLS enabled and no direct client table policies. It is deliberately not an applied migration.
+See `supabase_games_multiplayer_draft.sql`. It defines private room, player, move, chat, voluntary matchmaking preference, and pairwise match-history storage with RLS enabled and no direct client table policies. It is deliberately not an applied migration.
 
 ## Required server endpoints
 1. `games-room`: authenticated create/join/matchmaking and room snapshot.
@@ -36,8 +48,13 @@ See `supabase_games_multiplayer_draft.sql`. It defines private room, player, mov
 - Invalid chess moves and invalid Ludo token transitions are rejected server-side.
 - Duplicate/replayed move requests do not advance state twice.
 - Chat displays the canonical profile username and contains text only.
+- Chess prefers mixed-gender pairings when opted-in candidates are available.
+- Ludo prefers a 2+2 male/female balance when possible; otherwise minimizes imbalance.
+- Recent same-gender repeat pairings are avoided when alternatives exist.
+- Opt-out/undisclosed users are not excluded, and no gender attribute is leaked to opponents.
+- Gender balance never causes indefinite waiting; timeout fallback creates the fairest available match.
 - Two real test accounts on separate devices see the same committed board and chat.
 - RLS/security review and Supabase advisors pass before any live migration.
 
 ## Deployment boundary
-This PR contains design artifacts only. No SQL has been run against the MEEi Supabase project; no secrets, paid services, auth-provider settings, SMS, or payment settings were changed.
+This PR contains design/schema draft artifacts only. No SQL has been run against the MEEi Supabase project; no Edge Function has been deployed. No secrets, paid services, auth-provider settings, SMS, or payment settings were changed.
