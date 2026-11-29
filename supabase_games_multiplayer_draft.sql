@@ -467,3 +467,132 @@ $$;
 
 revoke all on function public.games_get_my_active_room(uuid, text) from public, anon, authenticated;
 grant execute on function public.games_get_my_active_room(uuid, text) to service_role;
+
+
+-- Text-only room chat. The sender username is always resolved from profiles;
+-- clients cannot submit or spoof the displayed sender identity.
+create or replace function public.games_send_chat_message(
+  p_user_id uuid,
+  p_room_id uuid,
+  p_body text
+)
+returns table (
+  message_id bigint,
+  sender_username text,
+  message_body text,
+  sent_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_username text;
+  v_message_id bigint;
+  v_sent_at timestamptz;
+  v_recent_count integer;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_room_id is null or p_body is null
+     or char_length(btrim(p_body)) < 1 or char_length(btrim(p_body)) > 300 then
+    raise exception 'Chat message must contain 1 to 300 characters' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':game-chat', 0));
+
+  if not exists (
+    select 1
+    from private.game_room_players rp
+    join private.game_rooms r on r.id = rp.room_id
+    where rp.room_id = p_room_id
+      and rp.user_id = p_user_id
+      and rp.left_at is null
+      and r.status = 'active'
+  ) then
+    raise exception 'Only active room members can send game chat' using errcode = '42501';
+  end if;
+
+  select count(*)::integer into v_recent_count
+  from private.game_chat_messages m
+  where m.sender_id = p_user_id
+    and m.created_at >= now() - interval '10 seconds';
+  if v_recent_count >= 5 then
+    raise exception 'Game chat rate limit exceeded' using errcode = 'P0001';
+  end if;
+
+  select p.username into v_username
+  from public.profiles p
+  where p.id = p_user_id;
+  v_username := coalesce(nullif(btrim(v_username), ''), 'MEEi member');
+
+  insert into private.game_chat_messages(room_id, sender_id, body)
+  values (p_room_id, p_user_id, btrim(p_body))
+  returning id, created_at into v_message_id, v_sent_at;
+
+  return query select v_message_id, v_username, btrim(p_body), v_sent_at;
+end;
+$$;
+
+create or replace function public.games_list_chat_messages(
+  p_user_id uuid,
+  p_room_id uuid,
+  p_before_id bigint default null,
+  p_limit integer default 50
+)
+returns table (
+  message_id bigint,
+  sender_username text,
+  message_body text,
+  sent_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_room_id is null
+     or p_limit is null or p_limit < 1 or p_limit > 50
+     or (p_before_id is not null and p_before_id < 1) then
+    raise exception 'Invalid game chat query' using errcode = '22023';
+  end if;
+
+  if not exists (
+    select 1
+    from private.game_room_players rp
+    join private.game_rooms r on r.id = rp.room_id
+    where rp.room_id = p_room_id
+      and rp.user_id = p_user_id
+      and rp.left_at is null
+      and r.status in ('active', 'completed')
+  ) then
+    raise exception 'Only room members can read game chat' using errcode = '42501';
+  end if;
+
+  return query
+  select page.message_id, page.sender_username, page.message_body, page.sent_at
+  from (
+    select
+      m.id as message_id,
+      coalesce(nullif(btrim(p.username), ''), 'MEEi member') as sender_username,
+      m.body as message_body,
+      m.created_at as sent_at
+    from private.game_chat_messages m
+    left join public.profiles p on p.id = m.sender_id
+    where m.room_id = p_room_id
+      and (p_before_id is null or m.id < p_before_id)
+    order by m.id desc
+    limit p_limit
+  ) page
+  order by page.message_id asc;
+end;
+$$;
+
+revoke all on function public.games_send_chat_message(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.games_list_chat_messages(uuid, uuid, bigint, integer) from public, anon, authenticated;
+grant execute on function public.games_send_chat_message(uuid, uuid, text) to service_role;
+grant execute on function public.games_list_chat_messages(uuid, uuid, bigint, integer) to service_role;
