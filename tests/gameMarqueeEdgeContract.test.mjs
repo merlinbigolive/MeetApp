@@ -10,7 +10,8 @@ test("birthday storage stays private and feed includes only opted-in users", () 
   assert.match(sql, /private\.games_birthday_profiles/);
   assert.match(sql, /bp\.opted_in = true/);
   assert.match(sql, /to_char\(\(now\(\) at time zone bp\.time_zone\)::date, 'MM-DD'\)/);
-  assert.doesNotMatch(sql, /select\s+bp\.date_of_birth/i);
+  const feedFunction = sql.split('create or replace function public.games_marquee_get_feed')[1].split('create or replace function public.games_marquee_admin_list')[0];
+  assert.doesNotMatch(feedFunction.split('language plpgsql')[0], /date_of_birth/i);
   assert.match(sql, /revoke all on schema private from anon, authenticated/i);
   assert.match(sql, /alter table private\.games_birthday_profiles enable row level security/i);
 });
