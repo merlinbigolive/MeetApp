@@ -24,26 +24,77 @@ const initialChess = [
 ];
 
 
-function GameAnnouncementMarquee() {
+type MarqueeItem = {
+  item_id: string;
+  item_type: 'birthday' | 'admin';
+  username: string | null;
+  country_flag: string | null;
+  message: string | null;
+};
+
+function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
   const offset = useRef(new Animated.Value(360)).current;
+  const [items, setItems] = useState<MarqueeItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!supabase) {
+        if (active) setLoaded(true);
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke('games-marquee', {
+        body: { action: 'feed', game_type: gameType },
+      });
+      if (!active) return;
+      if (!error && Array.isArray(data?.items)) setItems(data.items);
+      setLoaded(true);
+    };
+    void load();
+    const interval = setInterval(() => { void load(); }, 30000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [gameType]);
+
+  const fallback = loaded && items.length === 0
+    ? '🎂 Birthday wishes and MEEi announcements'
+    : '🎂 Birthday wishes and MEEi announcements';
+  const textLength = items.length
+    ? items.reduce((total, item) => total + (item.item_type === 'birthday'
+      ? (item.username?.length || 0) + 28
+      : (item.message?.length || 0) + 12), 0)
+    : fallback.length;
+  const tickerWidth = Math.max(420, textLength * 8);
+
+  useEffect(() => {
+    offset.setValue(360);
     const animation = Animated.loop(Animated.timing(offset, {
-      toValue: -620,
-      duration: 15000,
+      toValue: -tickerWidth,
+      duration: Math.max(12000, tickerWidth * 22),
       easing: Easing.linear,
       useNativeDriver: true,
     }));
     animation.start();
     return () => animation.stop();
-  }, [offset]);
+  }, [offset, tickerWidth, items]);
 
   return (
-    <View style={styles.marqueeWrap} accessibilityLabel="Birthday and admin announcement marquee preview">
+    <View style={styles.marqueeWrap} accessibilityLabel="Birthday and admin announcement marquee">
       <View style={styles.marqueeLabel}><Text style={styles.marqueeLabelText}>MEEi</Text></View>
       <View style={styles.marqueeViewport}>
-        <Animated.Text numberOfLines={1} style={[styles.marqueeText, { transform: [{ translateX: offset }] }]}>
-          🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@username</Text> 🇮🇳　　•　　📢 Admin announcement preview: Welcome to MEEi Games!
+        <Animated.Text numberOfLines={1} style={[styles.marqueeText, { width: tickerWidth, transform: [{ translateX: offset }] }]}>
+          {items.length === 0 ? fallback : items.map((item, index) => (
+            <Text key={item.item_id || index}>
+              {item.item_type === 'birthday' ? (
+                <>🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@{item.username || 'MEEi member'}</Text> {item.country_flag || '🌐'}　•　</>
+              ) : (
+                <>📢 {item.message || ''}　•　</>
+              )}
+            </Text>
+          ))}
         </Animated.Text>
       </View>
     </View>
