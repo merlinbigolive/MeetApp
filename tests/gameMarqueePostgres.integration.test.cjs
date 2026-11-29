@@ -80,7 +80,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       from private.games_birthday_profiles
       where user_id = '${BIRTHDAY_USER}';
     `);
-    assert.match(privateDate.stdout.trim(), /^2000-\d{2}-\d{2}:true$/);
+    assert.match(privateDate.stdout.trim(), /^\d{1,2}-\d{1,2}:true$/);
   });
 
   await t.test('authorized admin can publish, list, pause and delete announcements with audit records', async () => {
