@@ -51,6 +51,18 @@ Use foreign keys, unique/partial indexes for one pending request per user, stric
 - Rejected/withdrawn/expired requests follow explicit state transitions.
 - Signed document URLs expire and are never publicly cacheable.
 
-## Current repository gap
+## Current repository findings and implementation gate
 
-Repository search did not find an established server-side country-admin / Main Admin RBAC system. Do not build a parallel or client-trusted role model. Before executable KYC migrations and admin screens, identify the canonical Main Admin identity and the secure mechanism for bootstrapping the first Main Admin. No live database migration or KYC activation is authorized by this blueprint.
+The repository already contains a **legacy global admin check** for post-report moderation: `supabase_post_reports_admin_queue_setup.sql` reads the server-managed JWT `app_metadata.me ei_role` claim (the actual claim key is `meei_role`) and treats the value `admin` as global report-review authority. Its header says that claim must be assigned or removed only by a trusted server using the Supabase service-role Admin API; clients must never set it. This is not a country-aware role system and does not establish who the canonical MEEi Main Admin is.
+
+No repository evidence identifies the canonical owner's Supabase Auth user UUID or documents a secure first-Main-Admin bootstrap procedure. Do not guess an email, infer the owner from a GitHub account, promote the first registered user, or automatically equate every legacy `meei_role=admin` account with the new `main_admin` role.
+
+Before executable KYC migrations or admin screens:
+
+1. The founder must identify/confirm the canonical Main Admin Supabase Auth user UUID through a trusted account-management process.
+2. Define a one-time, server-only bootstrap that grants that exact UUID the global `main_admin` assignment; no mobile client or user-editable metadata may invoke it.
+3. Reconcile the legacy global `meei_role=admin` claim with the new protected role-assignment model. Preserve existing post-report behavior deliberately; do not silently widen or narrow access.
+4. Enforce country scope from protected server-side assignments on every queue, document, and decision operation. Country Admin must never inherit global access from a client-supplied country field.
+5. Account for JWT claim staleness on role revocation. Sensitive review/document actions must check current server-side assignments, not rely solely on an old access token claim.
+
+Until these prerequisites are confirmed, keep KYC migrations, role-management UI, identity-document upload, and Blue Tick activation unimplemented. No live database migration or KYC activation is authorized by this blueprint.
