@@ -143,6 +143,7 @@ Deno.serve(async (request) => {
       const selected = selectFairMatch({
         gameType: body.game_type,
         candidates,
+        requiredUserId: userId,
         nowMs: Date.now(),
         fallbackAfterMs,
       });
