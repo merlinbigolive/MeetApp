@@ -2,7 +2,7 @@
 -- DRAFT ONLY: not applied to any Supabase project.
 --
 -- Privacy:
---   * Date of birth is stored only in private.games_birthday_profiles.
+--   * Only birthday month and day are stored in private.games_birthday_profiles; the birth year is never stored.
 --   * Users can update only their own birthday through a JWT-verified Edge Function.
 --   * Only opted-in users' username and country code are returned to the ticker.
 --   * The ticker never receives a date of birth or birth year.
