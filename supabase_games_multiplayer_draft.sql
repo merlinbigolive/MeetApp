@@ -122,3 +122,266 @@ grant all on private.game_rooms, private.game_room_players,
   private.game_moves, private.game_chat_messages,
   private.game_matchmaking_profiles, private.game_match_history to service_role;
 grant usage, select on all sequences in schema private to service_role;
+
+
+-- Waiting queue: one active ticket per user per game type. Re-queueing after
+-- a completed/cancelled ticket creates a fresh row, preserving queue history.
+create table if not exists private.game_matchmaking_queue (
+  id uuid primary key default gen_random_uuid(),
+  game_type text not null check (game_type in ('ludo', 'chess')),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'waiting'
+    check (status in ('waiting', 'matched', 'cancelled')),
+  queued_at timestamptz not null default now(),
+  matched_room_id uuid references private.game_rooms(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  constraint game_matchmaking_queue_match_state
+    check ((status = 'matched' and matched_room_id is not null)
+        or (status <> 'matched' and matched_room_id is null))
+);
+
+create unique index if not exists game_matchmaking_one_waiting_ticket_idx
+  on private.game_matchmaking_queue (game_type, user_id)
+  where status = 'waiting';
+
+create index if not exists game_matchmaking_queue_order_idx
+  on private.game_matchmaking_queue (game_type, queued_at, user_id)
+  where status = 'waiting';
+
+-- A user may only occupy one non-departed game seat at a time.
+create unique index if not exists game_room_players_one_active_room_per_user_idx
+  on private.game_room_players (user_id)
+  where left_at is null;
+
+alter table private.game_matchmaking_queue enable row level security;
+grant all on private.game_matchmaking_queue to service_role;
+
+-- All functions below are callable only by a trusted Edge Function using the
+-- service-role key. They are SECURITY DEFINER only to reach private tables;
+-- the Edge Function MUST verify the caller JWT and pass authData.user.id.
+-- The service-role key must never be sent to a mobile client.
+create or replace function public.games_set_matchmaking_profile(
+  p_user_id uuid,
+  p_gender text,
+  p_opted_in boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_opted_in is null then
+    raise exception 'Invalid matchmaking preference' using errcode = '22023';
+  end if;
+  if p_opted_in and p_gender not in ('male', 'female', 'undisclosed') then
+    raise exception 'Invalid matchmaking gender' using errcode = '22023';
+  end if;
+
+  insert into private.game_matchmaking_profiles(user_id, matching_gender, opted_in, updated_at)
+  values (p_user_id, case when p_opted_in then p_gender else 'undisclosed' end, p_opted_in, now())
+  on conflict (user_id) do update
+    set matching_gender = excluded.matching_gender,
+        opted_in = excluded.opted_in,
+        updated_at = excluded.updated_at;
+end;
+$$;
+
+create or replace function public.games_queue_join(p_user_id uuid, p_game_type text)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_ticket_id uuid;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_game_type not in ('ludo', 'chess') then
+    raise exception 'Invalid matchmaking request' using errcode = '22023';
+  end if;
+
+  insert into private.game_matchmaking_queue(game_type, user_id, status, queued_at, matched_room_id, updated_at)
+  values (p_game_type, p_user_id, 'waiting', now(), null, now())
+  on conflict (game_type, user_id) where status = 'waiting'
+  do update set updated_at = now()
+  returning id into v_ticket_id;
+  return v_ticket_id;
+end;
+$$;
+
+create or replace function public.games_queue_leave(p_user_id uuid, p_game_type text)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_updated integer;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_game_type not in ('ludo', 'chess') then
+    raise exception 'Invalid matchmaking request' using errcode = '22023';
+  end if;
+
+  update private.game_matchmaking_queue
+    set status = 'cancelled', updated_at = now()
+    where game_type = p_game_type and user_id = p_user_id and status = 'waiting';
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
+end;
+$$;
+
+create or replace function public.games_matchmaking_candidates(
+  p_game_type text,
+  p_limit integer default 16
+)
+returns table (
+  user_id uuid,
+  matching_gender text,
+  opted_in boolean,
+  queued_at timestamptz,
+  recent_opponent_counts jsonb
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_game_type not in ('ludo', 'chess') or p_limit is null or p_limit < 4 or p_limit > 16 then
+    raise exception 'Invalid candidate query' using errcode = '22023';
+  end if;
+
+  return query
+  select
+    q.user_id,
+    case when coalesce(mp.opted_in, false) then coalesce(mp.matching_gender, 'undisclosed') else 'undisclosed' end,
+    coalesce(mp.opted_in, false),
+    q.queued_at,
+    coalesce(history.counts, '{}'::jsonb)
+  from (
+    select queued.user_id, queued.queued_at
+    from private.game_matchmaking_queue queued
+    where queued.game_type = p_game_type and queued.status = 'waiting'
+    order by queued.queued_at asc, queued.user_id asc
+    limit p_limit
+  ) q
+  left join private.game_matchmaking_profiles mp on mp.user_id = q.user_id
+  left join lateral (
+    select jsonb_object_agg(recent.opponent_id::text, recent.match_count) as counts
+    from (
+      select
+        case when h.user_id = q.user_id then h.opponent_user_id else h.user_id end as opponent_id,
+        count(*)::integer as match_count
+      from private.game_match_history h
+      where h.game_type = p_game_type
+        and (h.user_id = q.user_id or h.opponent_user_id = q.user_id)
+        and h.matched_at >= now() - interval '30 days'
+      group by 1
+      order by max(h.matched_at) desc
+      limit 50
+    ) recent
+  ) history on true
+  order by q.queued_at asc, q.user_id asc;
+end;
+$$;
+
+create or replace function public.games_create_match_from_queue(
+  p_game_type text,
+  p_user_ids uuid[]
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_expected_count integer;
+  v_locked_count integer;
+  v_room_id uuid;
+  v_host_user_id uuid;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_game_type not in ('ludo', 'chess') or p_user_ids is null then
+    raise exception 'Invalid match request' using errcode = '22023';
+  end if;
+
+  v_expected_count := case when p_game_type = 'ludo' then 4 else 2 end;
+  if cardinality(p_user_ids) <> v_expected_count
+     or (select count(distinct candidate_id) from unnest(p_user_ids) as candidate_id) <> v_expected_count
+     or array_position(p_user_ids, null) is not null then
+    raise exception 'Incorrect or duplicate player set' using errcode = '22023';
+  end if;
+  v_host_user_id := p_user_ids[1];
+
+  -- Lock every selected waiting ticket in a deterministic order. If another
+  -- request has already claimed any ticket, the count check aborts the whole
+  -- transaction before a room or history rows can be created.
+  perform 1
+  from private.game_matchmaking_queue q
+  where q.game_type = p_game_type
+    and q.status = 'waiting'
+    and q.user_id = any(p_user_ids)
+  order by q.user_id
+  for update;
+  get diagnostics v_locked_count = row_count;
+  if v_locked_count <> v_expected_count then
+    raise exception 'One or more players are no longer waiting' using errcode = '40001';
+  end if;
+
+  if exists (
+    select 1
+    from private.game_room_players rp
+    join private.game_rooms r on r.id = rp.room_id
+    where rp.user_id = any(p_user_ids)
+      and rp.left_at is null
+      and r.status in ('waiting', 'active')
+  ) then
+    raise exception 'A selected player is already in an active game' using errcode = '23505';
+  end if;
+
+  insert into private.game_rooms(game_type, status, max_players, host_user_id, state, state_version, started_at)
+  values (p_game_type, 'active', v_expected_count, v_host_user_id, '{}'::jsonb, 0, now())
+  returning id into v_room_id;
+
+  insert into private.game_room_players(room_id, user_id, seat)
+  select v_room_id, selected.user_id, selected.seat::smallint
+  from unnest(p_user_ids) with ordinality as selected(user_id, seat);
+
+  update private.game_matchmaking_queue
+    set status = 'matched', matched_room_id = v_room_id, updated_at = now()
+    where game_type = p_game_type and user_id = any(p_user_ids) and status = 'waiting';
+
+  -- Record every unordered pair once, so repeat-opponent scoring works for
+  -- both sides of the pair and for all six Ludo pairings.
+  insert into private.game_match_history(game_type, user_id, opponent_user_id, matched_at)
+  select p_game_type, least(a.user_id, b.user_id), greatest(a.user_id, b.user_id), now()
+  from unnest(p_user_ids) with ordinality as a(user_id, seat)
+  join unnest(p_user_ids) with ordinality as b(user_id, seat) on b.seat > a.seat;
+
+  return v_room_id;
+end;
+$$;
+
+revoke all on function public.games_set_matchmaking_profile(uuid, text, boolean) from public, anon, authenticated;
+revoke all on function public.games_queue_join(uuid, text) from public, anon, authenticated;
+revoke all on function public.games_queue_leave(uuid, text) from public, anon, authenticated;
+revoke all on function public.games_matchmaking_candidates(text, integer) from public, anon, authenticated;
+revoke all on function public.games_create_match_from_queue(text, uuid[]) from public, anon, authenticated;
+grant execute on function public.games_set_matchmaking_profile(uuid, text, boolean) to service_role;
+grant execute on function public.games_queue_join(uuid, text) to service_role;
+grant execute on function public.games_queue_leave(uuid, text) to service_role;
+grant execute on function public.games_matchmaking_candidates(text, integer) to service_role;
+grant execute on function public.games_create_match_from_queue(text, uuid[]) to service_role;
