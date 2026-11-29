@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.games-chat]
 verify_jwt = false
+
+[functions.games-marquee]
+verify_jwt = false
