@@ -47,14 +47,14 @@ test('fallback timeout is explicitly configured and JWT verification is handled 
 });
 
 test('game chat verifies membership server-side and derives sender username from profiles', () => {
-  assert.match(chatEdge, /auth\\.getUser\\(jwt\\)/);
-  assert.match(chatEdge, /p_user_id:\\s*userId/);
-  assert.match(chatEdge, /p_body:\\s*message/);
-  assert.doesNotMatch(chatEdge, /body\\.username|body\\.sender_username|body\\.user_id/i);
+  assert.match(chatEdge, /auth\.getUser\(jwt\)/);
+  assert.match(chatEdge, /p_user_id:\s*userId/);
+  assert.match(chatEdge, /p_body:\s*message/);
+  assert.doesNotMatch(chatEdge, /body\.username|body\.sender_username|body\.user_id/i);
   assert.match(sql, /Only active room members can send game chat/i);
   assert.match(sql, /Only room members can read game chat/i);
-  assert.match(sql, /select p\\.username into v_username/i);
+  assert.match(sql, /select p\.username into v_username/i);
   assert.match(sql, /Game chat rate limit exceeded/i);
-  assert.match(sql, /char_length\\(btrim\\(p_body\\)\\) > 300/i);
-  assert.match(config, /\\[functions\\.games-chat\\]\\s+verify_jwt = false/i);
+  assert.match(sql, /char_length\(btrim\(p_body\)\) > 300/i);
+  assert.match(config, /\[functions\.games-chat\]\s+verify_jwt = false/i);
 });
