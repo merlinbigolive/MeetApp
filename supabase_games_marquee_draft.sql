@@ -336,3 +336,28 @@ grant execute on function public.games_marquee_get_feed(text) to service_role;
 grant execute on function public.games_marquee_admin_list(uuid) to service_role;
 grant execute on function public.games_marquee_admin_upsert(uuid, uuid, text, text, boolean, timestamptz, timestamptz) to service_role;
 grant execute on function public.games_marquee_admin_delete(uuid, uuid) to service_role;
+
+
+create or replace function public.games_marquee_get_my_birthday(p_user_id uuid)
+returns table (date_of_birth date, opted_in boolean, time_zone text)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null then
+    raise exception 'User identity required' using errcode = '22023';
+  end if;
+
+  return query
+  select bp.date_of_birth, bp.opted_in, bp.time_zone
+  from private.games_birthday_profiles bp
+  where bp.user_id = p_user_id;
+end;
+$$;
+
+revoke all on function public.games_marquee_get_my_birthday(uuid) from public, anon, authenticated;
+grant execute on function public.games_marquee_get_my_birthday(uuid) to service_role;
