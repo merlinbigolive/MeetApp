@@ -10,7 +10,7 @@ test('Public User ID migration reserves six-digit originals and excludes the res
   assert.match(migration, /100000 \+ floor\(random\(\) \* 900000\)/);
   assert.match(migration, /public_user_id <> '123456'/);
   assert.match(migration, /original_public_user_id ~ '\^\[0-9\]\{6\}\$'/);
-  assert.match(migration, /public_user_id_reservations \(public_user_id\)/);
+  assert.match(migration, /create table if not exists private\.public_user_id_reservations \(\s*public_user_id text primary key/i);
   assert.match(migration, /profiles_public_user_id_unique/);
 });
 
