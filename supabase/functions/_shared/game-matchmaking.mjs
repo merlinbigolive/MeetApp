@@ -50,6 +50,8 @@ function scoreGroup(group, gameType, nowMs, fallbackMode) {
     for (let right = left + 1; right < group.length; right += 1) {
       const a = group[left];
       const b = group[right];
+      const sameDisclosedGender = (a.gender === "male" || a.gender === "female") && a.gender === b.gender;
+      if (!sameDisclosedGender) continue;
       const pairCountFromA = Number(a.recentOpponentCounts[b.userId] ?? 0);
       const pairCountFromB = Number(b.recentOpponentCounts[a.userId] ?? 0);
       const pairCount = Math.max(
@@ -63,7 +65,7 @@ function scoreGroup(group, gameType, nowMs, fallbackMode) {
   // Unknown/opted-out members remain eligible and do not count as either gender.
   // Ludo targets an even split among the voluntarily disclosed members.
   const balancePenalty = gameType === "chess"
-    ? (known === 2 && males === 2 || known === 2 && females === 2 ? 1 : 0)
+    ? (known === 2 && males === 1 && females === 1 ? 0 : known < 2 ? 1 : 2)
     : Math.abs(males - females);
 
   const oldestWaitMs = Math.max(...group.map((player) => Math.max(0, nowMs - player.queuedAtMs)));
