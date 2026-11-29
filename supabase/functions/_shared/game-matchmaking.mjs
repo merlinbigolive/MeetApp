@@ -66,7 +66,15 @@ function scoreGroup(group, gameType, nowMs, fallbackMode) {
   // Ludo targets an even split among the voluntarily disclosed members.
   const balancePenalty = gameType === "chess"
     ? (known === 2 && males === 1 && females === 1 ? 0 : known < 2 ? 1 : 2)
-    : Math.abs(males - females);
+    : known === 4 && males === 2 && females === 2
+      ? 0
+      : known === 4
+        ? 10 + Math.abs(males - females)
+        : known === 3
+          ? 20 + Math.abs(males - females)
+          : known === 2
+            ? 30 + Math.abs(males - females)
+            : known === 1 ? 40 : 50;
 
   const oldestWaitMs = Math.max(...group.map((player) => Math.max(0, nowMs - player.queuedAtMs)));
   // Before timeout: prefer balance, then avoid repeats, then respect queue age.
