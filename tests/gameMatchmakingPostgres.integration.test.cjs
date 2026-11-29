@@ -15,6 +15,7 @@ const F1 = '20000000-0000-4000-8000-000000000003';
 const F2 = '20000000-0000-4000-8000-000000000004';
 const M3 = '20000000-0000-4000-8000-000000000005';
 const M4 = '20000000-0000-4000-8000-000000000006';
+const U1 = '20000000-0000-4000-8000-000000000007';
 
 async function psql(sql, options = {}) {
   const args = ['-X', '-v', 'ON_ERROR_STOP=1', '--dbname', databaseUrl];
@@ -36,7 +37,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
   await psql('', { file: schemaPath });
   await psql(`
     insert into auth.users(id) values
-      ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}')
+      ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}'), ('${U1}')
     on conflict (id) do nothing;
   `);
 
@@ -105,11 +106,11 @@ test('game matchmaking queue and match creation are private and transaction-safe
     assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
     assert.equal(results.filter(result => result.status === 'rejected').length, 1);
     const count = await psql(`
-      select count(*) from private.game_rooms r
+      select count(distinct r.id) || ':' || count(p.user_id) from private.game_rooms r
       join private.game_room_players p on p.room_id = r.id
       where r.game_type='chess' and p.user_id in ('${M3}','${M4}');
     `);
-    assert.equal(count.stdout.trim(), '2');
+    assert.equal(count.stdout.trim(), '1:2');
   });
 
   await t.test('authenticated clients cannot invoke matchmaking RPCs or read private queue data', async () => {
@@ -126,7 +127,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
   await t.test('leaving the queue cancels only a waiting ticket', async () => {
     const joined = await psql(asService(`select public.games_queue_join('${M2}', 'chess');`));
     assert.match(joined.stdout.trim().split(/\r?\n/).at(-1), /^[0-9a-f-]{36}$/i);
-    const left = await psql(asService(`select public.games_queue_leave('${M2}', 'chess');`));
+    const left = await psql(asService(`select public.games_queue_leave('${U1}', 'chess');`));
     assert.equal(left.stdout.trim().split(/\r?\n/).at(-1), 't');
     const secondLeave = await psql(asService(`select public.games_queue_leave('${M2}', 'chess');`));
     assert.equal(secondLeave.stdout.trim().split(/\r?\n/).at(-1), 'f');
