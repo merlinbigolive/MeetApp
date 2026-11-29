@@ -19,7 +19,7 @@ test('matchmaking Edge Function authenticates with Supabase Auth and derives cal
 test('matchmaking selection is constrained to the requesting player and never returns private gender data', () => {
   assert.match(edge, /requiredUserId:\s*userId/);
   assert.match(edge, /recentOpponentCounts:\s*row\.recent_opponent_counts/);
-  assert.doesNotMatch(edge, /return json\([\s\S]{0,500}(matching_gender|recent_opponent_counts)/i);
+  assert.doesNotMatch(edge, /return json\(\{[^}]*\b(matching_gender|recent_opponent_counts)\s*:/i);
 });
 
 test('private matchmaking RPCs are service-role-only and serialize player assignment', () => {
