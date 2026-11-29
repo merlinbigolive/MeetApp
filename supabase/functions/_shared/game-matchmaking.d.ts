@@ -15,6 +15,7 @@ export type FairMatchResult = {
 export function selectFairMatch(input: {
   gameType: GameType;
   candidates: MatchmakingCandidate[];
+  requiredUserId?: string;
   nowMs: number;
   fallbackAfterMs: number;
 }): FairMatchResult | null;
