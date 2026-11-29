@@ -164,7 +164,17 @@ Deno.serve(async (request) => {
     // Another Edge Function may have claimed one of these tickets. Re-read the
     // queue once; the SQL RPC is the final atomic arbiter of ticket ownership.
     if (!match) match = await findAndCreateMatch();
-    if (!match) return json({ status: "waiting", game_type: body.game_type });
+    if (!match) {
+      const { data: roomAfterRace, error: roomAfterRaceError } = await admin.rpc("games_get_my_active_room", {
+        p_user_id: userId,
+        p_game_type: body.game_type,
+      });
+      if (roomAfterRaceError) throw roomAfterRaceError;
+      if (roomAfterRace) {
+        return json({ status: "matched", room_id: roomAfterRace, reused_existing_match: true });
+      }
+      return json({ status: "waiting", game_type: body.game_type });
+    }
 
     return json({
       status: "matched",
