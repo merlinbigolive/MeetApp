@@ -348,6 +348,7 @@ declare
   v_locked_count integer;
   v_room_id uuid;
   v_host_user_id uuid;
+  v_lock_user_id uuid;
 begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
@@ -366,8 +367,13 @@ begin
 
   -- Serialize every selected user against queue join/cancel/preference changes.
   -- A stable UUID order prevents overlapping group matches from deadlocking.
-  perform pg_advisory_xact_lock(hashtextextended(selected.user_id::text, 0))
-  from (select unnest(p_user_ids) as user_id order by user_id) selected;
+  for v_lock_user_id in
+    select selected.user_id
+    from unnest(p_user_ids) as selected(user_id)
+    order by selected.user_id
+  loop
+    perform pg_advisory_xact_lock(hashtextextended(v_lock_user_id::text, 0));
+  end loop;
 
   -- Lock every selected waiting ticket in a deterministic order. If another
   -- request has already claimed any ticket, the count check aborts the whole
