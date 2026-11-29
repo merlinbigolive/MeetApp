@@ -50,8 +50,13 @@ function scoreGroup(group, gameType, nowMs, fallbackAfterMs) {
     for (let right = left + 1; right < group.length; right += 1) {
       const a = group[left];
       const b = group[right];
-      const pairCount = Number(a.recentOpponentCounts[b.userId] ?? b.recentOpponentCounts[a.userId] ?? 0);
-      repeatPenalty += Number.isFinite(pairCount) && pairCount > 0 ? pairCount : 0;
+      const pairCountFromA = Number(a.recentOpponentCounts[b.userId] ?? 0);
+      const pairCountFromB = Number(b.recentOpponentCounts[a.userId] ?? 0);
+      const pairCount = Math.max(
+        Number.isFinite(pairCountFromA) ? pairCountFromA : 0,
+        Number.isFinite(pairCountFromB) ? pairCountFromB : 0,
+      );
+      repeatPenalty += pairCount > 0 ? pairCount : 0;
     }
   }
 
@@ -68,7 +73,7 @@ function scoreGroup(group, gameType, nowMs, fallbackAfterMs) {
   // After timeout: queue age takes priority so fairness never traps users waiting
   // indefinitely for a particular gender composition.
   const tuple = fallback
-    ? [-oldestWaitMs, balancePenalty, repeatPenalty, -totalWaitMs]
+    ? [-oldestWaitMs, -totalWaitMs, balancePenalty, repeatPenalty]
     : [balancePenalty, repeatPenalty, -oldestWaitMs, -totalWaitMs];
 
   return { tuple, fallback, balancePenalty, repeatPenalty, oldestWaitMs };
