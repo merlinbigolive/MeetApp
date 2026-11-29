@@ -177,7 +177,7 @@ begin
   if p_user_id is null or p_opted_in is null then
     raise exception 'Invalid matchmaking preference' using errcode = '22023';
   end if;
-  if p_opted_in and p_gender not in ('male', 'female', 'undisclosed') then
+  if p_opted_in and (p_gender is null or p_gender not in ('male', 'female', 'undisclosed')) then
     raise exception 'Invalid matchmaking gender' using errcode = '22023';
   end if;
 
@@ -202,8 +202,18 @@ begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
-  if p_user_id is null or p_game_type not in ('ludo', 'chess') then
+  if p_user_id is null or p_game_type is null or p_game_type not in ('ludo', 'chess') then
     raise exception 'Invalid matchmaking request' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from private.game_room_players rp
+    join private.game_rooms r on r.id = rp.room_id
+    where rp.user_id = p_user_id
+      and rp.left_at is null
+      and r.status in ('waiting', 'active')
+  ) then
+    raise exception 'Player is already in an active game' using errcode = '23505';
   end if;
 
   insert into private.game_matchmaking_queue(game_type, user_id, status, queued_at, matched_room_id, updated_at)
@@ -227,7 +237,7 @@ begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
-  if p_user_id is null or p_game_type not in ('ludo', 'chess') then
+  if p_user_id is null or p_game_type is null or p_game_type not in ('ludo', 'chess') then
     raise exception 'Invalid matchmaking request' using errcode = '22023';
   end if;
 
@@ -258,7 +268,7 @@ begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
-  if p_game_type not in ('ludo', 'chess') or p_limit is null or p_limit < 4 or p_limit > 16 then
+  if p_game_type is null or p_game_type not in ('ludo', 'chess') or p_limit is null or p_limit < 4 or p_limit > 16 then
     raise exception 'Invalid candidate query' using errcode = '22023';
   end if;
 
@@ -314,7 +324,7 @@ begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
-  if p_game_type not in ('ludo', 'chess') or p_user_ids is null then
+  if p_game_type is null or p_game_type not in ('ludo', 'chess') or p_user_ids is null then
     raise exception 'Invalid match request' using errcode = '22023';
   end if;
 
