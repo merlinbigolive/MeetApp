@@ -181,6 +181,29 @@ begin
     raise exception 'Invalid matchmaking gender' using errcode = '22023';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+  select * into v_existing
+    from private.game_matchmaking_profiles
+    where user_id = p_user_id
+    for update;
+  select exists (
+    select 1 from private.game_matchmaking_queue
+    where user_id = p_user_id and status = 'waiting'
+    union all
+    select 1
+    from private.game_room_players rp
+    join private.game_rooms r on r.id = rp.room_id
+    where rp.user_id = p_user_id and rp.left_at is null and r.status in ('waiting', 'active')
+  ) into v_is_queued_or_playing;
+  if v_is_queued_or_playing then
+    if v_existing.user_id is not null
+       and v_existing.matching_gender = case when p_opted_in then p_gender else 'undisclosed' end
+       and v_existing.opted_in = p_opted_in then
+      return;
+    end if;
+    raise exception 'Matchmaking preference cannot change while queued or playing' using errcode = '55000';
+  end if;
+
   insert into private.game_matchmaking_profiles(user_id, matching_gender, opted_in, updated_at)
   values (p_user_id, case when p_opted_in then p_gender else 'undisclosed' end, p_opted_in, now())
   on conflict (user_id) do update
@@ -205,6 +228,7 @@ begin
   if p_user_id is null or p_game_type is null or p_game_type not in ('ludo', 'chess') then
     raise exception 'Invalid matchmaking request' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
   if exists (
     select 1
     from private.game_room_players rp
@@ -240,6 +264,7 @@ begin
   if p_user_id is null or p_game_type is null or p_game_type not in ('ludo', 'chess') then
     raise exception 'Invalid matchmaking request' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
 
   update private.game_matchmaking_queue
     set status = 'cancelled', updated_at = now()
@@ -335,6 +360,11 @@ begin
     raise exception 'Incorrect or duplicate player set' using errcode = '22023';
   end if;
   v_host_user_id := p_user_ids[1];
+
+  -- Serialize every selected user against queue join/cancel/preference changes.
+  -- A stable UUID order prevents overlapping group matches from deadlocking.
+  perform pg_advisory_xact_lock(hashtextextended(selected.user_id::text, 0))
+  from (select unnest(p_user_ids) as user_id order by user_id) selected;
 
   -- Lock every selected waiting ticket in a deterministic order. If another
   -- request has already claimed any ticket, the count check aborts the whole
