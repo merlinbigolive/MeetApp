@@ -55,13 +55,24 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
   }, [gameType]);
 
   const fallback = '🎂 Birthday wishes and MEEi announcements';
-  const textLength = items.length
-    ? items.reduce((total, item) => total + (item.item_type === 'birthday'
+  const tickerItems = useMemo(() => {
+    const birthdays = items.filter(item => item.item_type === 'birthday');
+    const announcements = items.filter(item => item.item_type === 'admin');
+    const ordered: MarqueeItem[] = [];
+    const total = Math.max(birthdays.length, announcements.length);
+    for (let index = 0; index < total; index += 1) {
+      if (birthdays[index]) ordered.push(birthdays[index]);
+      if (announcements[index]) ordered.push(announcements[index]);
+    }
+    return ordered;
+  }, [items]);
+  const textLength = tickerItems.length
+    ? tickerItems.reduce((total, item) => total + (item.item_type === 'birthday'
       ? (item.username?.length || 0) + 28
       : (item.message?.length || 0) + 12), 0)
     : fallback.length;
   const tickerWidth = Math.max(420, textLength * 8);
-  const tickerKey = items.map(item => [item.item_id, item.item_type, item.username, item.country_flag, item.message].join(':')).join('|');
+  const tickerKey = tickerItems.map(item => [item.item_id, item.item_type, item.username, item.country_flag, item.message].join(':')).join('|');
 
   useEffect(() => {
     offset.setValue(360);
@@ -80,7 +91,7 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
       <View style={styles.marqueeLabel}><Text style={styles.marqueeLabelText}>MEEi</Text></View>
       <View style={styles.marqueeViewport}>
         <Animated.Text numberOfLines={1} style={[styles.marqueeText, { width: tickerWidth, transform: [{ translateX: offset }] }]}>
-          {items.length === 0 ? fallback : items.map((item, index) => (
+          {tickerItems.length === 0 ? fallback : tickerItems.map((item, index) => (
             <Text key={item.item_id || index}>
               {item.item_type === 'birthday' ? (
                 <Text>🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@{item.username || 'MEEi member'}</Text> {item.country_flag || '🌐'}　•　</Text>
