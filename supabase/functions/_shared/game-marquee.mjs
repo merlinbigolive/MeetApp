@@ -1,5 +1,5 @@
 export function isValidMonthDay(value) {
-  if (typeof value !== "string" || !/^\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{2}-\d{2}$/.test(value)) return false;
   const [month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(2000, month - 1, day));
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
