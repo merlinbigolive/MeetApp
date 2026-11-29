@@ -18,7 +18,7 @@ import MemU from './MemU';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
-import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
+import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition, getActiveProfileMediaIndex } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 
@@ -99,7 +99,8 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         onScrollBeginDrag={() => setActiveIndex(-1)}
-        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
+        onScrollEndDrag={event => setActiveIndex(getActiveProfileMediaIndex(event.nativeEvent.contentOffset.x, width, available.length))}
+        onMomentumScrollEnd={event => setActiveIndex(getActiveProfileMediaIndex(event.nativeEvent.contentOffset.x, width, available.length))}
       >
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
