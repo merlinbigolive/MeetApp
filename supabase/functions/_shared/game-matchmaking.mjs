@@ -93,7 +93,7 @@ function compareScores(a, b) {
  * @returns {{userIds:string[], usedFallback:boolean, balancePenalty:number, repeatPenalty:number}|null}
  */
 export function selectFairMatch(input) {
-  const { gameType, candidates, nowMs, fallbackAfterMs } = input ?? {};
+  const { gameType, candidates, nowMs, fallbackAfterMs, requiredUserId } = input ?? {};
   if (gameType !== "ludo" && gameType !== "chess") throw new TypeError("Unsupported game type.");
   if (!Array.isArray(candidates)) throw new TypeError("Candidates must be an array.");
   if (!Number.isFinite(nowMs) || !Number.isFinite(fallbackAfterMs) || fallbackAfterMs < 0) {
@@ -106,9 +106,16 @@ export function selectFairMatch(input) {
   const pool = [...unique.values()].sort((a, b) => a.queuedAtMs - b.queuedAtMs || a.userId.localeCompare(b.userId));
   if (pool.length < required) return null;
   if (pool.length > 16) throw new RangeError("Pass at most 16 locked candidates per selection.");
+  if (requiredUserId !== undefined && (typeof requiredUserId !== "string" || !unique.has(requiredUserId))) {
+    return null;
+  }
 
   const fallbackMode = pool.some((player) => nowMs - player.queuedAtMs >= fallbackAfterMs);
-  const ranked = combinations(pool, required).map((group) => {
+  const eligibleGroups = combinations(pool, required).filter((group) =>
+    requiredUserId === undefined || group.some((player) => player.userId === requiredUserId)
+  );
+  if (eligibleGroups.length === 0) return null;
+  const ranked = eligibleGroups.map((group) => {
     const score = scoreGroup(group, gameType, nowMs, fallbackMode);
     return { ...score, key: group.map((player) => player.userId).sort().join("|"), group };
   }).sort(compareScores);
