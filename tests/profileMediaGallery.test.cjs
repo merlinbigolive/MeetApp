@@ -32,3 +32,19 @@ test('gallery returns full when all four positions are occupied', () => {
 test('invalid and duplicate positions do not consume gallery slots', () => {
   assert.equal(getNextProfileMediaPosition([0, 0, -1, 9, '2']), 1);
 });
+
+
+test('active gallery page resolves after drag release and clamps to available media', () => {
+  const { getActiveProfileMediaIndex } = require('../profileMediaGallery');
+  assert.equal(getActiveProfileMediaIndex(0, 400, 4), 0);
+  assert.equal(getActiveProfileMediaIndex(401, 400, 4), 1);
+  assert.equal(getActiveProfileMediaIndex(1600, 400, 4), 3);
+  assert.equal(getActiveProfileMediaIndex(9999, 400, 4), 3);
+});
+
+test('active gallery page safely handles invalid measurements and empty media', () => {
+  const { getActiveProfileMediaIndex } = require('../profileMediaGallery');
+  assert.equal(getActiveProfileMediaIndex(200, 0, 3), 0);
+  assert.equal(getActiveProfileMediaIndex(NaN, 400, 3), 0);
+  assert.equal(getActiveProfileMediaIndex(0, 400, 0), -1);
+});
