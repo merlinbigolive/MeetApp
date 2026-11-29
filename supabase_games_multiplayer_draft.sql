@@ -200,7 +200,7 @@ begin
   ) into v_is_queued_or_playing;
   if v_is_queued_or_playing then
     if v_existing.user_id is not null
-       and v_existing.matching_gender = case when p_opted_in then p_gender else 'undisclosed' end
+       and v_existing.matching_gender = (case when p_opted_in then p_gender else 'undisclosed' end)
        and v_existing.opted_in = p_opted_in then
       return;
     end if;
