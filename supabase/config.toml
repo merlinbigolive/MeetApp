@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.games-matchmaking]
 verify_jwt = false
+
+[functions.games-chat]
+verify_jwt = false
