@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Switch, Text, T
 import { supabase } from './supabase';
 
 export default function GamesBirthdaySettings({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [birthday, setDateOfBirth] = useState('');
   const [optedIn, setOptedIn] = useState(false);
   const [timeZone, setTimeZone] = useState('UTC');
   const [loading, setLoading] = useState(false);
@@ -20,7 +20,7 @@ export default function GamesBirthdaySettings({ visible, onClose }: { visible: b
           Alert.alert('Birthday settings', error.message || 'Could not load your settings.');
           return;
         }
-        setDateOfBirth(data?.date_of_birth || '');
+        setDateOfBirth(data?.birthday || '');
         setOptedIn(data?.opted_in === true);
         const detectedZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
         setTimeZone(detectedZone);
@@ -32,7 +32,7 @@ export default function GamesBirthdaySettings({ visible, onClose }: { visible: b
   const save = async () => {
     const cleanDate = dateOfBirth.trim();
     if (optedIn && !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
-      Alert.alert('Birthday required', 'Enter your birthday in YYYY-MM-DD format before enabling display.');
+      Alert.alert('Birthday required', 'Enter your birthday in MM-DD format before enabling display.');
       return;
     }
     if (!supabase) {
@@ -43,7 +43,7 @@ export default function GamesBirthdaySettings({ visible, onClose }: { visible: b
     const { error } = await supabase.functions.invoke('games-marquee', {
       body: {
         action: 'set_birthday',
-        date_of_birth: cleanDate || null,
+        birthday: cleanDate || null,
         opted_in: optedIn,
         time_zone: timeZone,
       },
@@ -67,13 +67,13 @@ export default function GamesBirthdaySettings({ visible, onClose }: { visible: b
             <Text style={styles.title}>Birthday settings</Text>
             <Pressable onPress={onClose}><Text style={styles.close}>✕</Text></Pressable>
           </View>
-          <Text style={styles.description}>Your full birthday and birth year stay private. Only your username and country flag appear in the game ticker when you turn birthday display on.</Text>
+          <Text style={styles.description}>Only your birthday month and day are stored privately; your birth year is not stored. Only your username and country flag appear in the game ticker when you turn birthday display on.</Text>
           {loading ? <ActivityIndicator color="#2878D8" style={{ marginVertical: 22 }} /> : <>
             <Text style={styles.label}>Date of birth</Text>
             <TextInput
               value={dateOfBirth}
               onChangeText={setDateOfBirth}
-              placeholder="YYYY-MM-DD"
+              placeholder="MM-DD"
               placeholderTextColor="#8795A9"
               keyboardType="numbers-and-punctuation"
               maxLength={10}
