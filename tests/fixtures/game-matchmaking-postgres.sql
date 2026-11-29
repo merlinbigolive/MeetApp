@@ -10,7 +10,8 @@ $$;
 
 create schema if not exists auth;
 create table if not exists auth.users (
-  id uuid primary key
+  id uuid primary key,
+  raw_app_meta_data jsonb not null default '{}'::jsonb
 );
 
 drop schema if exists private cascade;
@@ -22,5 +23,6 @@ drop function if exists public.games_create_match_from_queue(text, uuid[]) casca
 
 create table if not exists public.profiles (
   id uuid primary key,
-  username text not null
+  username text not null,
+  country_code text
 );
