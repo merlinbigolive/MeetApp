@@ -19,7 +19,6 @@ create unique index if not exists public_user_id_one_original_per_owner
 
 alter table private.public_user_id_reservations enable row level security;
 revoke all on table private.public_user_id_reservations from public, anon, authenticated;
-revoke all on schema private from public, anon, authenticated;
 
 alter table public.profiles
   add column if not exists public_user_id text,
@@ -51,7 +50,7 @@ begin
       on conflict do nothing;
 
       get diagnostics v_reserved = row_count;
-      exit when v_reserved;
+      exit when v_reserved = 1;
     end loop;
 
     update public.profiles
@@ -66,6 +65,8 @@ create unique index if not exists profiles_public_user_id_unique
   on public.profiles(public_user_id);
 
 alter table public.profiles
+  alter column public_user_id set not null,
+  alter column original_public_user_id set not null,
   add constraint profiles_public_user_id_format
     check (public_user_id ~ '^[A-Za-z0-9]{4,6}$' and public_user_id <> '123456'),
   add constraint profiles_original_public_user_id_format
