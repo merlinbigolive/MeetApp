@@ -76,3 +76,12 @@ Deploy `supabase/functions/long-form-video-upload-intent` only after the migrati
 **Not implemented yet:** media-byte probing, codec validation, verified 720p/1080p tier-specific size checks, 15-minute/landscape verification by a trusted worker, transcoding, thumbnail generation, ready-state finalization, authorized playback URL issuance, and retryable orphan cleanup. Until those are implemented and tested, uploads cannot become playable and the profile VIDEOS tab must remain a placeholder. Do not enable the feature or mark any row `ready` manually.
 
 The initial upload-intent throttle is 3 requests per account per 10 minutes. Playback URL issuance is separately throttled to 60 requests per account per 10 minutes. Revisit both limits with abuse/cost testing before launch. No migration is applied to a live Supabase project by this repository change.
+
+
+## Initial Public User ID assignment
+
+Apply `supabase_public_user_id_initial_assignment.sql` only after the base `schema.sql` has created `public.profiles`. It creates a private reservation registry, assigns every existing profile a unique six-digit numeric ID (100000–999999, excluding 123456), and assigns the same format to newly inserted profiles. The original numeric ID remains reserved even if the account is later deleted.
+
+The migration also blocks direct client-side edits to either Public User ID column. It is a foundation only: custom-ID changes, six-month free-change eligibility, SVIP points, Premium annual entitlement/payment verification, and expiry reversion are deliberately not implemented. Those require separate trusted server-side workflows and tests. Do not show an enabled Change ID action or add the ID field to client queries until this migration has been staged and applied successfully.
+
+Validate backfill uniqueness, concurrent profile creation, permanent reservation after account deletion, and rejection of direct ID-column updates in a disposable Supabase project. This repository migration has not been applied to any live Supabase project; production application requires explicit owner approval.
