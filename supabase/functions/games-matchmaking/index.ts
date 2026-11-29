@@ -70,7 +70,10 @@ Deno.serve(async (request) => {
         p_gender: gender,
         p_opted_in: optedIn,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === "55000") return json({ error: "Leave the matchmaking queue or finish your game before changing this preference." }, 409);
+        throw error;
+      }
       return json({ ok: true, gender_matchmaking_opt_in: optedIn });
     }
 
@@ -106,7 +109,10 @@ Deno.serve(async (request) => {
         p_gender: gender,
         p_opted_in: optedIn,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === "55000") return json({ error: "Leave the matchmaking queue or finish your game before changing this preference." }, 409);
+        throw error;
+      }
     }
 
     // Make retries idempotent: if the response to an earlier join was lost,
