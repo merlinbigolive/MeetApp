@@ -23,7 +23,8 @@ test("admin announcement RPCs verify server-managed app metadata and audit edits
   assert.match(sql, /'admin', 'super_admin'/);
   assert.match(sql, /private\.games_marquee_audit/);
   assert.match(sql, /revoke all on function public\.games_marquee_admin_upsert[\s\S]*from public, anon, authenticated/i);
-  assert.match(edge, /user\.app_metadata\?\.meei_role/);\n  assert.match(edge, /isAdmin\(authData\.user\)/);
+  assert.match(edge, /user\.app_metadata\?\.meei_role/);
+  assert.match(edge, /isAdmin\(authData\.user\)/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
   assert.doesNotMatch(edge, /user_metadata/);
 });
