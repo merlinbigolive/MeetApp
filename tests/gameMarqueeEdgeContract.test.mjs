@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const sql = readFileSync(new URL("../supabase_games_marquee_draft.sql", import.meta.url), "utf8");
+const edge = readFileSync(new URL("../supabase/functions/games-marquee/index.ts", import.meta.url), "utf8");
+const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
+
+test("birthday storage stays private and feed includes only opted-in users", () => {
+  assert.match(sql, /private\.games_birthday_profiles/);
+  assert.match(sql, /bp\.opted_in = true/);
+  assert.match(sql, /to_char\(\(now\(\) at time zone bp\.time_zone\)::date, 'MM-DD'\)/);
+  assert.doesNotMatch(sql, /select\s+bp\.date_of_birth/i);
+  assert.match(sql, /revoke all on schema private from anon, authenticated/i);
+  assert.match(sql, /alter table private\.games_birthday_profiles enable row level security/i);
+});
+
+test("admin announcement RPCs verify server-managed app metadata and audit edits", () => {
+  assert.match(sql, /raw_app_meta_data\s*->>\s*'meei_role'/);
+  assert.match(sql, /'admin', 'super_admin'/);
+  assert.match(sql, /private\.games_marquee_audit/);
+  assert.match(sql, /revoke all on function public\.games_marquee_admin_upsert[\s\S]*from public, anon, authenticated/i);
+  assert.match(edge, /authData\.user\.app_metadata\?\.meei_role/);
+  assert.match(edge, /auth\.getUser\(jwt\)/);
+  assert.doesNotMatch(edge, /user_metadata/);
+});
+
+test("games marquee Edge Function is configured for its own JWT verification", () => {
+  assert.match(config, /\[functions\.games-marquee\]\s+verify_jwt = false/);
+  assert.match(edge, /auth\.getUser\(jwt\)/);
+  assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
+});
