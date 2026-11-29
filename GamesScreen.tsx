@@ -35,21 +35,16 @@ type MarqueeItem = {
 function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
   const offset = useRef(new Animated.Value(360)).current;
   const [items, setItems] = useState<MarqueeItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
-      if (!supabase) {
-        if (active) setLoaded(true);
-        return;
-      }
+      if (!supabase) return;
       const { data, error } = await supabase.functions.invoke('games-marquee', {
         body: { action: 'feed', game_type: gameType },
       });
       if (!active) return;
       if (!error && Array.isArray(data?.items)) setItems(data.items);
-      setLoaded(true);
     };
     void load();
     const interval = setInterval(() => { void load(); }, 30000);
@@ -59,9 +54,7 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
     };
   }, [gameType]);
 
-  const fallback = loaded && items.length === 0
-    ? '🎂 Birthday wishes and MEEi announcements'
-    : '🎂 Birthday wishes and MEEi announcements';
+  const fallback = '🎂 Birthday wishes and MEEi announcements';
   const textLength = items.length
     ? items.reduce((total, item) => total + (item.item_type === 'birthday'
       ? (item.username?.length || 0) + 28
@@ -89,9 +82,9 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
           {items.length === 0 ? fallback : items.map((item, index) => (
             <Text key={item.item_id || index}>
               {item.item_type === 'birthday' ? (
-                <>🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@{item.username || 'MEEi member'}</Text> {item.country_flag || '🌐'}　•　</>
+                <Text>🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@{item.username || 'MEEi member'}</Text> {item.country_flag || '🌐'}　•　</Text>
               ) : (
-                <>📢 {item.message || ''}　•　</>
+                <Text>📢 {item.message || ''}　•　</Text>
               )}
             </Text>
           ))}
