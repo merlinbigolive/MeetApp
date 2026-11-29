@@ -330,7 +330,7 @@ begin
 
   v_expected_count := case when p_game_type = 'ludo' then 4 else 2 end;
   if cardinality(p_user_ids) <> v_expected_count
-     or (select count(distinct candidate_id) from unnest(p_user_ids) as candidate_id) <> v_expected_count
+     or (select count(distinct candidate.candidate_id) from unnest(p_user_ids) as candidate(candidate_id)) <> v_expected_count
      or array_position(p_user_ids, null) is not null then
     raise exception 'Incorrect or duplicate player set' using errcode = '22023';
   end if;
