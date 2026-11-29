@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import {
   countryCodeToFlag,
-  isValidIsoDate,
+  isValidMonthDay,
   isValidTimeZone,
   normalizeMarqueeMessage,
 } from "../_shared/game-marquee.mjs";
@@ -69,7 +69,7 @@ Deno.serve(async (request) => {
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : null;
       return json({
-        date_of_birth: row?.date_of_birth ?? null,
+        birthday: row?.birthday_month && row?.birthday_day\n          ? String(row.birthday_month).padStart(2, '0') + '-' + String(row.birthday_day).padStart(2, '0')\n          : '',
         opted_in: row?.opted_in === true,
         time_zone: row?.time_zone || "UTC",
       });
@@ -79,19 +79,21 @@ Deno.serve(async (request) => {
       if (typeof body.opted_in !== "boolean") {
         return json({ error: "Choose whether your birthday may appear in the game ticker." }, 400);
       }
-      const dateOfBirth = body.date_of_birth === null ? null : body.date_of_birth;
-      if (dateOfBirth !== null && !isValidIsoDate(dateOfBirth)) {
-        return json({ error: "Enter a valid birthday date." }, 400);
+      const birthday = body.birthday === null ? null : body.birthday;
+      if (birthday !== null && !isValidMonthDay(birthday)) {
+        return json({ error: "Enter your birthday as MM-DD." }, 400);
       }
+      const [month, day] = birthday ? birthday.split("-").map(Number) : [null, null];
       const timeZone = body.time_zone === undefined ? "UTC" : body.time_zone;
       if (!isValidTimeZone(timeZone)) return json({ error: "Choose a valid time zone." }, 400);
-      if (dateOfBirth === null && body.opted_in) {
+      if (birthday === null && body.opted_in) {
         return json({ error: "Add your birthday before enabling birthday display." }, 400);
       }
 
       const { error } = await admin.rpc("games_marquee_set_my_birthday", {
         p_user_id: userId,
-        p_date_of_birth: dateOfBirth,
+        p_birthday_month: month,
+        p_birthday_day: day,
         p_opted_in: body.opted_in,
         p_time_zone: timeZone,
       });
