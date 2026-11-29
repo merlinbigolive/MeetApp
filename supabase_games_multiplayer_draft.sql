@@ -8,6 +8,7 @@
 --     chess legality, winner, or resulting board state as authoritative.
 --   * Realtime is notification-only; clients reload canonical state.
 --   * No entry fees, Diamonds, wagers, or cash rewards.
+--   * Gender matching data is private, voluntary, and used only for matchmaking.
 
 create schema if not exists private;
 
@@ -58,6 +59,33 @@ create table if not exists private.game_chat_messages (
   created_at timestamptz not null default now()
 );
 
+-- Gender is not present in the current public.profiles table. Keep this
+-- optional self-declared matching attribute private and separate from profile
+-- display data. A user must explicitly opt in before it affects matchmaking.
+create table if not exists private.game_matchmaking_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  matching_gender text not null default 'undisclosed'
+    check (matching_gender in ('male', 'female', 'undisclosed')),
+  opted_in boolean not null default false,
+  updated_at timestamptz not null default now(),
+  constraint game_matchmaking_gender_requires_opt_in
+    check (opted_in or matching_gender = 'undisclosed')
+);
+
+-- Pairwise history prevents repeatedly assigning the same same-gender
+-- opponents when alternatives exist. Ludo writes six pair rows per match;
+-- Chess writes one. Retain records independently of room cleanup.
+create table if not exists private.game_match_history (
+  id bigint generated always as identity primary key,
+  game_type text not null check (game_type in ('ludo', 'chess')),
+  user_id uuid not null references auth.users(id) on delete restrict,
+  opponent_user_id uuid not null references auth.users(id) on delete restrict,
+  matched_at timestamptz not null default now(),
+  constraint game_match_history_no_self_pair check (user_id <> opponent_user_id),
+  constraint game_match_history_pair_order check (user_id < opponent_user_id),
+  unique (game_type, user_id, opponent_user_id, matched_at)
+);
+
 create index if not exists game_rooms_waiting_match_idx
   on private.game_rooms (game_type, created_at)
   where status = 'waiting';
@@ -72,10 +100,18 @@ create index if not exists game_moves_room_order_idx
 create index if not exists game_chat_room_order_idx
   on private.game_chat_messages (room_id, created_at, id);
 
+create index if not exists game_match_history_user_recent_idx
+  on private.game_match_history (game_type, user_id, matched_at desc);
+
+create index if not exists game_match_history_opponent_recent_idx
+  on private.game_match_history (game_type, opponent_user_id, matched_at desc);
+
 alter table private.game_rooms enable row level security;
 alter table private.game_room_players enable row level security;
 alter table private.game_moves enable row level security;
 alter table private.game_chat_messages enable row level security;
+alter table private.game_matchmaking_profiles enable row level security;
+alter table private.game_match_history enable row level security;
 
 -- Intentionally no anon/authenticated table policies. Clients must use the
 -- authenticated server endpoint, which checks room membership and applies
@@ -83,5 +119,6 @@ alter table private.game_chat_messages enable row level security;
 revoke all on schema private from anon, authenticated;
 grant usage on schema private to service_role;
 grant all on private.game_rooms, private.game_room_players,
-  private.game_moves, private.game_chat_messages to service_role;
+  private.game_moves, private.game_chat_messages,
+  private.game_matchmaking_profiles, private.game_match_history to service_role;
 grant usage, select on all sequences in schema private to service_role;
