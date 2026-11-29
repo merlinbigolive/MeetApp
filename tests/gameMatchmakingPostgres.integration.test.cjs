@@ -39,6 +39,11 @@ test('game matchmaking queue and match creation are private and transaction-safe
     insert into auth.users(id) values
       ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}'), ('${U1}')
     on conflict (id) do nothing;
+    insert into public.profiles(id, username) values
+      ('${M1}', 'male_one'), ('${M2}', 'male_two'),
+      ('${F1}', 'female_one'), ('${F2}', 'female_two'),
+      ('${M3}', 'male_three'), ('${M4}', 'male_four'), ('${U1}', 'unknown_one')
+    on conflict (id) do update set username = excluded.username;
   `);
 
   await t.test('Ludo queue creates exactly four seats and six pair-history records', async () => {
@@ -84,6 +89,35 @@ test('game matchmaking queue and match creation are private and transaction-safe
       psql(asService(`select public.games_create_match_from_queue('ludo', array['${M1}'::uuid,'${M2}'::uuid,'${F1}'::uuid,'${F2}'::uuid]);`)),
       /no longer waiting|already in an active game/i,
     );
+
+
+    await t.test('game chat is text-only, member-only, and uses the canonical profile username', async () => {
+      const sent = await psql(asService(\`
+        select message_id || ':' || sender_username || ':' || message_body
+        from public.games_send_chat_message('\${M1}', '\${roomId}'::uuid, 'Hello team');
+      \`));
+      assert.match(sent.stdout.trim(), /^[0-9]+:male_one:Hello team$/);
+
+      const listed = await psql(asService(\`
+        select sender_username || ':' || message_body
+        from public.games_list_chat_messages('\${M2}', '\${roomId}'::uuid, null, 50);
+      \`));
+      assert.match(listed.stdout, /male_one:Hello team/);
+
+      await assert.rejects(
+        psql(asService(\`select * from public.games_send_chat_message('\${U1}', '\${roomId}'::uuid, 'Not a member');\`)),
+        /Only active room members/i,
+      );
+      await assert.rejects(
+        psql(asService(\`select * from public.games_list_chat_messages('\${U1}', '\${roomId}'::uuid, null, 50);\`)),
+        /Only room members/i,
+      );
+      await assert.rejects(
+        psql(asService(\`select * from public.games_send_chat_message('\${M1}', '\${roomId}'::uuid, repeat('x', 301));\`)),
+        /1 to 300 characters/i,
+      );
+    });
+
   });
 
   await t.test('rejects wrong player counts and duplicate player IDs', async () => {
