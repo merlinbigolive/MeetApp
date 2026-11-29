@@ -395,3 +395,36 @@ grant execute on function public.games_queue_join(uuid, text) to service_role;
 grant execute on function public.games_queue_leave(uuid, text) to service_role;
 grant execute on function public.games_matchmaking_candidates(text, integer) to service_role;
 grant execute on function public.games_create_match_from_queue(text, uuid[]) to service_role;
+
+
+create or replace function public.games_get_my_active_room(p_user_id uuid, p_game_type text)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_room_id uuid;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_game_type is null or p_game_type not in ('ludo', 'chess') then
+    raise exception 'Invalid active-room lookup' using errcode = '22023';
+  end if;
+
+  select r.id into v_room_id
+  from private.game_room_players rp
+  join private.game_rooms r on r.id = rp.room_id
+  where rp.user_id = p_user_id
+    and r.game_type = p_game_type
+    and r.status in ('waiting', 'active')
+    and rp.left_at is null
+  order by r.created_at desc
+  limit 1;
+  return v_room_id;
+end;
+$$;
+
+revoke all on function public.games_get_my_active_room(uuid, text) from public, anon, authenticated;
+grant execute on function public.games_get_my_active_room(uuid, text) to service_role;
