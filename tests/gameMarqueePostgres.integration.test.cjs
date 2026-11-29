@@ -49,17 +49,17 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       set username = excluded.username, country_code = excluded.country_code;
   `);
 
-  await t.test('only opted-in birthday username and country code enter the feed; DOB is not returned', async () => {
+  await t.test('only opted-in birthday username and country code enter the feed; birth year is not stored', async () => {
     await psql(asService(`
       select public.games_marquee_set_my_birthday(
         '${BIRTHDAY_USER}',
-        make_date(2000, extract(month from current_date)::integer, extract(day from current_date)::integer),
+        extract(month from current_date)::smallint,\n        extract(day from current_date)::smallint,
         true,
         'Asia/Kolkata'
       );
       select public.games_marquee_set_my_birthday(
         '${OPT_OUT_USER}',
-        make_date(2000, extract(month from current_date)::integer, extract(day from current_date)::integer),
+        extract(month from current_date)::smallint,\n        extract(day from current_date)::smallint,
         false,
         'America/New_York'
       );
@@ -76,7 +76,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
     assert.doesNotMatch(feed.stdout, /private_birthday|2000-/);
 
     const privateDate = await psql(`
-      select date_of_birth::text || ':' || opted_in::text
+      select birthday_month::text || '-' || birthday_day::text || ':' || opted_in::text
       from private.games_birthday_profiles
       where user_id = '${BIRTHDAY_USER}';
     `);
