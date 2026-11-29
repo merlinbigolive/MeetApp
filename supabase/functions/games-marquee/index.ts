@@ -69,7 +69,8 @@ Deno.serve(async (request) => {
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : null;
       return json({
-        birthday: row?.birthday_month && row?.birthday_day\n          ? String(row.birthday_month).padStart(2, '0') + '-' + String(row.birthday_day).padStart(2, '0')\n          : '',
+        birthday: row?.birthday_month && row?.birthday_day
+          ? String(row.birthday_month).padStart(2, '0') + '-' + String(row.birthday_day).padStart(2, '0')\n          : '',
         opted_in: row?.opted_in === true,
         time_zone: row?.time_zone || "UTC",
       });
