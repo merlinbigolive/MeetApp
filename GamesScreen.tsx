@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 type GameKind = 'Ludo' | 'Chess';
 type Message = { id: number; username: string; body: string };
@@ -19,6 +19,33 @@ const initialChess = [
   ['♙','♙','♙','♙','♙','♙','♙','♙'],
   ['♖','♘','♗','♕','♔','♗','♘','♖'],
 ];
+
+
+function GameAnnouncementMarquee() {
+  const offset = useRef(new Animated.Value(360)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(Animated.timing(offset, {
+      toValue: -620,
+      duration: 15000,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [offset]);
+
+  return (
+    <View style={styles.marqueeWrap} accessibilityLabel="Birthday and admin announcement marquee preview">
+      <View style={styles.marqueeLabel}><Text style={styles.marqueeLabelText}>MEEi</Text></View>
+      <View style={styles.marqueeViewport}>
+        <Animated.Text numberOfLines={1} style={[styles.marqueeText, { transform: [{ translateX: offset }] }]}>
+          🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@username</Text> 🇮🇳　　•　　📢 Admin announcement preview: Welcome to MEEi Games!
+        </Animated.Text>
+      </View>
+    </View>
+  );
+}
 
 export default function GamesScreen({ username = 'You' }: { username?: string }) {
   const [activeGame, setActiveGame] = useState<GameKind | null>(null);
@@ -243,7 +270,7 @@ const styles = StyleSheet.create({
   backText: { color: COLORS.ink, fontSize: 32, lineHeight: 34, marginTop: -5 },
   modalKicker: { color: '#4D80B9', fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
   modalTitle: { color: COLORS.ink, fontSize: 22, fontWeight: '900' },
-  gameContent: { padding: 16, paddingBottom: 30, gap: 15, alignItems: 'center' },
+  gameContent: { padding: 16, paddingBottom: 30, gap: 15, alignItems: 'center' },\n  marqueeWrap: { width: '100%', height: 42, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: 12, backgroundColor: '#10213B', borderWidth: 1, borderColor: '#D8B45B' },\n  marqueeLabel: { height: '100%', paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8B85B', zIndex: 1 },\n  marqueeLabelText: { color: '#10213B', fontSize: 9, fontWeight: '900', letterSpacing: 1 },\n  marqueeViewport: { flex: 1, overflow: 'hidden', justifyContent: 'center' },\n  marqueeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', width: 980 },\n  marqueeUsername: { fontWeight: '900', color: '#FFD978' },
   playersRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: '#FFFFFF', padding: 12, borderRadius: 15, borderWidth: 1, borderColor: COLORS.border },
   playerSeat: { alignItems: 'center', gap: 5 },
   playerDot: { width: 13, height: 13, borderRadius: 7 },
