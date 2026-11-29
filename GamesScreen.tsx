@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from './supabase';
+import GamesMarqueeAdminPanel from './GamesMarqueeAdminPanel';
+import GamesBirthdaySettings from './GamesBirthdaySettings';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 type GameKind = 'Ludo' | 'Chess';
@@ -54,6 +57,20 @@ export default function GamesScreen({ username = 'You' }: { username?: string })
   const [dice, setDice] = useState(6);
   const [chess, setChess] = useState(initialChess);
   const [selected, setSelected] = useState<[number, number] | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPanelVisible, setAdminPanelVisible] = useState(false);
+  const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return () => { active = false; };
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (!active || error) return;
+      const role = String(data.user?.app_metadata?.meei_role || '');
+      setIsAdmin(role === 'admin' || role === 'super_admin');
+    });
+    return () => { active = false; };
+  }, []);
 
   const sendMessage = () => {
     const body = draft.trim();
@@ -112,6 +129,17 @@ export default function GamesScreen({ username = 'You' }: { username?: string })
           <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>MEEi</Text></View>
         </View>
 
+        <View style={styles.utilityRow}>
+          <Pressable onPress={() => setBirthdaySettingsVisible(true)} style={styles.utilityButton}>
+            <Text style={styles.utilityText}>🎂 Birthday settings</Text>
+          </Pressable>
+          {isAdmin ? (
+            <Pressable onPress={() => setAdminPanelVisible(true)} style={[styles.utilityButton, styles.adminUtilityButton]}>
+              <Text style={[styles.utilityText, styles.adminUtilityText]}>Games Marquee Admin</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
         <Pressable onPress={() => openGame('Ludo')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open four-player Ludo">
           <View style={[styles.cardArtwork, styles.ludoArtwork]}>
             <View style={styles.ludoMiniBoard}>
@@ -164,6 +192,9 @@ export default function GamesScreen({ username = 'You' }: { username?: string })
         </Pressable>
         <Text style={styles.footer}>More games may be added to MEEi Games in the future.</Text>
       </ScrollView>
+
+      <GamesMarqueeAdminPanel visible={adminPanelVisible} onClose={() => setAdminPanelVisible(false)} />
+      <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
 
       <Modal visible={!!activeGame} animationType="slide" onRequestClose={() => setActiveGame(null)}>
         <View style={styles.modalPage}>
@@ -244,6 +275,11 @@ const styles = StyleSheet.create({
   subtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
   headerBadge: { width: 52, height: 52, borderRadius: 17, backgroundColor: COLORS.navy, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#49658C' },
   headerBadgeText: { color: '#DCEBFF', fontSize: 15, fontWeight: '900', letterSpacing: 1.5 },
+  utilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  utilityButton: { backgroundColor: '#EAF2FC', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
+  utilityText: { color: '#2B6EB8', fontSize: 10, fontWeight: '900' },
+  adminUtilityButton: { backgroundColor: '#10213B' },
+  adminUtilityText: { color: '#FFFFFF' },
   gameCard: { backgroundColor: COLORS.white, borderRadius: 23, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden', shadowColor: '#23466F', shadowOpacity: 0.09, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   cardArtwork: { height: 150, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   ludoArtwork: { backgroundColor: '#DCEBFA' }, chessArtwork: { backgroundColor: '#E5ECF6' },
