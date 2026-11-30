@@ -9,7 +9,7 @@ Status: feature-branch implementation and review-only SQL draft. Nothing in this
 - Passes the exact raw request body and Authorization header to signature verification; it never parses and re-serializes the payload first.
 - Normalizes only `participant_joined`, `participant_left`, `participant_connection_aborted`, and `room_finished`.
 - Excludes service/non-account identities and the creator from viewer-presence intervals.
-- Persists minimal event metadata through one database RPC. The unique LiveKit event UUID makes retries idempotent.
+- Persists minimal event metadata through one database RPC. The unique LiveKit event UUID makes retries idempotent. Signed events that arrive before the app creates its live-session row remain pending and are replayed in event-time order when a later event for that room arrives.
 - Does not store full webhook payloads, chat messages, tokens, or authorization headers.
 
 ## Required deployment order (not performed)

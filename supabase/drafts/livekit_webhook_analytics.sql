@@ -10,6 +10,7 @@ create table if not exists public.livekit_webhook_events (
   participant_sid text,
   event_created_at timestamptz not null,
   received_at timestamptz not null default now(),
+  processed_at timestamptz,
   constraint livekit_webhook_event_name_check check (
     event_name in (
       'participant_joined',
@@ -27,6 +28,10 @@ create table if not exists public.livekit_webhook_events (
         and char_length(participant_sid) between 1 and 128)
   )
 );
+
+create index if not exists livekit_webhook_events_pending_room_idx
+  on public.livekit_webhook_events(room_name, event_created_at, received_at)
+  where processed_at is null;
 
 create table if not exists public.live_participant_presence (
   session_id uuid not null references public.live_sessions(id) on delete cascade,
@@ -72,6 +77,8 @@ declare
   v_session_id uuid;
   v_creator_id uuid;
   v_inserted integer;
+  v_event record;
+  v_processed integer := 0;
 begin
   if p_event_name not in (
     'participant_joined',
@@ -99,9 +106,6 @@ begin
   on conflict (event_id) do nothing;
 
   get diagnostics v_inserted = row_count;
-  if v_inserted = 0 then
-    return jsonb_build_object('duplicate', true);
-  end if;
 
   select ls.id, ls.user_id
     into v_session_id, v_creator_id
@@ -110,48 +114,74 @@ begin
   order by ls.created_at desc
   limit 1;
 
-  -- A room may emit room_started/creator-join before activation creates its session.
-  -- Keep the signed event ledger; only correlate presence once the session exists.
+  -- Signed events received before the app activates its live_sessions row stay
+  -- pending. The next event for this room replays all pending events in order.
   if v_session_id is null then
-    return jsonb_build_object('duplicate', false, 'correlated', false);
+    return jsonb_build_object('duplicate', v_inserted = 0, 'correlated', false);
   end if;
 
-  if p_event_name = 'room_finished' then
-    update public.live_participant_presence
-       set left_at = greatest(joined_at, p_event_created_at)
-     where session_id = v_session_id and left_at is null;
-  elsif p_participant_identity is not null
-        and p_participant_identity <> v_creator_id
-        and exists (select 1 from public.profiles p where p.id = p_participant_identity) then
-    if p_event_name = 'participant_joined' then
-      insert into public.live_participant_presence (
-        session_id, participant_sid, viewer_id, joined_at
-      ) values (
-        v_session_id, p_participant_sid, p_participant_identity, p_event_created_at
-      )
-      on conflict (session_id, participant_sid) do update
-        set joined_at = least(
-          public.live_participant_presence.joined_at,
-          excluded.joined_at
-        );
-    else
-      -- A leave delivered before its join is stored as a zero-duration interval.
-      -- This deliberately under-counts rather than inventing watch time.
-      insert into public.live_participant_presence (
-        session_id, participant_sid, viewer_id, joined_at, left_at
-      ) values (
-        v_session_id, p_participant_sid, p_participant_identity,
-        p_event_created_at, p_event_created_at
-      )
-      on conflict (session_id, participant_sid) do update
-        set left_at = greatest(
-          public.live_participant_presence.joined_at,
-          coalesce(public.live_participant_presence.left_at, excluded.left_at)
-        );
+  for v_event in
+    select *
+    from public.livekit_webhook_events
+    where room_name = p_room_name
+      and processed_at is null
+    order by event_created_at, received_at, event_id
+    for update
+  loop
+    if v_event.event_name = 'room_finished' then
+      update public.live_participant_presence
+         set left_at = greatest(joined_at, v_event.event_created_at)
+       where session_id = v_session_id and left_at is null;
+    elsif v_event.participant_identity is not null
+          and v_event.participant_identity <> v_creator_id
+          and exists (
+            select 1 from public.profiles p
+            where p.id = v_event.participant_identity
+          ) then
+      if v_event.event_name = 'participant_joined' then
+        insert into public.live_participant_presence (
+          session_id, participant_sid, viewer_id, joined_at
+        ) values (
+          v_session_id, v_event.participant_sid,
+          v_event.participant_identity, v_event.event_created_at
+        )
+        on conflict (session_id, participant_sid) do update
+          set joined_at = least(
+            public.live_participant_presence.joined_at,
+            excluded.joined_at
+          );
+      else
+        -- A leave/aborted event without a matching join is zero-duration,
+        -- avoiding fabricated watch time.
+        insert into public.live_participant_presence (
+          session_id, participant_sid, viewer_id, joined_at, left_at
+        ) values (
+          v_session_id, v_event.participant_sid,
+          v_event.participant_identity, v_event.event_created_at,
+          v_event.event_created_at
+        )
+        on conflict (session_id, participant_sid) do update
+          set left_at = greatest(
+            public.live_participant_presence.joined_at,
+            coalesce(
+              public.live_participant_presence.left_at,
+              excluded.left_at
+            )
+          );
+      end if;
     end if;
-  end if;
 
-  return jsonb_build_object('duplicate', false, 'correlated', true);
+    update public.livekit_webhook_events
+       set processed_at = now()
+     where event_id = v_event.event_id;
+    v_processed := v_processed + 1;
+  end loop;
+
+  return jsonb_build_object(
+    'duplicate', v_inserted = 0,
+    'correlated', true,
+    'processed_events', v_processed
+  );
 end;
 $$;
 

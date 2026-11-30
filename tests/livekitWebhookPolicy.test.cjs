@@ -88,3 +88,17 @@ test('analytics SQL is idempotent, server-only and records verified connection i
   assert.match(sql, /room_finished/);
   assert.match(sql, /p_participant_identity <> v_creator_id/i);
 });
+
+test('database persistence failures return retryable 5xx, not signature 401', () => {
+  const source = readFileSync(join(__dirname, '..', 'supabase/functions/livekit-webhook/index.ts'), 'utf8');
+  assert.match(source, /LiveKit webhook signature verification failed:[\\s\\S]*?return json\\(\\{ error: "Invalid LiveKit webhook signature\\." \\}, 401\\)/);
+  assert.match(source, /LiveKit webhook persistence failed:[\\s\\S]*?return json\\(\\{ error: "Webhook could not be recorded\\." \\}, 500\\)/);
+});
+
+test('unmatched signed events remain pending and replay after the live session exists', () => {
+  const sql = readFileSync(join(__dirname, '..', 'supabase/drafts/livekit_webhook_analytics.sql'), 'utf8');
+  assert.match(sql, /processed_at timestamptz/i);
+  assert.match(sql, /where processed_at is null/i);
+  assert.match(sql, /order by event_created_at, received_at, event_id/i);
+  assert.match(sql, /processed_events/i);
+});

@@ -26,24 +26,44 @@ Deno.serve(async (request) => {
     return json({ error: "Webhook receiver is not configured." }, 500);
   }
 
+  // Signature verification must receive the exact raw body.
+  let rawBody: string;
   try {
-    // Signature verification hashes the exact raw request body. Never parse/re-encode it first.
-    const rawBody = await request.text();
-    if (!rawBody || new TextEncoder().encode(rawBody).byteLength > 1_048_576) {
-      return json({ error: "Invalid webhook body size." }, 413);
-    }
-    const authorization = request.headers.get("authorization") ?? "";
-    const receiver = new WebhookReceiver(livekitApiKey, livekitApiSecret);
-    const verifiedEvent = await receiver.receive(rawBody, authorization);
-    const event = normalizeLiveKitWebhookEvent(verifiedEvent);
+    rawBody = await request.text();
+  } catch (error) {
+    console.warn("Could not read LiveKit webhook body:", String(error));
+    return json({ error: "Could not read webhook body." }, 400);
+  }
+  if (!rawBody || new TextEncoder().encode(rawBody).byteLength > 1_048_576) {
+    return json({ error: "Invalid webhook body size." }, 413);
+  }
 
-    if (event.ignored) {
-      return json({ ok: true, ignored: true });
-    }
+  const authorization = request.headers.get("authorization") ?? "";
+  const receiver = new WebhookReceiver(livekitApiKey, livekitApiSecret);
+  let verifiedEvent;
+  try {
+    verifiedEvent = await receiver.receive(rawBody, authorization);
+  } catch (error) {
+    console.warn("LiveKit webhook signature verification failed:", String(error));
+    return json({ error: "Invalid LiveKit webhook signature." }, 401);
+  }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+  let event;
+  try {
+    event = normalizeLiveKitWebhookEvent(verifiedEvent);
+  } catch (error) {
+    console.warn("LiveKit webhook payload validation failed:", String(error));
+    return json({ error: "Invalid LiveKit webhook payload." }, 400);
+  }
+
+  if (event.ignored) {
+    return json({ ok: true, ignored: true });
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  try {
     const { data, error } = await admin.rpc("ingest_livekit_webhook_event", {
       p_event_id: event.eventId,
       p_event_name: event.eventName,
@@ -54,13 +74,13 @@ Deno.serve(async (request) => {
     });
     if (error) {
       console.error("LiveKit webhook persistence failed:", error.message);
+      // Return 5xx so LiveKit can retry transient persistence failures.
       return json({ error: "Webhook could not be recorded." }, 500);
     }
 
     return json({ ok: true, duplicate: data?.duplicate === true });
   } catch (error) {
-    // Invalid signatures and malformed payloads are rejected; no client data is trusted.
-    console.warn("LiveKit webhook verification or processing failed:", String(error));
-    return json({ error: "Invalid LiveKit webhook." }, 401);
+    console.error("LiveKit webhook persistence request failed:", String(error));
+    return json({ error: "Webhook could not be recorded." }, 500);
   }
 });
