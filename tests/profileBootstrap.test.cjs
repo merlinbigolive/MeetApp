@@ -100,7 +100,7 @@ test('retries with the deterministic fallback username after primary insert fail
       if (inserted.length === 1) throw Object.assign(new Error('username already taken'), { code: '23505' });
     },
   });
-  assert.deepEqual(result, { created: true, username: 'user_1234567890abcdef' });
+  assert.deepEqual(result, { created: true, username: 'member_1234567890abcdef' });
   assert.equal(inserted.length, 2);
   assert.equal(inserted[1].username, 'member_1234567890abcdef');
 });

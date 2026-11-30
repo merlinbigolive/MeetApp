@@ -622,7 +622,10 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
             </View>
             <View style={styles.liveOverlay}>
               <View>
-                <Text style={styles.livePill}>● LIVE</Text>
+                <View style={styles.premiumCreatorCard}>
+                  <Text style={styles.premiumCreatorEyebrow}>MEEi PREMIUM</Text>
+                  <Text style={styles.premiumCreatorName} numberOfLines={1}>{creatorName || "MEEi Creator"}</Text>
+                </View>
                 <Text style={styles.liveTitle}>{title}</Text>
                 {pkBattle?.status === "active" && <Text style={styles.pkTimer}>⚔ PK {Math.floor(pkSecondsRemaining / 60)}:{String(pkSecondsRemaining % 60).padStart(2, "0")}</Text>}
                 {pkBattle?.status === "invited" && isCreator && pkBattle?.invite_is_outgoing && <Text style={styles.pkTimer}>PK invitation sent…</Text>}
@@ -919,7 +922,9 @@ const styles = StyleSheet.create({
   cameraPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   cameraText: { color: "#FFFFFF" },
   liveOverlay: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  livePill: { color: "#FFFFFF", backgroundColor: "#E5394D", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, fontWeight: "900", alignSelf: "flex-start" },
+  premiumCreatorCard: { minWidth: 150, maxWidth: 230, backgroundColor: "#101E2FEE", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
+  premiumCreatorEyebrow: { color: "#D6B45D", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  premiumCreatorName: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   liveTitle: { color: "#FFFFFF", fontWeight: "800", marginTop: 8, textShadowColor: "#000000", textShadowRadius: 5 },
   endButton: { backgroundColor: "#E5394D", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12, minWidth: 84, alignItems: "center" },
   endText: { color: "#FFFFFF", fontWeight: "800" },

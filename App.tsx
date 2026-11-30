@@ -473,6 +473,7 @@ export default function App() {
   const [unblockingUserId, setUnblockingUserId] = useState<string | null>(null);
   const [liveStudioVisible, setLiveStudioVisible] = useState(false);
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
+  const [liveJoinCreatorName, setLiveJoinCreatorName] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingMediaKinds, setUploadingMediaKinds] = useState<Record<'avatar' | 'cover' | 'post', boolean>>({ avatar: false, cover: false, post: false });
   const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset } | null>(null);
@@ -2812,6 +2813,7 @@ export default function App() {
           const uri = liveMediaUrls[creator.session_id];
           return <Pressable key={creator.session_id} onPress={() => {
             setLiveJoinSessionId(creator.session_id);
+            setLiveJoinCreatorName(creator.display_name || creator.username || 'MEEi Creator');
             setLiveStudioVisible(true);
           }} style={s.liveCard}>
             {uri ? <Image source={{ uri }} style={s.liveCardImage} resizeMode="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
@@ -2996,7 +2998,7 @@ export default function App() {
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
-      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
+      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={liveJoinSessionId ? liveJoinCreatorName : name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); }} />
       <View style={{flex:1}}>
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
@@ -3007,18 +3009,25 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={[s.nav, { height: 72 + safeAreaInsets.bottom, paddingBottom: Math.max(6, safeAreaInsets.bottom) }]}>
-        {(['Home','Search','Live','Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
+      <View style={[s.nav, { height: 78 + Math.max(18, safeAreaInsets.bottom), paddingBottom: Math.max(20, safeAreaInsets.bottom + 10) }]}>
+        {(['Home','Search','Live'] as const).map((item) => {
+          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
             <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item === 'Videos' ? 'Videos' : item}</Text>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
           <Text style={s.navLabel}>Create</Text>
         </Pressable>
+        {(['Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
+          const icons = { Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
+          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
+            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
+          </Pressable>;
+        })}
         {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
           <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
           <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
@@ -3216,19 +3225,14 @@ export default function App() {
               <View><Text style={s.sectionTitle}>Create on MEEi</Text><Text style={s.hint}>Share a moment or start a live session</Text></View>
               <Pressable onPress={() => setCreateMenuVisible(false)}><Ionicons name="close-circle" size={25} color={C.muted}/></Pressable>
             </View>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('reels'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
-              <View style={[s.createMenuIcon,{backgroundColor:'#EAF5FF'}]}><Ionicons name="videocam" size={23} color={C.cyan}/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Reel</Text><Text style={s.createMenuSubtitle}>Make and publish a short video</Text></View>
-              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-            </Pressable>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveStudioVisible(true); }}>
-              <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
-              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-            </Pressable>
             <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('videos'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
               <View style={[s.createMenuIcon,{backgroundColor:'#EAFBF3'}]}><Ionicons name="images" size={23} color="#239B68"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Post</Text><Text style={s.createMenuSubtitle}>Share a photo or a longer video</Text></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Post</Text><Text style={s.createMenuSubtitle}>Share a photo or video</Text></View>
+              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+            </Pressable>
+            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); setLiveStudioVisible(true); }}>
+              <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
           </Pressable>
