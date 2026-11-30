@@ -69,7 +69,7 @@ test('rejects malformed event IDs, timestamps, rooms and participant metadata', 
 
 test('webhook endpoint verifies the exact raw body before parsing or persistence', () => {
   const source = readFileSync(join(__dirname, '..', 'supabase/functions/livekit-webhook/index.ts'), 'utf8');
-  assert.match(source, /const rawBody = await request\.text\(\)/);
+  assert.match(source, /rawBody = await request\.text\(\)/);
   assert.match(source, /receiver\.receive\(rawBody, authorization\)/);
   assert.match(source, /WebhookReceiver\(livekitApiKey, livekitApiSecret\)/);
   assert.doesNotMatch(source, /request\.json\(\)/);

@@ -31,7 +31,8 @@ begin
          set left_at = greatest(joined_at, v_event.event_created_at)
        where session_id = new.id
          and left_at is null;
-    elsif v_event.participant_identity is not null
+    elsif v_event.event_name in ('participant_left', 'participant_connection_aborted')
+          and v_event.participant_identity is not null
           and v_event.participant_identity <> new.user_id
           and exists (
             select 1
