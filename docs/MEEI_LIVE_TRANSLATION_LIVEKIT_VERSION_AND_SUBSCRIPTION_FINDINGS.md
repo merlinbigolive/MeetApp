@@ -9,13 +9,20 @@ The current package.json declares:
 - `@livekit/react-native-webrtc`: `^150.2.0`
 - `livekit-client`: `^2.25.0`
 
-The inspected repository tree contains no npm, Yarn, pnpm, or Bun lockfile. Therefore the exact resolved versions used by an Android build cannot be established from the repository snapshot. A caret range is not an exact pin. Do not describe the app's installed versions as confirmed until the build's resolved dependency graph or a committed lockfile is available.
+The inspected repository tree contains no committed npm, Yarn, pnpm, or Bun lockfile. However, GitHub Actions run **#545** (run ID `46513400017`, built from commit `ac4f487233288418f694b79e5801ab79dc3f1acc`) generated and uploaded a temporary `package-lock.json` artifact named `meei-npm-lockfile`. Inspection of that exact CI artifact confirmed these resolved versions for that run:
+
+- `@livekit/react-native`: **3.2.0**
+- `@livekit/react-native-webrtc`: **150.2.0**
+- `@livekit/react-native-expo-plugin`: **1.2.0**
+- `livekit-client`: **2.26.0**
+
+This is stronger than the declared caret ranges, but the generated lockfile was an ephemeral CI artifact, not a committed dependency lock. The app's source still does not pin this complete dependency graph. Because the following commit only changed SQL/test files and did not change package manifests, these resolutions are relevant evidence for the current feature branch; a later dependency change or rebuild may resolve differently.
 
 ## Official SDK/API findings
 
 The LiveKit React Native package source identifies `@livekit/react-native` version 3.2.0. The earlier source inspection of its LiveKitRoom component showed a `connectOptions` prop passed through to the room connection. This confirms the documented API shape for that package release, but does not prove MEEi currently resolves exactly that release.
 
-LiveKit JS Client SDK v2.25.0 reference documents:
+The checked-in source currently imports `RoomEvent` from `livekit-client`. The available official event reference documents the following contract (the CI lockfile resolves JS client 2.26.0, while the published reference page surfaced during this review is v2.25.0; the minor-version difference must be treated as a remaining exact-version verification item):
 - `RoomEvent.TrackPublished`: only fires for tracks published after the local participant joined; it does not replay already-published tracks.
 - `RoomEvent.TrackSubscribed`: confirms the local participant has successfully subscribed and provides the remote track, publication and participant.
 - `RoomEvent.TrackSubscriptionFailed`: subscription failure notification.
@@ -39,7 +46,7 @@ LiveKit's track-subscription guide states that `autoSubscribe` defaults to true.
 
 ## Required before app integration
 
-- Obtain an exact dependency resolution from the Android build (or add a project-approved lockfile in a separately reviewed change).
+- Preserve the CI-generated lockfile artifact for any later dependency comparison; decide separately whether to commit a project-approved lockfile.
 - Validate the resolved React Native LiveKit and JS client versions together.
 - Confirm the React Native wrapper's RoomContext and event API for those exact resolved versions.
 - Add isolated unit tests for initial-publication enumeration, future publications, duplicate events, unsubscribe/unpublish, participant departure, disconnect and disposal.
