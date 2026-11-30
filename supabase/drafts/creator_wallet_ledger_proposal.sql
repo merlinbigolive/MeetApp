@@ -25,9 +25,9 @@ create table if not exists public.wallet_transactions (
   id uuid primary key default gen_random_uuid(),
   source_event_type text not null,
   source_event_id text not null,
+  transaction_group_id uuid not null default gen_random_uuid(),
   idempotency_key text not null,
   currency text not null check (currency in ('BEANS','DIAMONDS','SVIP_POINTS')),
-  status text not null default 'POSTED' check (status in ('POSTED','REVERSED')),
   initiated_by uuid references auth.users(id) on delete restrict,
   reverses_transaction_id uuid references public.wallet_transactions(id) on delete restrict,
   metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
@@ -98,6 +98,26 @@ drop policy if exists creator_withdrawal_select_own on public.creator_withdrawal
 create policy creator_withdrawal_select_own on public.creator_withdrawal_requests for select to authenticated
   using (creator_user_id = (select auth.uid()));
 
+-- Enforce append-only journal rows, including against accidental privileged mutations.
+create or replace function public.reject_wallet_ledger_mutation()
+returns trigger
+language plpgsql
+as $
+begin
+  raise exception 'Wallet journal rows are immutable; post a compensating transaction instead.';
+end;
+$;
+
+drop trigger if exists wallet_transactions_immutable on public.wallet_transactions;
+create trigger wallet_transactions_immutable
+  before update or delete on public.wallet_transactions
+  for each row execute function public.reject_wallet_ledger_mutation();
+
+drop trigger if exists wallet_entries_immutable on public.wallet_entries;
+create trigger wallet_entries_immutable
+  before update or delete on public.wallet_entries
+  for each row execute function public.reject_wallet_ledger_mutation();
+
 -- No client INSERT/UPDATE/DELETE policies are created.
 -- Verify existing grants/default privileges in staging before any future deployment.
 -- A trusted posting RPC must authenticate server-side, lock/recheck accounts, validate
@@ -106,11 +126,11 @@ create policy creator_withdrawal_select_own on public.creator_withdrawal_request
 -- It must reject client-provided balance, price, creator credit, status and score.
 -- Posted entries are immutable; corrections use compensating reversal transactions.
 -- A gift spanning Diamonds and Beans needs separately balanced currency transactions
--- linked to one event group; no conversion rate or creator-share formula is implied.
+-- linked by transaction_group_id; no conversion rate or creator-share formula is implied.
 -- Withdrawal request is not payment; PAID requires authorized settlement and provider proof.
 
 comment on table public.wallet_accounts is 'DESIGN PROPOSAL only; not activated.';
-comment on table public.wallet_transactions is 'DESIGN PROPOSAL only; trusted posting RPC required.';
+comment on table public.wallet_transactions is 'DESIGN PROPOSAL only; immutable header; trusted posting RPC required.';
 comment on table public.wallet_entries is 'DESIGN PROPOSAL only; append-only balanced journal.';
 comment on table public.creator_withdrawal_requests is 'DESIGN PROPOSAL only; request is not payout.';
 rollback;
