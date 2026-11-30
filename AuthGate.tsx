@@ -4,7 +4,6 @@ import {
   StyleSheet, Text, View,
 } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
-import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 import { ensureProfileExists } from './profileBootstrap';
@@ -92,7 +91,8 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
     setBusy(true);
     setMessage('');
     try {
-      const redirectTo = Linking.createURL('auth/callback');
+      // Keep the native callback URI explicit; do not depend on Expo Linking helpers at runtime.
+      const redirectTo = 'meetapp://auth/callback';
       const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -103,6 +103,9 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
       if (error) throw error;
       if (!data.url) throw new Error('Google sign-in could not be started. Please try again.');
 
+      if (typeof WebBrowser.openAuthSessionAsync !== 'function') {
+        throw new Error('The Android browser sign-in module is unavailable in this build.');
+      }
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (result.type === 'cancel' || result.type === 'dismiss') {
         setMessage('Google sign-in was cancelled.');
@@ -113,14 +116,13 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
         return;
       }
 
-      const callback = Linking.parse(result.url);
-      const params = callback.queryParams || {};
-      const callbackError = typeof params.error_description === 'string'
-        ? params.error_description
-        : typeof params.error === 'string' ? params.error : '';
+      const callbackUrl = new URL(result.url);
+      const callbackError = callbackUrl.searchParams.get('error_description')
+        || callbackUrl.searchParams.get('error')
+        || '';
       if (callbackError) throw new Error(callbackError);
 
-      const code = typeof params.code === 'string' ? params.code : '';
+      const code = callbackUrl.searchParams.get('code') || '';
       if (!code) throw new Error('Google did not return a valid sign-in code. Check the Supabase redirect settings.');
       const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
