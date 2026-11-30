@@ -1,5 +1,3 @@
-const { isReservedUsername } = require('./profileValidation');
-
 function buildProfileBootstrapPayloads(user) {
   // Google is used only as the authentication provider. Never copy email or
   // provider metadata into the public MEEi profile.
@@ -16,7 +14,7 @@ function buildProfileBootstrapPayloads(user) {
 
   return {
     primary: { ...payload },
-    fallback: { ...payload },
+    fallback: { ...payload, username: 'member_' + stableId.slice(0, 16) },
   };
 }
 

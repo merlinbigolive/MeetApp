@@ -9,7 +9,7 @@ function isProfileSessionOwner(sessionUserId, loadedProfileUserId) {
 }
 
 function isSystemGeneratedUsername(value) {
-  return /^user_[a-f0-9]{16}$/i.test(String(value || ''));
+  return /^(?:user|member)_[a-f0-9]{16}$/i.test(String(value || ''));
 }
 
 function getVisibleProfileUsername(value) {

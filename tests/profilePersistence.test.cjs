@@ -237,6 +237,8 @@ test('profile writes require the same signed-in account whose profile was loaded
 test('hides internal bootstrap usernames from public profile presentation', () => {
   const { getVisibleProfileUsername, isSystemGeneratedUsername } = require('../profilePersistence');
   assert.equal(isSystemGeneratedUsername('user_1234567890abcdef'), true);
+  assert.equal(isSystemGeneratedUsername('member_1234567890abcdef'), true);
   assert.equal(getVisibleProfileUsername('user_1234567890abcdef'), '');
+  assert.equal(getVisibleProfileUsername('member_1234567890abcdef'), '');
   assert.equal(getVisibleProfileUsername('creator_123'), 'creator_123');
 });

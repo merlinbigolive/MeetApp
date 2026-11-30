@@ -14,7 +14,7 @@ const user = {
 test('creates an internal non-email username while keeping public name and username blank', () => {
   const payloads = buildProfileBootstrapPayloads(user);
   for (const payload of [payloads.primary, payloads.fallback]) {
-    assert.equal(payload.username, 'user_1234567890abcdef');
+    assert.equal(payload.username, payload === payloads.primary ? 'user_1234567890abcdef' : 'member_1234567890abcdef');
     assert.equal(payload.display_name, '');
     assert.equal(payload.id, user.id);
   }
@@ -102,7 +102,7 @@ test('retries with the deterministic fallback username after primary insert fail
   });
   assert.deepEqual(result, { created: true, username: 'user_1234567890abcdef' });
   assert.equal(inserted.length, 2);
-  assert.equal(inserted[1].username, 'user_1234567890abcdef');
+  assert.equal(inserted[1].username, 'member_1234567890abcdef');
 });
 
 test('reports the fallback insert error when both username attempts fail', async () => {
@@ -112,7 +112,7 @@ test('reports the fallback insert error when both username attempts fail', async
       findProfile: async () => false,
       insertProfile: async payload => {
         throw Object.assign(
-          new Error(payload.username.startsWith('user_') ? 'fallback rejected' : 'primary rejected'),
+          new Error(payload.username.startsWith('member_') ? 'fallback rejected' : 'primary rejected'),
           { code: '23505' },
         );
       },
