@@ -2494,7 +2494,7 @@ export default function App() {
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && <Pressable onPress={() => setCustomVipVisible(true)} style={{ marginTop: 10, width: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D6A83F', backgroundColor: C.panel, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D6A83F', backgroundColor: C.panel, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Ionicons name="diamond-outline" size={18} color="#D6A83F"/>
             <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
           </Pressable>}
@@ -3105,7 +3105,7 @@ export default function App() {
                 <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={s.infoText}>Message sound</Text><Text style={s.hint}>Play the MEEi Cuckoo sound for new messages</Text></View>
                 <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
-                  <Ionicons name={messageSoundEnabled ? 'toggle' : 'toggle-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
+                  <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
                 </Pressable>
               </View>
             </View>
