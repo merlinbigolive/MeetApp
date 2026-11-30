@@ -2495,8 +2495,8 @@ export default function App() {
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D6A83F', backgroundColor: C.panel, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Ionicons name="diamond-outline" size={18} color="#D6A83F"/>
+          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 16, borderWidth: 1, borderColor: C.accentBorder, backgroundColor: C.accentSoft, paddingVertical: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Ionicons name="diamond-outline" size={18} color={C.cyan}/>
             <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
           </Pressable>}
         </>}
@@ -3553,7 +3553,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   tileImage:{width:'100%',height:'100%'},tileLabel:{color:C.muted,fontSize:10,marginTop:5,fontWeight:'700'},
   videoTile:{alignItems:'center',justifyContent:'center',gap:4},videoText:{color:C.cyan,fontSize:9,fontWeight:'900'},
   remove:{position:'absolute',top:5,right:5,width:23,height:23,borderRadius:12,backgroundColor:'#0009',alignItems:'center',justifyContent:'center'},
-  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:18,paddingBottom:24,paddingHorizontal:18,position:'relative',overflow:'hidden'},
+  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:20,paddingBottom:24,paddingHorizontal:18,marginHorizontal:14,marginTop:12,position:'relative',overflow:'hidden',backgroundColor:C.panel,borderRadius:24,borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.07,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
   coverBackdrop:{position:'absolute',top:0,left:0,right:0,height:190,backgroundColor:'#B9E2F8',overflow:'hidden'},
   coverBackdropImage:{width:'100%',height:'100%',resizeMode:'cover'},
   coverBackdropVideo:{width:'100%',height:'100%',backgroundColor:'#70B6D8',alignItems:'center',justifyContent:'center'},
@@ -3567,7 +3567,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   nameLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},name:{color:C.text,fontSize:23,fontWeight:'900',letterSpacing:0.2},
   verified:{width:17,height:17,borderRadius:9,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
   username:{color:C.muted,fontSize:12,marginTop:4},bio:{color:C.subtleText,fontSize:12,lineHeight:18,textAlign:'center',marginTop:8,maxWidth:310},
-  websiteLine:{flexDirection:'row',alignItems:'center',gap:6,marginTop:8},website:{color:C.cyan,fontSize:12,fontWeight:'700'},
+  websiteLine:{flexDirection:'row',alignItems:'center',gap:7,marginTop:10,paddingHorizontal:13,paddingVertical:9,borderRadius:14,backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.accentBorder},website:{color:C.cyan,fontSize:12,fontWeight:'800'},
   stats:{flexDirection:'row',borderWidth:1,borderColor:C.border,borderRadius:20,backgroundColor:C.panel,paddingVertical:16,paddingHorizontal:5,shadowColor:'#000000',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2},
   stat:{flex:1,alignItems:'center'},statNum:{color:C.text,fontSize:17,fontWeight:'900'},statLabel:{color:C.muted,fontSize:10,marginTop:4},
   actions:{flexDirection:'row',gap:10},primary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,shadowColor:C.pink,shadowOpacity:0.18,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
