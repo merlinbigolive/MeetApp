@@ -1,20 +1,15 @@
 /**
  * LiveKit-confirmed exclusive viewer audio switching.
  *
- * LiveKit RemoteTrackPublication.setSubscribed() returns void: it sends a
- * subscription request but does not await the SFU/media transition. Therefore
- * callers must provide event-backed confirmation promises before the next
- * publication is enabled.
- *
- * The wait callbacks must register their event listener immediately when
- * called and reject on timeout, disconnect, publication removal, or failure.
+ * setSubscribed() only requests an SFU transition. A missing or failed
+ * confirmation leaves the real media state unknown, so this controller
+ * fails closed and refuses all later selections. The room owner must retire
+ * the entire Room and create a fresh one before allowing another selection.
  */
 
 /** @typedef {{ trackSid: string, setSubscribed: (subscribed: boolean) => void }} AudioPublication */
 
-/**
- * @param {AudioPublication | null} publication
- */
+/** @param {AudioPublication | null} publication */
 function validatePublication(publication) {
   if (publication === null) return;
   if (
@@ -30,8 +25,9 @@ function validatePublication(publication) {
 /**
  * @param {{ waitForSubscribed: (trackSid: string) => Promise<unknown>,
  *           waitForUnsubscribed: (trackSid: string) => Promise<unknown> }} confirmation
+ * @param {{ onFault?: (error: Error) => void }} options
  */
-export function createExclusiveLiveAudioSubscriptionController(confirmation) {
+export function createExclusiveLiveAudioSubscriptionController(confirmation, options = {}) {
   if (
     !confirmation ||
     typeof confirmation.waitForSubscribed !== "function" ||
@@ -39,12 +35,28 @@ export function createExclusiveLiveAudioSubscriptionController(confirmation) {
   ) {
     throw new TypeError("Event-backed subscribed and unsubscribed confirmation callbacks are required");
   }
+  if (options.onFault !== undefined && typeof options.onFault !== "function") {
+    throw new TypeError("onFault must be a function when provided");
+  }
 
   /** @type {AudioPublication | null} */
   let activePublication = null;
   /** @type {AudioPublication | null} */
   let desiredPublication = null;
+  /** @type {Error | null} */
+  let faultError = null;
   let queue = Promise.resolve();
+
+  function enterFault(error) {
+    if (faultError) return faultError;
+    faultError = error instanceof Error ? error : new Error(String(error));
+    try {
+      options.onFault?.(faultError);
+    } catch {
+      // Fault notification must never hide the original media-state failure.
+    }
+    return faultError;
+  }
 
   async function reconcile() {
     while (activePublication?.trackSid !== desiredPublication?.trackSid) {
@@ -68,16 +80,22 @@ export function createExclusiveLiveAudioSubscriptionController(confirmation) {
 
   return {
     /**
-     * Select exactly one publication, or null for no audio.
+     * Select exactly one publication, or null for silence.
+     * After any failed/unknown SFU transition this controller is permanently
+     * faulted. Retire its Room; never reset and reuse it.
      * @param {AudioPublication | null} publication
      */
     select(publication) {
       validatePublication(publication);
-      desiredPublication = publication;
+      if (faultError) return Promise.reject(faultError);
 
+      desiredPublication = publication;
       const operation = queue.then(reconcile, reconcile);
-      queue = operation.catch(() => undefined);
-      return operation;
+      const guarded = operation.catch((error) => {
+        throw enterFault(error);
+      });
+      queue = guarded.catch(() => undefined);
+      return guarded;
     },
 
     getActiveTrackSid() {
@@ -86,6 +104,14 @@ export function createExclusiveLiveAudioSubscriptionController(confirmation) {
 
     getDesiredTrackSid() {
       return desiredPublication?.trackSid ?? null;
+    },
+
+    isFaulted() {
+      return faultError !== null;
+    },
+
+    getFaultError() {
+      return faultError;
     },
   };
 }

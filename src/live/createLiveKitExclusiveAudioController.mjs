@@ -2,14 +2,16 @@ import { createExclusiveLiveAudioSubscriptionController } from "./exclusiveLiveA
 import { createLiveKitSubscriptionConfirmation } from "./liveKitSubscriptionConfirmation.mjs";
 
 /**
- * Creates the event-confirmed exclusive audio controller for one LiveKit Room.
- * The caller remains responsible for selecting the correct original or
- * translated RemoteTrackPublication and for disposing this controller when
- * the room connection is replaced or closed.
+ * Creates a fail-closed, event-confirmed controller for one viewer Room.
+ * onFault is the room owner's signal to retire this entire Room and reconnect.
+ * The factory deliberately does not disconnect a Room itself: ownership and
+ * teardown belong to the LiveKitRoom component that created it.
  */
 export function createLiveKitExclusiveAudioController(room, options = {}) {
   const confirmation = createLiveKitSubscriptionConfirmation(room, options);
-  const controller = createExclusiveLiveAudioSubscriptionController(confirmation);
+  const controller = createExclusiveLiveAudioSubscriptionController(confirmation, {
+    onFault: options.onFault,
+  });
 
   return {
     select(publication) {
@@ -20,6 +22,12 @@ export function createLiveKitExclusiveAudioController(room, options = {}) {
     },
     getDesiredTrackSid() {
       return controller.getDesiredTrackSid();
+    },
+    isFaulted() {
+      return controller.isFaulted();
+    },
+    getFaultError() {
+      return controller.getFaultError();
     },
     dispose() {
       confirmation.dispose();
