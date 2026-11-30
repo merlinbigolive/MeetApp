@@ -33,6 +33,7 @@ function asService(statement) {
 test('game matchmaking queue and match creation are private and transaction-safe in PostgreSQL', {
   skip: !databaseUrl ? 'DATABASE_URL is not configured; isolated PostgreSQL integration suite runs in CI.' : false,
 }, async (t) => {
+  let ludoRoomId;
   await psql('', { file: fixturePath });
   await psql('', { file: schemaPath });
   await psql(`
@@ -72,6 +73,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
     `));
     const roomId = room.stdout.trim().split(/\r?\n/).at(-1);
     assert.match(roomId, /^[0-9a-f-]{36}$/i);
+    ludoRoomId = roomId;
 
     const state = await psql(`
       select
@@ -91,33 +93,35 @@ test('game matchmaking queue and match creation are private and transaction-safe
     );
 
 
-    await t.test('game chat is text-only, member-only, and uses the canonical profile username', async () => {
-      const sent = await psql(asService(`
-        select message_id || ':' || sender_username || ':' || message_body
-        from public.games_send_chat_message('${M1}', '${roomId}'::uuid, 'Hello team');
-      `));
-      assert.match(sent.stdout.trim().split(/\r?\n/).at(-1), /^[0-9]+:male_one:Hello team$/);
+  });
 
-      const listed = await psql(asService(`
-        select sender_username || ':' || message_body
-        from public.games_list_chat_messages('${M2}', '${roomId}'::uuid, null, 50);
-      `));
-      assert.match(listed.stdout.trim().split(/\r?\n/).at(-1), /male_one:Hello team/);
+  await t.test('game chat is text-only, member-only, and uses the canonical profile username', async () => {
+    const roomId = ludoRoomId;
+    assert.match(roomId, /^[0-9a-f-]{36}$/i);
+    const sent = await psql(asService(`
+      select message_id || ':' || sender_username || ':' || message_body
+      from public.games_send_chat_message('${M1}', '${roomId}'::uuid, 'Hello team');
+    `));
+    assert.match(sent.stdout.trim().split(/\r?\n/).at(-1), /^[0-9]+:male_one:Hello team$/);
 
-      await assert.rejects(
-        psql(asService(`select * from public.games_send_chat_message('${U1}', '${roomId}'::uuid, 'Not a member');`)),
-        /Only active room members/i,
-      );
-      await assert.rejects(
-        psql(asService(`select * from public.games_list_chat_messages('${U1}', '${roomId}'::uuid, null, 50);`)),
-        /Only room members/i,
-      );
-      await assert.rejects(
-        psql(asService(`select * from public.games_send_chat_message('${M1}', '${roomId}'::uuid, repeat('x', 301));`)),
-        /1 to 300 characters/i,
-      );
-    });
+    const listed = await psql(asService(`
+      select sender_username || ':' || message_body
+      from public.games_list_chat_messages('${M2}', '${roomId}'::uuid, null, 50);
+    `));
+    assert.match(listed.stdout.trim().split(/\r?\n/).at(-1), /male_one:Hello team/);
 
+    await assert.rejects(
+      psql(asService(`select * from public.games_send_chat_message('${U1}', '${roomId}'::uuid, 'Not a member');`)),
+      /Only active room members/i,
+    );
+    await assert.rejects(
+      psql(asService(`select * from public.games_list_chat_messages('${U1}', '${roomId}'::uuid, null, 50);`)),
+      /Only room members/i,
+    );
+    await assert.rejects(
+      psql(asService(`select * from public.games_send_chat_message('${M1}', '${roomId}'::uuid, repeat('x', 301));`)),
+      /1 to 300 characters/i,
+    );
   });
 
   await t.test('rejects wrong player counts and duplicate player IDs', async () => {
