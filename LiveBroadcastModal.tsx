@@ -21,6 +21,8 @@ type Props = {
   sessionId?: string | null;
   creatorName: string;
   onClose: () => void;
+  onFollow?: () => void;
+  isFollowing?: boolean;
 };
 
 export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false }: Props) {
