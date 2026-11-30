@@ -27,7 +27,7 @@ Status: read-only code audit. This document records observed source behavior, no
 ### Gap / risk
 - The connected `public.messages` table currently has `id`, `conversation_id`, `sender_id`, `body`, `created_at`, `read_at`, `message_type`, `audio_path`, and `transcript`; it has no `deleted_at`, deletion actor, or tombstone field.
 - Its RLS policies permit conversation participants to read and the sender to insert. A `BEFORE INSERT` trigger (`messages_00_validate_and_limit`) calls `private.enforce_meei_message_send_guard()`, which checks authentication, sender identity, conversation membership, block status, message shape/voice attachment ownership, and a send rate limit. It does not perform abusive-language classification.
-- A client-only delete button would be unsafe and would not guarantee synchronized tombstones; deletion needs a server-authoritative transaction and event propagation.
+- The inbox Realtime channel subscribes to message INSERT and UPDATE events, but the current UPDATE handler only refreshes `read_at`; it would need to hydrate deletion/tombstone fields and clear any stale translation/audio preview. A client-only delete button would be unsafe and would not guarantee synchronized tombstones; deletion needs a server-authoritative transaction and event propagation.
 - Implement this as a server-authoritative transaction with participant authorization, idempotency, a tombstone visible to both users, offline/reconnect synchronization, and explicit evidence-retention handling. Do not guess the existing production schema or apply a migration without owner approval.
 
 ## 3. Live chat moderation and owner oversight
