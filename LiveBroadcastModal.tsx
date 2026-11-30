@@ -660,13 +660,16 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
             )}
             {showLiveComments ? <View
               style={styles.liveChatComments}
-              onTouchStart={event => { commentTouchStartX.current = event.nativeEvent.pageX; }}
+              onTouchStart={event => { commentTouchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }}
               onTouchEnd={event => {
-                const startX = commentTouchStartX.current;
-                commentTouchStartX.current = null;
-                if (startX === null) return;
-                const deltaX = event.nativeEvent.pageX - startX;
-                if (Math.abs(deltaX) > 36 || Math.abs(deltaX) < 8) setShowLiveComments(false);
+                const start = commentTouchStart.current;
+                commentTouchStart.current = null;
+                if (!start) return;
+                const deltaX = event.nativeEvent.pageX - start.x;
+                const deltaY = event.nativeEvent.pageY - start.y;
+                const horizontalSwipe = Math.abs(deltaX) > 36 && Math.abs(deltaX) > Math.abs(deltaY);
+                const tap = Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8;
+                if (horizontalSwipe || tap) setShowLiveComments(false);
               }}>
               <ScrollView style={styles.liveChatList} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
                 {chatMessages.slice(-40).map((message) => (
