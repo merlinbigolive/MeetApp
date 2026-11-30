@@ -1,3 +1,5 @@
+import 'react-native-get-random-values';
+
 import { registerRootComponent } from 'expo';
 import React, { useState } from 'react';
 import { View } from 'react-native';
