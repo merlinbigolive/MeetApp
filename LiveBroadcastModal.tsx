@@ -706,7 +706,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
               )}
             </View>
             {showGuidelinesNotice && <View pointerEvents="none" style={[styles.liveGuidelinesNotice, { bottom: isCreator ? 150 : 82 }]}>
-              <Text style={styles.liveGuidelinesNoticeText}>Minors are strictly prohibited from using MEEi APP. The review team will monitor live content 24/7 to prevent the spread of content that may be harmful and violates our community guidelines. If you encounter any violations, please report the content promptly.</Text>
+              <Text style={styles.liveGuidelinesNoticeText}>Minors are strictly prohibited from using MEEi LIVE FUNCTION. The review team will monitor live content 24/7 to prevent the spread of content that may be harmful and violates our community guidelines. If you encounter any violations, please report the content promptly.</Text>
             </View>}
             <View style={styles.liveOverlay}>
               <View>
