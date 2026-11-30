@@ -4,11 +4,9 @@ import {
   StyleSheet, Text, View,
 } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
-import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 import { ensureProfileExists } from './profileBootstrap';
-
-WebBrowser.maybeCompleteAuthSession();
+import { startGoogleOAuthSignIn } from './googleAuth';
 
 export default function AuthGate({ children }: { children: React.ReactNode; initialMode?: 'login' | 'signup' }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -86,51 +84,12 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
   }, [session, profileAttempt]);
 
   const signInWithGoogle = async () => {
-    const client = supabase;
-    if (!client || busy) return;
+    if (busy) return;
     setBusy(true);
     setMessage('');
-    try {
-      // Keep the native callback URI explicit; do not depend on Expo Linking helpers at runtime.
-      const redirectTo = 'meetapp://auth/callback';
-      const { data, error } = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
-      });
-      if (error) throw error;
-      if (!data.url) throw new Error('Google sign-in could not be started. Please try again.');
-
-      if (typeof WebBrowser.openAuthSessionAsync !== 'function') {
-        throw new Error('The Android browser sign-in module is unavailable in this build.');
-      }
-      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-      if (result.type === 'cancel' || result.type === 'dismiss') {
-        setMessage('Google sign-in was cancelled.');
-        return;
-      }
-      if (result.type !== 'success' || !result.url) {
-        setMessage('Google sign-in did not finish. Please try again.');
-        return;
-      }
-
-      const callbackUrl = new URL(result.url);
-      const callbackError = callbackUrl.searchParams.get('error_description')
-        || callbackUrl.searchParams.get('error')
-        || '';
-      if (callbackError) throw new Error(callbackError);
-
-      const code = callbackUrl.searchParams.get('code') || '';
-      if (!code) throw new Error('Google did not return a valid sign-in code. Check the Supabase redirect settings.');
-      const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
-      if (exchangeError) throw exchangeError;
-    } catch (error: any) {
-      setMessage(error?.message || 'Could not sign in with Google. Please try again.');
-    } finally {
-      setBusy(false);
-    }
+    const error = await startGoogleOAuthSignIn();
+    if (error) setMessage(error);
+    setBusy(false);
   };
 
   const signOut = async () => {
