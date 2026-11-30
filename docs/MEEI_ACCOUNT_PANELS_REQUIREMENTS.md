@@ -16,6 +16,35 @@ Every MEEi user account must have both of these dedicated destinations available
 - Do not activate billing, SVIP checkout, Diamond grants, creator earnings, commissions, withdrawals or payouts merely by adding these panels. Existing monetization/payment guardrails remain in force and require separate founder approval.
 - Keep both destinations discoverable and consistently named in the account/profile navigation on supported app layouts. Do not replace or remove existing Public Feed, Search, Live or Games navigation.
 
+## Creator Center — personal Wallet and separate Creator History
+
+Every user's **Creator Center** must contain that same user's **Wallet**. This applies to every account; users do not need to be approved/active creators merely to see their own wallet section. A user must never see another account's balances or financial records.
+
+### Wallet overview
+- Show the user's **Beans income** clearly, with the applicable total/period context labelled so users can understand what the figure represents.
+- Show the user's **available Diamonds** as a separate balance.
+- Keep Beans, Diamonds and SVIP Points as distinct currencies/balances. Never combine them, silently convert them, or label one as another.
+- Where relevant, show pending, available and completed amounts separately; do not present pending or held amounts as withdrawable/available.
+- The wallet must show a clear transaction/history entry point and useful balance refresh state.
+
+### Separate Creator History
+Provide a dedicated **Creator History** screen/section under Creator Center, separate from the wallet summary. It must list the user's own transactions/events with clear type labels, including:
+- Beans withdrawals (including request, processing, success, rejection/failure where applicable);
+- gifts sent/gifting and gifts received;
+- game-play entries, with stake/entry amount where applicable and the resulting **loss** or **profit/winnings** shown separately;
+- other Beans/Diamonds wallet credits or debits when they occur.
+
+Each history entry must show its **date and time**, transaction/event type, relevant currency and amount, direction (credit/debit), and outcome/status. For game entries, show the amount played/staked and the final loss or profit/winnings distinctly; do not describe a stake as profit. Provide transaction detail/reference where available, and support chronological browsing/filtering by type and date. Use a consistent, clearly labelled timezone (prefer the user's local display timezone) and preserve the canonical server timestamp for audit.
+
+### Financial correctness and safeguards
+- Balances and history must be backed by server-authoritative, append-only ledger/event records; the client must never calculate or write financial truth.
+- Each event must be idempotent and auditable. Corrections must create explicit reversal/adjustment entries; never silently edit or erase completed financial history.
+- A withdrawal request must be clearly distinguished from an approved, processed and completed withdrawal. Do not promise or enable withdrawals unless eligibility, limits, KYC, payout rails and owner-approved payout rules are implemented.
+- Gift history must distinguish sent from received and must not confuse gift value, Beans debited, or creator earnings.
+- Game history must accurately reconcile entry/stake, outcome, loss and profit/winnings. Do not invent game rewards or credit balances from client-reported outcomes.
+- Apply row-level authorization so each user can read only their own wallet and history. Restrict staff access by the approved owner/admin permissions and audit policy.
+- Adding wallet UI/history does not activate Beans/Diamond transfers, withdrawals, creator earnings, commissions, payments or payouts. Those remain disabled until separately approved and implemented securely.
+
 ## SVIP catalogue reference
 
 The current founder-approved SVIP catalogue is maintained in `docs/MEEI_SVIP_PACKS_AND_PRIVILEGES.md`. SVIP 3 is ₹50,000 for 30 days and includes 1,000 SVIP Points plus 20,000 Diamonds as part of the same package price; the Diamonds are included, not an extra charge. SVIP 1 and SVIP 2 pricing and allocations remain as recorded in that source-of-truth document.
