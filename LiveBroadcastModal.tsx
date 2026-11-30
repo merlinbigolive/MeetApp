@@ -55,7 +55,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkNow, setPkNow] = useState(Date.now());
   const [pkServerOffsetMs, setPkServerOffsetMs] = useState(0);
   const pkConnectRef = useRef<string | null>(null);
-  const [chatDraft, setChatDraft] = useState("");
+  const [chatDraft, setChatDraft] = useState("");\n  const [showLiveComments, setShowLiveComments] = useState(true);\n  const commentTouchStartX = useRef<number | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [selectedViewer, setSelectedViewer] = useState<MiniProfile | null>(null);
   const [moderationBusy, setModerationBusy] = useState(false);
@@ -655,7 +655,16 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 </View>
               </View>
             )}
-            <View style={styles.liveChatPanel}>
+            {showLiveComments ? <View
+              style={styles.liveChatComments}
+              onTouchStart={event => { commentTouchStartX.current = event.nativeEvent.pageX; }}
+              onTouchEnd={event => {
+                const startX = commentTouchStartX.current;
+                commentTouchStartX.current = null;
+                if (startX === null) return;
+                const deltaX = event.nativeEvent.pageX - startX;
+                if (Math.abs(deltaX) > 36 || Math.abs(deltaX) < 8) setShowLiveComments(false);
+              }}>
               <ScrollView style={styles.liveChatList} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
                 {chatMessages.slice(-40).map((message) => (
                   <View key={message.id} style={styles.liveChatRow}>
@@ -670,11 +679,11 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   ? <Pressable onPress={() => void establishChatMembership()} disabled={chatMembershipBusy}><Text style={styles.liveChatHint}>{chatMembershipBusy ? "Joining chat…" : "Tap to retry chat connection"}</Text></Pressable>
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
-              <View style={styles.liveChatComposer}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
-                <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
-                <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
-              </View>
+            </View> : <Pressable accessibilityRole="button" accessibilityLabel="Show live comments" onPress={() => setShowLiveComments(true)} style={styles.liveChatToggle}><Text style={styles.liveChatToggleText}>Comments  ↗</Text></Pressable>}
+            <View style={styles.liveChatComposer}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
+              <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
+              <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
             </View>
             {isCreator && !activeSessionId && <Text style={styles.waiting}>Publishing camera… preparing Live discovery</Text>}
             {isCreator && !!activeSessionId && <Text style={styles.waiting}>Your broadcast is visible on MEEi Live.</Text>}
@@ -929,13 +938,12 @@ const styles = StyleSheet.create({
   endButton: { backgroundColor: "#E5394D", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12, minWidth: 84, alignItems: "center" },
   endText: { color: "#FFFFFF", fontWeight: "800" },
   waiting: { position: "absolute", bottom: 24, left: 20, right: 20, color: "#FFFFFF", textAlign: "center", backgroundColor: "#00000088", padding: 10, borderRadius: 12 },
-  liveChatPanel: { position: "absolute", left: 12, right: 12, bottom: 18, maxHeight: "38%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },
-  liveChatList: { maxHeight: 150 },
+  liveChatComments: { position: "absolute", left: 12, bottom: 82, width: "78%", maxHeight: "36%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },\n  liveChatToggle: { position: "absolute", left: 12, bottom: 82, backgroundColor: "#071522DD", borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF66", paddingHorizontal: 14, paddingVertical: 9 },\n  liveChatToggleText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },\n  liveChatList: { maxHeight: 150 },
   liveChatRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7 },
   liveChatUsername: { color: "#8FD5FF", fontSize: 12, fontWeight: "900" },
   liveChatBody: { color: "#FFFFFF", fontSize: 12, flexShrink: 1 },
   liveChatHint: { color: "#FFFFFF", fontSize: 12, paddingVertical: 8 },
-  liveChatComposer: { flexDirection: "row", alignItems: "center", gap: 7 },
+  liveChatComposer: { position: "absolute", left: 12, right: 12, bottom: 18, flexDirection: "row", alignItems: "center", gap: 7 },
   liveChatInput: { flex: 1, minHeight: 40, maxHeight: 70, borderRadius: 20, paddingHorizontal: 14, color: "#FFFFFF", backgroundColor: "#FFFFFF22", borderWidth: 1, borderColor: "#FFFFFF44" },
   liveChatSend: { backgroundColor: "#168BE8", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 11 },
   liveChatSendText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },

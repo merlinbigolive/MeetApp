@@ -3010,27 +3010,24 @@ export default function App() {
           <InboxScreen/>}
       </View>
       <View style={[s.nav, { height: 78 + Math.max(18, safeAreaInsets.bottom), paddingBottom: Math.max(20, safeAreaInsets.bottom + 10) }]}>
-        {(['Home','Search','Live'] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
-          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
-          </Pressable>;
-        })}
+        {([
+          { tab: 'Home' as const, label: 'PUBLIC FEED', icon: 'home-outline' as const },
+          { tab: 'Search' as const, label: 'SEARCH', icon: 'search-outline' as const },
+          { tab: 'Live' as const, label: 'MEEi LIVE', icon: 'radio-outline' as const },
+        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
+          <Text style={s.navLabel}>{item.label}</Text>
+        </Pressable>)}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
-          <Text style={s.navLabel}>Create</Text>
         </Pressable>
-        {(['Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
-          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
-          </Pressable>;
-        })}
-        {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-          <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
-          <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
+        {([
+          { tab: 'Games' as const, label: 'GAMES', icon: 'game-controller-outline' as const },
+          { tab: 'Inbox' as const, label: 'MESSAGE', icon: 'mail-outline' as const },
+          { tab: 'Profile' as const, label: 'PROFILE', icon: 'person-outline' as const },
+        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
+          <Text style={s.navLabel}>{item.label}</Text>
         </Pressable>)}
       </View>
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
@@ -3576,9 +3573,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   actions:{flexDirection:'row',gap:9},primary:{flex:1,minHeight:44,borderRadius:13,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7},
   primaryText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{flex:1,minHeight:44,borderRadius:13,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7},
   secondaryText:{color:C.text,fontSize:13,fontWeight:'800'},infoLine:{flexDirection:'row',alignItems:'center',gap:10},infoText:{color:C.subtleText,fontSize:12},
-  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:C.panel,borderTopWidth:1,borderColor:C.border,flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
-  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2,paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:C.pink,shadowOpacity:0.24,shadowRadius:7,elevation:4},navLabel:{fontSize:9,color:C.muted,fontWeight:'700'},
-  createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
+  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#05070D',borderTopWidth:1,borderColor:'#26334A',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},\n  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:'#171D2B',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:'#FFFFFF',shadowOpacity:0.48,shadowRadius:9,elevation:5},navLabel:{fontSize:8,color:'#FFFFFF',fontWeight:'900',letterSpacing:0.35,textShadowColor:'#FFFFFF',textShadowOffset:{width:0,height:0},textShadowRadius:5},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
   simple:{flex:1,backgroundColor:C.bg,padding:20,paddingTop:55,gap:18},modalShade:{flex:1,backgroundColor:'#000B',justifyContent:'flex-end'},
   editSheet:{maxHeight:'90%',backgroundColor:C.panel,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20},
   modalTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:16},
