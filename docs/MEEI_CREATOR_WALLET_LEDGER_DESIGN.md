@@ -51,3 +51,31 @@ This design intentionally does not invent:
 - any Diamond-to-cash or other redemption policy.
 
 Do not implement or activate these undecided rules. First inspect the full current Supabase schema/migrations and all existing gift/game settlement flows, then prepare a migration and server-function plan for review. Never apply it to production without explicit founder approval.
+
+
+## Repository integration audit — 2026-11-30
+
+The following source files on `feature/premium-ludo-chess-games` were inspected as the next integration audit. These findings describe the inspected branch files only; they are not a claim about the live Supabase database or every repository path.
+
+### Live gifts and Beans
+
+- `LiveBroadcastModal.tsx` (892 lines; blob `602d56b5711bc76c4b13f03383ebbad43bcc0b0f`) contains Live join/leave, chat, moderation, room popups and PK controls. No gift-send UI, Beans debit, creator-credit operation or wallet/history read was found in this file.
+- `supabase/functions/livekit-control/index.ts` (523 lines; blob `11e4fcc559a275a2a02ca48198e648ff4ab18d28`) handles Live room lifecycle, heartbeat, join, chat membership, PK and moderation. No gift/Beans ledger action was found in this function.
+- `App.tsx` contains policy text describing Diamonds/gifts, a rolling 30-day in-app complaint window and attributable temporary Beans holds for creators after payment disputes, plus separate creator-earnings/payout terms. These are policy statements, not evidence that the corresponding gift posting, hold, release or payout ledger is implemented.
+- Result: the inspected Live client and LiveKit control boundary do not provide a verified gift-to-wallet integration point. Locate and audit any separate gift catalogue/sending backend and the live database objects before designing a connector or migration. Do not create synthetic gift records or balances.
+
+### Ludo/Chess settlement
+
+- `GamesScreen.tsx` (408 lines; blob `d1ad8e99996a82a6d94e07a73f9c8bd5e30eff13`) describes itself as a preview interface; its disclaimer says online matchmaking, shared game state and cross-user chat require service connection.
+- `docs/games-multiplayer-architecture.md` explicitly states both games are free: no Diamonds, entry fee, wagers or cash rewards.
+- `supabase_games_multiplayer_draft.sql` (599 lines; blob `81757025fe27266a91633c267b5ef74526434161`) is labelled a schema draft, not an applied migration. Its game tables cover rooms, players, moves, chat, matchmaking profiles, match history and queue. It explicitly excludes entry fees, Diamonds, wagers and cash rewards. No stake, financial settlement or winnings ledger is defined in the inspected draft.
+- `supabase/functions/games-matchmaking/index.ts` (197 lines; blob `1d7143bc98d88ff1cd99fa427380f59142d454c0`) handles matchmaking profile, queue and room matching; it does not settle a game or post wallet entries. `supabase/functions/games-chat/index.ts` handles chat only.
+- Result: game history can later show non-financial match metadata/results if a trusted result source is implemented, but the requested stake/loss/profit fields must remain absent or explicitly “not applicable” while games are free. Any paid/staked game mode is a separate product, legal and financial decision; do not silently add it to the free-game design.
+
+### Safe next implementation boundary
+
+1. Identify the actual gift catalogue/sending code and the corresponding database functions/tables, including any migrations outside the files inspected above.
+2. Inspect current Supabase schema and deployed function versions read-only before treating any policy-described Beans hold or ledger as live.
+3. Keep the Wallet panel/history as a read-only, empty/unavailable state until authoritative sources are verified; never invent balances or transaction rows.
+4. Keep Ludo/Chess free as currently specified. No stake, wager, prize, loss/profit or payout logic is authorized by this audit.
+5. Prepare any proposed migration and server-side integration only after the existing gift backend and schema are traced; production changes still require explicit founder approval.
