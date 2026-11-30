@@ -57,8 +57,11 @@ Deno.serve(async (request) => {
     const body = await request.json();
     const action = String(body?.action || "");
 
+  // Starting and activating a Live are intentionally not count-rate-limited:
+  // creators may end and start new broadcasts as often as they want.
+  // Keep operational protections on viewer, chat, moderation, heartbeat and PK actions.
   const livekitRateLimitActions = new Set([
-    "start", "join", "activate", "moderate", "heartbeat", "end", "cancel",
+    "join", "moderate", "heartbeat", "end", "cancel",
     "pk_invite", "pk_respond", "pk_join", "pk_moderate", "pk_end", "pk_inbox", "chat_join",
   ]);
   if (livekitRateLimitActions.has(action)) {
