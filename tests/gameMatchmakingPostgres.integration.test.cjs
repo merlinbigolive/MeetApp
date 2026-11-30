@@ -39,11 +39,11 @@ test('game matchmaking queue and match creation are private and transaction-safe
     insert into auth.users(id) values
       ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}'), ('${U1}')
     on conflict (id) do nothing;
-    insert into public.profiles(id, username) values
-      ('${M1}', 'male_one'), ('${M2}', 'male_two'),
-      ('${F1}', 'female_one'), ('${F2}', 'female_two'),
-      ('${M3}', 'male_three'), ('${M4}', 'male_four'), ('${U1}', 'unknown_one')
-    on conflict (id) do update set username = excluded.username;
+    insert into public.profiles(id, username, display_name) values
+      ('${M1}', 'male_one', 'Male One'), ('${M2}', 'male_two', 'Male Two'),
+      ('${F1}', 'female_one', 'Female One'), ('${F2}', 'female_two', 'Female Two'),
+      ('${M3}', 'male_three', 'Male Three'), ('${M4}', 'male_four', 'Male Four'), ('${U1}', 'unknown_one', 'Unknown One')
+    on conflict (id) do update set username = excluded.username, display_name = excluded.display_name;
   `);
 
   await t.test('Ludo queue creates exactly four seats and six pair-history records', async () => {
