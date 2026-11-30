@@ -75,13 +75,13 @@ Enforcement requirement:
    - **Can still join/watch Live streams** as a viewer.
    - **Can enter Audio Rooms** as a listener and watch, listen, comment, and send gifts.
    - **Cannot take/occupy a speaker seat in an Audio Room** for one year.
-3. The threatening user's profile/Public ID is restricted from ordinary opening for the first **three months** after the sanction begins. After those three months, the profile/ID may be opened only through the **SVIP 500-point unlock** route. The unlock must not end or shorten the one-year Live-hosting / Audio-Room-seat restrictions.
+3. The threatening user's profile/Public ID is restricted from ordinary opening for the first **three complete months** after the sanction begins. It cannot be unlocked with points during this initial three-month period. Only after the three-month restriction period has fully elapsed may a viewer open the profile through the **SVIP 500-point unlock** route. The **viewer who wants to open the restricted profile pays the 500 SVIP Points from their own account**. Once that viewer successfully unlocks the profile, it remains permanently open to that viewer (not merely for a temporary access window). This profile unlock does not end or shorten the one-year Live-hosting / Audio-Room-seat restrictions.
 4. Record the warning, evidence, decision, sanction start/end dates, reviewer, profile unlock eligibility date, SVIP point transaction, and any appeal in the Admin Panel.
 5. This threat category is separate from ordinary content and driving strike counters.
 
 **Review safeguards:** Establish a credible threat and continued conduct from context and evidence, not a single ambiguous phrase or joke interpreted in isolation. Route uncertain or high-impact cases to human review. Provide an appeal path. Imminent threats require a separately counsel-reviewed emergency escalation process; do not rely on an automated AI decision alone.
 
-**SVIP unlock implementation detail:** The founder specified an SVIP unlock costing 500 points after the first three months. The exact point payer, debit/refund behaviour, and whether the unlock is one-time or time-limited have not yet been specified; confirm these before implementing point transactions.
+**SVIP unlock implementation detail:** Founder-confirmed: the 500-point cost is paid by the viewer who wants to open the restricted user's profile, and a successful unlock grants that viewer permanent profile access after the full three-month restriction period. The debit must be recorded against the viewer's SVIP Points balance and the unlock must be auditable. Any insufficient-balance handling, failed-transaction recovery, and refund rules must be specified and tested before implementing point transactions.
 ## 3. Detection, review, and appeals
 
 - AI video/audio moderation should continuously assess Live streams for prohibited objects, behaviour, and credible threats. Threat detection may require audio transcription and contextual review, not video-only object detection.
