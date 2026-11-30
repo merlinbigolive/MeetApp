@@ -44,7 +44,13 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [liveStartedAt, setLiveStartedAt] = useState<number | null>(null);
   const [summaryDurationSeconds, setSummaryDurationSeconds] = useState(0);
   const [showLiveSummary, setShowLiveSummary] = useState(false);
+  const [showGuidelinesNotice, setShowGuidelinesNotice] = useState(false);
   const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([]);
+  useEffect(() => {
+    if (!showGuidelinesNotice) return;
+    const timeout = setTimeout(() => setShowGuidelinesNotice(false), 12000);
+    return () => clearTimeout(timeout);
+  }, [showGuidelinesNotice]);
   const [chatMembershipId, setChatMembershipId] = useState<string | null>(null);
   const [chatMembershipBusy, setChatMembershipBusy] = useState(false);
   const [roomPopup, setRoomPopup] = useState<LiveRoomPopupEvent | null>(null);
@@ -572,6 +578,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
 
   const handleActivated = (id: string) => {
     setActiveSessionId(id);
+    setShowGuidelinesNotice(true);
     if (!supabase) return;
     void supabase.from("live_sessions").select("started_at").eq("id", id).maybeSingle()
       .then(({ data, error }) => {
@@ -669,7 +676,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   audio={isCreator}
                   video={isCreator}
                   options={{ adaptiveStream: { pixelDensity: "screen" } }}
-                  onConnected={() => { if (!isCreator) void establishChatMembership(); }}
+                  onConnected={() => { if (!isCreator) { setShowGuidelinesNotice(true); void establishChatMembership(); } }}
                 >
                   <RoomTracks
                     creator={isCreator}
@@ -698,6 +705,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 </View>
               )}
             </View>
+            {showGuidelinesNotice && <View pointerEvents="none" style={[styles.liveGuidelinesNotice, { bottom: isCreator ? 150 : 82 }]}>
+              <Text style={styles.liveGuidelinesNoticeText}>Minors are strictly prohibited from using MEEi APP. The review team will monitor live content 24/7 to prevent the spread of content that may be harmful and violates our community guidelines. If you encounter any violations, please report the content promptly.</Text>
+            </View>}
             <View style={styles.liveOverlay}>
               <View>
                 <View style={styles.premiumCreatorCard}>
@@ -1067,6 +1077,8 @@ const styles = StyleSheet.create({
   liveChatUsername: { color: "#8FD5FF", fontSize: 12, fontWeight: "900" },
   liveChatBody: { color: "#FFFFFF", fontSize: 12, flexShrink: 1 },
   liveChatHint: { color: "#FFFFFF", fontSize: 12, paddingVertical: 8 },
+  liveGuidelinesNotice: { position: "absolute", left: 14, right: 14, zIndex: 55, backgroundColor: "#101820B8", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: "#FFFFFF30" },
+  liveGuidelinesNoticeText: { color: "#FFFFFF", fontSize: 12, lineHeight: 17, fontWeight: "500" },
   creatorLiveDock: { position: "absolute", left: 14, right: 14, bottom: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#11111199", borderRadius: 22, paddingVertical: 8, borderWidth: 1, borderColor: "#FFFFFF33" },
   creatorDockButton: { minWidth: 58, alignItems: "center", justifyContent: "center", gap: 3 },
   creatorDockIcon: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
