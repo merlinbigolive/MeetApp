@@ -8,15 +8,15 @@
 Whenever a user sets/saves a username, show a clear confirmation popup before committing the change. The popup must explain:
 
 - A normal username change is allowed only once in every six-month period.
-- The user can change their username unlimited times by using SVIP Points.
+- The user can change their username unlimited times by using SVIP Points, at a cost of **50 SVIP Points for each successful SVIP-enabled username change**.
 - The user must understand these limits before confirming the save.
 
 Suggested popup copy:
 
 **Username change policy**
-"Your username can normally be changed only once every 6 months. You can change it unlimited times using SVIP Points. Please confirm before saving."
+"Your username can normally be changed only once every 6 months. You can change it unlimited times using SVIP Points, with 50 SVIP Points deducted for each successful change. Please confirm before saving."
 
-The normal six-month limit and the SVIP Points route must be enforced consistently by the authoritative backend, not only by client-side UI. Do not invent or assume an SVIP point price; the founder has not specified the point cost per username change.
+The normal six-month limit and the SVIP Points route must be enforced consistently by the authoritative backend, not only by client-side UI. The founder-approved SVIP price is 50 points per successful username change. Debit must be atomic, server-authoritative, idempotent, and auditable; failed or rejected username changes must not consume points. The SVIP route bypasses the six-month cooldown, but does not bypass username validation, uniqueness, or reserved-name rules.
 
 ## 2. Date of birth save-time confirmation
 
@@ -55,6 +55,6 @@ Suggested popup copy:
 
 ## 5. Explicitly not specified / not authorized
 
-- The SVIP Points price for each username change has not been specified; do not invent a price or deduct points until the founder approves it.
+- The founder has approved a price of **50 SVIP Points per successful username change**. Do not alter this price without explicit approval.
 - This document does not authorize production database migrations, enabling identity-document collection, changing production account data, or deploying/activating these rules.
 - Implement only after source review, tests, and the founder's normal release approval.
