@@ -371,8 +371,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
             </View>
             <Text style={{ color: '#4D9B2A', fontSize: 36, fontWeight: '900', letterSpacing: 1.5, marginTop: 8 }}>MEEi</Text>
             <Text style={{ color: '#263B27', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
-            <Text style={{ color: '#71836C', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Meet people. Share moments.{ '
-' }Make every connection count.</Text>
+            <Text style={{ color: '#71836C', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Meet people. Share moments.{ '\n' }Make every connection count.</Text>
             <View style={{ marginTop: 28, width: Math.min(width - 64, 320), gap: 12 }}>
               <Pressable disabled={googleBusy} onPress={continueWithGoogle} style={{ minHeight: 56, paddingVertical: 15, paddingHorizontal: 18, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, shadowColor: '#65B936', shadowOpacity: 0.18, shadowRadius: 12, elevation: 4, opacity: googleBusy ? 0.75 : 1 }}>
                 {googleBusy
