@@ -55,7 +55,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkNow, setPkNow] = useState(Date.now());
   const [pkServerOffsetMs, setPkServerOffsetMs] = useState(0);
   const pkConnectRef = useRef<string | null>(null);
-  const [chatDraft, setChatDraft] = useState("");\n  const [showLiveComments, setShowLiveComments] = useState(true);\n  const commentTouchStartX = useRef<number | null>(null);
+  const [chatDraft, setChatDraft] = useState("");
+  const [showLiveComments, setShowLiveComments] = useState(true);
+  const commentTouchStartX = useRef<number | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [selectedViewer, setSelectedViewer] = useState<MiniProfile | null>(null);
   const [moderationBusy, setModerationBusy] = useState(false);
@@ -793,7 +795,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     {canModerate && <Pressable onPress={() => setShowViewerMenu(v => !v)} style={styles.moreButton}><Text style={styles.moreButtonText}>⋮</Text></Pressable>}
                   </View>
                   {!!selectedViewer?.bio && <Text style={styles.profileBio}>{selectedViewer.bio}</Text>}
-                  {showViewerMenu && canModerate && <View style={styles.viewerMenu}>\n                    {isCreator && <Pressable disabled={moderationBusy} onPress={toggleModerator} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>{selectedIsModerator ? "Remove Admin" : "Set as Admin"}</Text></Pressable>}
+                  {showViewerMenu && canModerate && <View style={styles.viewerMenu}>
+                    {isCreator && <Pressable disabled={moderationBusy} onPress={toggleModerator} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>{selectedIsModerator ? "Remove Admin" : "Set as Admin"}</Text></Pressable>}
                     <Pressable disabled={moderationBusy} onPress={() => moderateViewer("mute")} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>Mute for 12 hours</Text></Pressable>
                     <Pressable disabled={moderationBusy} onPress={() => moderateViewer("kickout")} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>Kick out for 12 hours</Text></Pressable>
                     {pkBattle?.status !== "active" && <Pressable disabled={moderationBusy} onPress={() => moderateViewer("block")} style={styles.viewerMenuItem}><Text style={[styles.viewerMenuText,{color:"#D83B4B"}]}>Block permanently</Text></Pressable>}
@@ -938,7 +941,10 @@ const styles = StyleSheet.create({
   endButton: { backgroundColor: "#E5394D", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12, minWidth: 84, alignItems: "center" },
   endText: { color: "#FFFFFF", fontWeight: "800" },
   waiting: { position: "absolute", bottom: 24, left: 20, right: 20, color: "#FFFFFF", textAlign: "center", backgroundColor: "#00000088", padding: 10, borderRadius: 12 },
-  liveChatComments: { position: "absolute", left: 12, bottom: 82, width: "78%", maxHeight: "36%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },\n  liveChatToggle: { position: "absolute", left: 12, bottom: 82, backgroundColor: "#071522DD", borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF66", paddingHorizontal: 14, paddingVertical: 9 },\n  liveChatToggleText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },\n  liveChatList: { maxHeight: 150 },
+  liveChatComments: { position: "absolute", left: 12, bottom: 82, width: "78%", maxHeight: "36%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },
+  liveChatToggle: { position: "absolute", left: 12, bottom: 82, backgroundColor: "#071522DD", borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF66", paddingHorizontal: 14, paddingVertical: 9 },
+  liveChatToggleText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
+  liveChatList: { maxHeight: 150 },
   liveChatRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7 },
   liveChatUsername: { color: "#8FD5FF", fontSize: 12, fontWeight: "900" },
   liveChatBody: { color: "#FFFFFF", fontSize: 12, flexShrink: 1 },
