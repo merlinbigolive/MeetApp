@@ -9,13 +9,13 @@ All packs have a 30-day validity period from server-verified activation. SVIP Po
 
 | Pack | Price | Included SVIP Points | Validity |
 |---|---:|---:|---|
-| SVIP 1 | ₹6,000 | 300 | 30 days |
-| SVIP 2 | ₹9,000 | 500 | 30 days |
+| SVIP 1 | ₹9,000 | 300 | 30 days |
+| SVIP 2 | ₹18,000 | 500 | 30 days |
 | SVIP 3 | ₹50,000 | 1,000 | 30 days |
 
 The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation, expiry date and each privilege cost before confirmation. Do not silently renew or charge.
 
-## SVIP 1 — ₹6,000 / 300 points / 30 days
+## SVIP 1 — ₹9,000 / 300 points / 30 days
 - Anti-Mute — 200 points.
 - Change Username — 50 points.
 - Premium Gifts — unlocked without SVIP point deduction while the pack is active.
@@ -23,7 +23,7 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - Reset Fans List — 50 points.
 - Reset Following List — 50 points.
 
-## SVIP 2 — ₹9,000 / 500 points / 30 days
+## SVIP 2 — ₹18,000 / 500 points / 30 days
 - Anti-Mute — 200 points.
 - Anti-Kickout — 300 points.
 - Change Username — 50 points.
