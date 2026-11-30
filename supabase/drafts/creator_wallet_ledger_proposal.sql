@@ -86,13 +86,9 @@ create policy wallet_entries_select_own on public.wallet_entries for select to a
     where a.id = wallet_entries.account_id and a.account_kind = 'user' and a.user_id = (select auth.uid())
   ));
 
-drop policy if exists wallet_transactions_select_own on public.wallet_transactions;
-create policy wallet_transactions_select_own on public.wallet_transactions for select to authenticated
-  using (exists (
-    select 1 from public.wallet_entries e
-    join public.wallet_accounts a on a.id = e.account_id
-    where e.transaction_id = wallet_transactions.id and a.account_kind = 'user' and a.user_id = (select auth.uid())
-  ));
+-- No direct client SELECT policy on transaction headers: they may contain private
+-- server metadata. A future authenticated history RPC must return an explicit
+-- allowlist of sanitized fields for the caller's own entries only.
 
 drop policy if exists creator_withdrawal_select_own on public.creator_withdrawal_requests;
 create policy creator_withdrawal_select_own on public.creator_withdrawal_requests for select to authenticated
