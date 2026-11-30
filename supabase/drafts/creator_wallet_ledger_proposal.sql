@@ -87,8 +87,7 @@ create policy wallet_entries_select_own on public.wallet_entries for select to a
   ));
 
 -- No direct client SELECT policy on transaction headers: they may contain private
--- server metadata. A future authenticated history RPC must return an explicit
--- allowlist of sanitized fields for the caller's own entries only.
+-- server metadata. A future authenticated history RPC must return an explicit allowlist of sanitized fields for the caller's own entries only.
 
 drop policy if exists creator_withdrawal_select_own on public.creator_withdrawal_requests;
 create policy creator_withdrawal_select_own on public.creator_withdrawal_requests for select to authenticated
