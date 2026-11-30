@@ -49,7 +49,9 @@ Suggested popup copy:
 - Do not allow client-side bypasses of the username cooldown, DOB lock, or gender lock.
 - Record relevant change requests, prior/new values, verification evidence reference, reviewer, decision, and timestamps in an auditable manner, with appropriate privacy and access controls.
 - A denied or pending identity correction must not silently update the account's DOB or gender.
-- Do not infer or fabricate acceptable ID document types; define them in a separately approved verification policy.
+- The following identity documents are founder-approved supported document types for DOB/gender correction requests: **Aadhaar Card, Passport, Driving Licence, and Voter ID Card**.
+- Reviewers must verify that the submitted document is authentic, legible, belongs to the account holder, and supports the specific requested correction. Approval is not automatic merely because a supported document was uploaded.
+- Collect and retain identity-document data only through a secure, access-controlled verification flow with an approved privacy, retention, and deletion policy. Do not expose document images or sensitive ID numbers publicly or in ordinary profile views.
 
 ## 5. Explicitly not specified / not authorized
 
