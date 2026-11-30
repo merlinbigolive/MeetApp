@@ -14,6 +14,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
+import { startGoogleOAuthSignIn } from './googleAuth';
 import MemU from './MemU';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
@@ -236,6 +237,8 @@ function CoverMediaSlide({ media }: { media: Media }) {
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'login' | 'signup') => void }) {
   const [visible, setVisible] = useState(true);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleMessage, setGoogleMessage] = useState('');
   const [welcome, setWelcome] = useState(false);
   const [mascotVisible, setMascotVisible] = useState(false);
   const { width } = useWindowDimensions();
@@ -321,8 +324,20 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
     };
   }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, mascotRotation, welcomeOpacity]);
 
-  const continueIntoApp = (mode: 'login' | 'signup') => {
-    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(mode); });
+  const continueWithGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    setGoogleMessage('');
+    const error = await startGoogleOAuthSignIn();
+    setGoogleBusy(false);
+    if (error) {
+      setGoogleMessage(error);
+      return;
+    }
+    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => {
+      setVisible(false);
+      onComplete?.('login');
+    });
   };
   if (!visible) return null;
 
@@ -362,12 +377,14 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
             <Text style={{ color: '#263B27', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
             <Text style={{ color: '#71836C', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Meet people. Share moments.{ '\n' }Make every connection count.</Text>
             <View style={{ marginTop: 28, width: Math.min(width - 64, 320), gap: 12 }}>
-              <Pressable onPress={() => continueIntoApp('login')} style={{ paddingVertical: 15, borderRadius: 28, backgroundColor: '#65B936', alignItems: 'center', shadowColor: '#65B936', shadowOpacity: 0.24, shadowRadius: 12, elevation: 4 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>Log in</Text>
+              <Pressable disabled={googleBusy} onPress={continueWithGoogle} style={{ minHeight: 56, paddingVertical: 15, paddingHorizontal: 18, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, shadowColor: '#65B936', shadowOpacity: 0.18, shadowRadius: 12, elevation: 4, opacity: googleBusy ? 0.75 : 1 }}>
+                {googleBusy
+                  ? <ActivityIndicator color="#4D8E2D" />
+                  : <Text style={{ color: '#4285F4', fontSize: 21, fontWeight: '900' }}>G</Text>}
+                <Text style={{ color: '#263B27', fontSize: 16, fontWeight: '900' }}>Continue with Google</Text>
               </Pressable>
-              <Pressable onPress={() => continueIntoApp('signup')} style={{ paddingVertical: 15, borderRadius: 28, borderWidth: 1.5, borderColor: '#65B936', backgroundColor: '#FFFFFF', alignItems: 'center' }}>
-                <Text style={{ color: '#4D8E2D', fontSize: 16, fontWeight: '900' }}>Create account</Text>
-              </Pressable>
+              {!!googleMessage && <Text style={{ color: '#B33B3B', fontSize: 12, textAlign: 'center', lineHeight: 18 }}>{googleMessage}</Text>}
+              <Text style={{ color: '#71836C', fontSize: 11, textAlign: 'center' }}>Sign in or create your MEEi account</Text>
             </View>
           </Animated.View>
         )}
