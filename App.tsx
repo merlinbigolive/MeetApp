@@ -692,6 +692,8 @@ export default function App() {
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [customVipVisible, setCustomVipVisible] = useState(false);
+  const [selectedCustomVipPlan, setSelectedCustomVipPlan] = useState<'6-month' | '12-month'>('6-month');
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -2480,21 +2482,13 @@ export default function App() {
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
+            <Pressable
+              style={[s.secondary, { width: 46, minWidth: 46, height: 44, paddingHorizontal: 0, justifyContent: 'center' }]}
+              onPress={() => setSettingsVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+              hitSlop={8}
+            ><Ionicons name="settings-outline" color={C.text} size={21}/></Pressable>
           </> : <>
             <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
@@ -3082,6 +3076,70 @@ export default function App() {
           </View>
         </View>
       </Modal>
+      <Modal visible={settingsVisible} animationType="slide" onRequestClose={() => setSettingsVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ paddingHorizontal: 18, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="settings-outline" size={23} color={C.text}/>
+              <Text style={s.pageTitle}>Settings</Text>
+            </View>
+            <Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Account</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Public or private account and profile controls</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Notifications</Text>
+              <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Message sound</Text><Text style={s.hint}>Play the MEEi Cuckoo sound for new messages</Text></View>
+                <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
+                  <Ionicons name={messageSoundEnabled ? 'toggle' : 'toggle-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
+                </Pressable>
+              </View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Appearance</Text>
+              <View style={[s.card, { gap: 12 }]}>
+                <Text style={s.hint}>Choose how MEEi looks on this device.</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {(['system','light','dark'] as const).map(mode => <Pressable key={mode} onPress={() => setAppearanceMode(mode)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: themeMode === mode ? C.cyan : C.border, backgroundColor: themeMode === mode ? C.cyan + '18' : C.bg }}>
+                    <Text style={{ color: themeMode === mode ? C.cyan : C.text, fontSize: 12, fontWeight: '800' }}>{mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}</Text>
+                  </Pressable>)}
+                </View>
+              </View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Safety & Legal</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="ban-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Blocked accounts</Text><Text style={s.hint}>Manage accounts you have blocked</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Policies & Terms</Text><Text style={s.hint}>Community rules and legal information</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <Pressable onPress={() => { setSettingsVisible(false); if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message)); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
+              <Ionicons name="log-out-outline" size={22} color="#DC4444"/>
+              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Sign out</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </Modal>
       <Modal visible={legalVisible} animationType="slide" onRequestClose={() => setLegalVisible(false)}>
         <View style={{ flex:  1, backgroundColor: C.bg }}>
           <View style={{ paddingTop: Platform.OS === 'ios' ? 52 : 18, paddingHorizontal: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -3185,12 +3243,20 @@ export default function App() {
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 36 }}>
-            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Choose a plan to enjoy a premium profile experience and apply for identity verification.</Text>
-            <View style={{ borderWidth: 1.5, borderColor: '#16A34A', borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
+            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Choose your Custom VIP duration. Tap either plan to select it.</Text>
+            <Pressable
+              onPress={() => setSelectedCustomVipPlan('6-month')}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedCustomVipPlan === '6-month' }}
+              style={{ borderWidth: selectedCustomVipPlan === '6-month' ? 2 : 1, borderColor: selectedCustomVipPlan === '6-month' ? '#16A34A' : C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}
+            >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>6 Months</Text>
-                <View style={{ backgroundColor: '#16A34A', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>RECOMMENDED</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <View style={{ backgroundColor: '#16A34A', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>RECOMMENDED</Text>
+                  </View>
+                  <Ionicons name={selectedCustomVipPlan === '6-month' ? 'radio-button-on' : 'radio-button-off'} size={21} color={selectedCustomVipPlan === '6-month' ? '#16A34A' : C.muted}/>
                 </View>
               </View>
               <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹3,999</Text>
@@ -3201,9 +3267,17 @@ export default function App() {
                 <Ionicons name="checkmark-circle" size={17} color="#16A34A"/>
                 <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
               </View>)}
-            </View>
-            <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>1 Year</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setSelectedCustomVipPlan('12-month')}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedCustomVipPlan === '12-month' }}
+              style={{ borderWidth: selectedCustomVipPlan === '12-month' ? 2 : 1, borderColor: selectedCustomVipPlan === '12-month' ? C.pink : C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>1 Year</Text>
+                <Ionicons name={selectedCustomVipPlan === '12-month' ? 'radio-button-on' : 'radio-button-off'} size={21} color={selectedCustomVipPlan === '12-month' ? C.pink : C.muted}/>
+              </View>
               <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹7,199</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>Approximately ₹599.92/month</Text>
               <View style={{ height: 1, backgroundColor: C.border }}/>
@@ -3212,12 +3286,16 @@ export default function App() {
                 <Ionicons name="checkmark-circle" size={17} color={C.pink}/>
                 <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
               </View>)}
+            </Pressable>
+            <View style={{ borderRadius: 12, backgroundColor: C.panel, padding: 13, gap: 5 }}>
+              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>SELECTED PLAN</Text>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{selectedCustomVipPlan === '6-month' ? '6 Months · ₹3,999' : '1 Year · ₹7,199'}</Text>
             </View>
             <View style={{ borderRadius: 12, backgroundColor: C.panel, padding: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 9 }}>
               <Ionicons name="shield-checkmark-outline" size={20} color={C.cyan}/>
               <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, flex: 1 }}>Blue Tick is not automatic with purchase. Submit valid identity proof; an authorized MEEi admin must review and approve it before the badge appears.</Text>
             </View>
-            <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>Plan checkout and identity-document submission will appear once secure payment and verification services are ready.</Text>
+            <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>Plan selection is available now. Secure payment checkout and identity-document submission are not activated yet.</Text>
           </ScrollView>
         </View>
       </Modal>
