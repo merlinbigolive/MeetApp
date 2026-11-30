@@ -79,3 +79,21 @@ The following source files on `feature/premium-ludo-chess-games` were inspected 
 3. Keep the Wallet panel/history as a read-only, empty/unavailable state until authoritative sources are verified; never invent balances or transaction rows.
 4. Keep Ludo/Chess free as currently specified. No stake, wager, prize, loss/profit or payout logic is authorized by this audit.
 5. Prepare any proposed migration and server-side integration only after the existing gift backend and schema are traced; production changes still require explicit founder approval.
+
+
+## Wider branch inventory and specification-to-code gap — 2026-11-30
+
+A recursive Git tree was read at the exact branch commit `d3b80af577ddc3ea856bc6b57d4bd5745b505415`: 195 tracked paths, with no tracked path named for a gift sender/catalogue, Beans wallet, creator wallet, or withdrawal backend. This filename inventory is a discovery aid, not proof that no feature is hidden in a generically named file.
+
+Additional relevant specifications were inspected:
+
+- `docs/MEEI_CREATOR_MONTHLY_SUBSCRIPTIONS.md` separates creator-subscription revenue (approved 70% creator / 30% platform split) from Live Gifts / Beans. It requires a server-verified, idempotent subscription ledger, but explicitly defers subscription billing and payouts to the final monetization phase. Do not reuse its 70/30 split for gifts.
+- `docs/MEEI_NEW_CREATOR_WELCOME_BOOST.md` specifies one platform-funded Diamond welcome reward and says it must use an existing authoritative Diamond/earnings ledger. It also explicitly says this specification alone does not mean production code/payment flow exists. No such ledger was found in the inspected branch files.
+- `docs/MEEI_LIVE_PK_PREMIUM_STAGE.md` expects confirmed gift events and an authoritative gift/PK scoring source for animations and scores. It is a presentation specification and does not authorize changing gift pricing or monetization. The inspected Live PK SQL/function files contain battle, timer, chat, moderation and session-lock logic, but no gift event ingestion, gift ledger posting or wallet debit/credit.
+- `MEEI_RAZORPAY_PAYMENT_SETUP.md` documents a future server-side Diamond top-up flow with verified provider events and idempotent credit. It is setup/specification material; the branch inventory contains no Razorpay payment Edge Function or Diamond-credit migration among the tracked paths inspected.
+
+Selected Live SQL inspection (all on this branch) covered `supabase_live_discovery_setup.sql`, `supabase_meei_livekit_room_setup.sql`, `supabase_meei_live_pk_battle_core.sql`, `supabase_meei_live_pk_rate_limits.sql`, `supabase_first_creator_global_live_boost.sql`, `supabase_first_creator_global_live_boost_session_index.sql`, `supabase_global_live_boost_room_popup_producer.sql`, `supabase_live_room_popup_events_setup.sql`, `supabase_meei_livekit_action_rate_limits.sql`, `supabase_live_session_privacy_hardening.sql`, `supabase_live_viewer_and_post_engagement_privacy_hardening.sql`, and `supabase_allow_live_room_admin_moderator_boost_popups.sql`. These define Live sessions, PK, creator discovery boosts, room popups, privacy and rate limits; none defines a gift/Beans/creator-wallet ledger.
+
+### Updated conclusion
+
+The product specifications refer to a future or separately expected authoritative gift/Diamond/earnings ledger, but the inspected repository branch does not currently expose a verified implementation of that ledger or a gift posting endpoint. The next safe step is not to wire a wallet to guessed tables: first reconcile the actual Supabase project's deployed schema/functions and identify whether the authoritative ledger exists outside this repository. If it does not exist, prepare a complete proposed ledger plus gift event contract for founder review. Until then, keep all wallet amounts and histories unavailable rather than fabricated, and do not activate the welcome Diamond grant, Diamond purchases, gifts monetization or payouts.
