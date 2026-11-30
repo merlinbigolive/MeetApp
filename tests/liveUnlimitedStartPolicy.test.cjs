@@ -5,11 +5,16 @@ const { join } = require('node:path');
 
 const edge = readFileSync(join(__dirname, '..', 'supabase/functions/livekit-control/index.ts'), 'utf8');
 
-test('creators can start, activate, end and cancel Live without an action-count rate limit', () => {
+function getRateLimitedActions() {
   const match = edge.match(/const livekitRateLimitActions = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(match, 'Live action rate-limit set must exist');
+  return match[1];
+}
+
+test('creators can start, activate, end and cancel Live without an action-count rate limit', () => {
+  const actions = getRateLimitedActions();
   for (const action of ['start', 'activate', 'end', 'cancel']) {
-    assert.doesNotMatch(match[1], new RegExp('["\\\\x27]' + action + '["\\\\x27]'));
+    assert.equal(actions.includes('"' + action + '"') || actions.includes("'" + action + "'"), false, action + ' must not be rate-limited');
   }
 });
 
@@ -19,9 +24,8 @@ test('Live keeps one active broadcast per creator and rejects duplicate concurre
 });
 
 test('viewer, chat, moderation, heartbeat and PK protections remain rate-limited', () => {
-  const match = edge.match(/const livekitRateLimitActions = new Set\(\[([\s\S]*?)\]\);/);
-  assert.ok(match);
+  const actions = getRateLimitedActions();
   for (const action of ['join', 'moderate', 'heartbeat', 'pk_invite', 'pk_respond', 'pk_join', 'pk_moderate', 'pk_end', 'pk_inbox', 'chat_join']) {
-    assert.ok(match[1].includes('"' + action + '"') || match[1].includes("'" + action + "'"), action + ' should stay rate-limited');
+    assert.ok(actions.includes('"' + action + '"') || actions.includes("'" + action + "'"), action + ' should stay rate-limited');
   }
 });
