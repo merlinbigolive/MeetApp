@@ -31,3 +31,5 @@ create table if not exists public.profiles (
   display_name text not null default 'Meetapp User',
   country_code text
 );
+
+alter table public.profiles add column if not exists country_code text;
