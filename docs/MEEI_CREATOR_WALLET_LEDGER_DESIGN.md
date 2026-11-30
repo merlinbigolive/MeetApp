@@ -97,3 +97,28 @@ Selected Live SQL inspection (all on this branch) covered `supabase_live_discove
 ### Updated conclusion
 
 The product specifications refer to a future or separately expected authoritative gift/Diamond/earnings ledger, but the inspected repository branch does not currently expose a verified implementation of that ledger or a gift posting endpoint. The next safe step is not to wire a wallet to guessed tables: first reconcile the actual Supabase project's deployed schema/functions and identify whether the authoritative ledger exists outside this repository. If it does not exist, prepare a complete proposed ledger plus gift event contract for founder review. Until then, keep all wallet amounts and histories unavailable rather than fabricated, and do not activate the welcome Diamond grant, Diamond purchases, gifts monetization or payouts.
+
+
+## Connected Supabase project — read-only production audit — 2026-11-30
+
+A read-only inspection was performed against the connected MEEi Supabase project. No SQL DDL, migration, data write, Edge Function deployment or configuration change was performed.
+
+### Deployed database findings
+
+- The live database's non-system table inventory includes the existing profile, social, messaging, Live session/chat, Live PK, moderation, discovery-boost, popup, subscription and rate-limit tables.
+- No deployed table was found for a gift catalogue/event, Beans balance, Diamonds wallet/ledger, creator earnings ledger, withdrawal request, payout, or game financial settlement.
+- The subscriptions table exists, but the inspected table inventory does not show a separate creator-subscription accounting ledger or gift/Beans ledger.
+- The deployed private creator-related table is private.creator_global_live_boosts, which tracks discovery boost sessions/timing, not creator earnings.
+- The migration history currently lists 38 migrations, through the Live popup/creator global boost work; no gift, wallet, Beans, Diamond-credit or withdrawal migration appears in that history.
+
+### Deployed Edge Function findings
+
+The project currently lists four active Edge Functions: meei-contact-discovery, bright-responder, livekit-control, and send-message-push. No dedicated gift, Diamond purchase/credit, Beans, creator wallet, withdrawal or payout function is deployed.
+
+The deployed livekit-control function source was fetched read-only (version 13). It contains Live/PK control logic and no gift, Beans, wallet, Diamond, withdrawal, payout or ledger implementation. The deployed bright-responder function source was also fetched read-only; no gift/Beans/wallet/Diamond/withdrawal/payout/ledger implementation was found there.
+
+### Production conclusion
+
+The live Supabase project confirms the repository audit: there is currently no verified financial ledger or gift transaction backend in this connected project. Some product documents refer to an “existing authoritative” Diamond/earnings ledger, but the connected project's current schema and deployed functions do not contain it. Treat those statements as a future integration requirement, not proof of a deployed backend.
+
+Do not show real-looking balances, enable gift debit/creator credit, grant the one-time welcome Diamond, enable Diamond top-ups, or allow withdrawal requests until a reviewed ledger and trusted server-side event contract are implemented and tested. The next engineering deliverable should be a proposed schema/RPC/Edge Function package plus a gift event contract, committed to the feature branch for review only. It must not be applied to production without explicit founder approval.
