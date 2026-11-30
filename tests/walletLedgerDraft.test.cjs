@@ -76,7 +76,7 @@ test('server posting design requires locking, balance checks, atomicity and comp
 });
 
 test('gift contract rejects client-supplied financial truth and requires idempotent server posting', () => {
-  assert.match(giftContract, /must not trust client price/i);
+  assert.match(giftContract, /must not accept client-authoritative price/i);
   assert.match(giftContract, /idempotency key/i);
   assert.match(giftContract, /atomic server-side debit\/credit\/event posting/i);
   assert.match(giftContract, /creator Beans credit formula/i);
