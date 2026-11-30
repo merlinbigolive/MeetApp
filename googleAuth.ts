@@ -61,6 +61,10 @@ export async function startGoogleOAuthSignIn(): Promise<string | null> {
     const detail = typeof error?.message === 'string' && error.message
       ? error.message
       : String(error);
-    return `Google sign-in failed while ${stage}: ${detail}`;
+    const errorName = typeof error?.name === 'string' ? error.name : 'UnknownError';
+    const stack = typeof error?.stack === 'string'
+      ? error.stack.split('\n').slice(1, 5).map((line: string) => line.trim()).join(' | ')
+      : '';
+    return `Google sign-in failed while ${stage}: ${errorName}: ${detail}${stack ? ` [${stack}]` : ''}`;
   }
 }
