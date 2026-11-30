@@ -3,6 +3,7 @@ import './cryptoPolyfill';
 import { registerRootComponent } from 'expo';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { registerGlobals } from '@livekit/react-native';
 import App, { MEEiOpeningExperience } from './App';
 import AuthGate from './AuthGate';
@@ -34,12 +35,14 @@ function Root() {
   }, []);
 
   return (
-    <View style={{ flex: 1 }}>
+    <SafeAreaProvider>
+      <View style={{ flex: 1 }}>
       <AuthGate><App /></AuthGate>
       {shouldShowOpeningExperience(authChecked, hasSession) && (
         <MEEiOpeningExperience onComplete={() => setHasSession(true)} />
       )}
-    </View>
+      </View>
+    </SafeAreaProvider>
   );
 }
 

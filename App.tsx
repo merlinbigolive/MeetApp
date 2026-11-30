@@ -23,6 +23,7 @@ import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPos
 import LiveBroadcastModal from './LiveBroadcastModal';
 import GamesScreen from './GamesScreen';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -742,6 +743,7 @@ export default function App() {
   }), [avatarDrag, coverRevealProgress, coverRevealed]);
   const [isOwnProfile, setIsOwnProfile] = useState(true);
   const { width } = useWindowDimensions();
+  const safeAreaInsets = useSafeAreaInsets();
 
   useEffect(() => {
     let active = true;
@@ -3018,7 +3020,7 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
+      <View style={[s.nav, { height: 72 + safeAreaInsets.bottom, paddingBottom: Math.max(6, safeAreaInsets.bottom) }]}>
         {(['Home','Search','Live','Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet,
+  ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
 import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference } from "@livekit/react-native";
 import { Track } from "livekit-client";
 import * as Localization from "expo-localization";
 import { supabase } from "./supabase";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type RoomCredentials = { url: string; token: string; room_name: string; role: "creator" | "viewer" };
 type LiveChatMessage = { id: string; user_id: string; username: string; body: string; created_at: string; avatar_path: string | null; origin_session_id?: string; side_label?: string };
@@ -49,6 +50,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkCreators, setPkCreators] = useState<PKCreator[]>([]);
   const [pkDuration, setPkDuration] = useState<5 | 10 | 15>(5);
   const [showPkPanel, setShowPkPanel] = useState(false);
+  const [showCreatorTools, setShowCreatorTools] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
   const [pkNow, setPkNow] = useState(Date.now());
   const [pkServerOffsetMs, setPkServerOffsetMs] = useState(0);
@@ -558,7 +560,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={finishLive}>
-      <View style={styles.root}>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
+        <StatusBar barStyle="light-content" backgroundColor="#071522" />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{credentials ? (isCreator ? "You're Live" : "Live broadcast") : (isCreator ? "Go Live" : "Joining Live")}</Text>
           <Pressable onPress={finishLive} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
@@ -625,6 +628,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 {pkBattle?.status === "invited" && isCreator && pkBattle?.invite_is_outgoing && <Text style={styles.pkTimer}>PK invitation sent…</Text>}
               </View>
               <View style={styles.liveHeaderActions}>
+                {isCreator && <Pressable onPress={() => setShowCreatorTools(true)} style={styles.toolsButton}><Text style={styles.toolsButtonText}>Tools</Text></Pressable>}
                 {isCreator && !!activeSessionId && !pkBattle && <Pressable onPress={openPkPanel} style={styles.pkButton}><Text style={styles.pkButtonText}>PK</Text></Pressable>}
                 {isCreator && pkBattle?.status === "invited" && <Pressable onPress={endPkBattle} disabled={pkBusy} style={styles.pkEndButton}><Text style={styles.endText}>Cancel invite</Text></Pressable>}
                 {isCreator && pkBattle?.status === "active" && <Pressable onPress={endPkBattle} disabled={pkBusy} style={styles.pkEndButton}><Text style={styles.endText}>End PK</Text></Pressable>}
@@ -664,12 +668,56 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
               <View style={styles.liveChatComposer}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
                 <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
                 <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
               </View>
             </View>
             {isCreator && !activeSessionId && <Text style={styles.waiting}>Publishing camera… preparing Live discovery</Text>}
             {isCreator && !!activeSessionId && <Text style={styles.waiting}>Your broadcast is visible on MEEi Live.</Text>}
+            <Modal visible={showCreatorTools} transparent animationType="slide" onRequestClose={() => setShowCreatorTools(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setShowCreatorTools(false)}>
+                <Pressable style={styles.creatorToolsCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <View>
+                      <Text style={styles.creatorToolsTitle}>Creator Studio</Text>
+                      <Text style={styles.creatorToolsSubtitle}>Live controls and creator tools</Text>
+                    </View>
+                    <Pressable onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+                  </View>
+                  <Pressable disabled={!activeSessionId || pkBusy} onPress={() => { setShowCreatorTools(false); void openPkPanel(); }} style={[styles.creatorToolsRow, (!activeSessionId || pkBusy) && { opacity: 0.5 }]}>
+                    <Text style={styles.creatorToolsIcon}>⚔️</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Live PK battle</Text>
+                      <Text style={styles.creatorToolsRowHint}>{activeSessionId ? "Invite another creator to a PK battle" : "Available after your broadcast is live"}</Text>
+                    </View>
+                    <Text style={styles.creatorToolsArrow}>›</Text>
+                  </Pressable>
+                  <View style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>🛡️</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Viewer moderation</Text>
+                      <Text style={styles.creatorToolsRowHint}>Tap a viewer's name in chat to open mute, kick and block controls.</Text>
+                    </View>
+                  </View>
+                  <Pressable onPress={() => Alert.alert("Gifts are not active yet", "Gift sending, Diamonds debits and Beans creator earnings will remain unavailable until the secure server-side ledger and approved rules are implemented.")} style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>🎁</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Gift box</Text>
+                      <Text style={styles.creatorToolsRowHint}>Not activated — no Diamonds or Beans are charged.</Text>
+                    </View>
+                    <Text style={styles.creatorToolsArrow}>›</Text>
+                  </Pressable>
+                  <View style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>💎</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Wallet & creator earnings</Text>
+                      <Text style={styles.creatorToolsRowHint}>Unavailable until the verified wallet ledger and payout rules are ready.</Text>
+                    </View>
+                  </View>
+                </Pressable>
+              </Pressable>
+            </Modal>
             <Modal visible={showPkPanel} transparent animationType="slide" onRequestClose={() => setShowPkPanel(false)}>
               <Pressable style={styles.profileBackdrop} onPress={() => setShowPkPanel(false)}>
                 <Pressable style={styles.pkPanelCard} onPress={() => {}}>
@@ -743,7 +791,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
             </Modal>
           </View>
         )}
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -828,6 +876,18 @@ const styles = StyleSheet.create({
   pkVideoPane: { flex: 1, overflow: "hidden", backgroundColor: "#000000" },
   pkSideBadge: { position: "absolute", top: 74, left: 8, color: "#FFFFFF", backgroundColor: "#071522CC", overflow: "hidden", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, fontSize: 10, fontWeight: "900" },
   liveHeaderActions: { flexDirection: "row", alignItems: "center", gap: 7 },
+  toolsButton: { backgroundColor: "#D6B45D", borderRadius: 20, paddingHorizontal: 13, paddingVertical: 11 },
+  toolsButtonText: { color: "#102033", fontWeight: "900", fontSize: 12 },
+  giftButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#D6B45D" },
+  giftButtonText: { fontSize: 19 },
+  creatorToolsCard: { backgroundColor: "#101E2F", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 24, padding: 18, gap: 12, maxHeight: "82%" },
+  creatorToolsTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  creatorToolsSubtitle: { color: "#A9BACB", fontSize: 12, marginTop: 3 },
+  creatorToolsRow: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#294158", backgroundColor: "#172A3D", borderRadius: 15, padding: 13 },
+  creatorToolsIcon: { fontSize: 23, width: 30, textAlign: "center" },
+  creatorToolsRowTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  creatorToolsRowHint: { color: "#A9BACB", fontSize: 11, lineHeight: 16, marginTop: 3 },
+  creatorToolsArrow: { color: "#D6B45D", fontSize: 25, fontWeight: "800" },
   pkButton: { backgroundColor: "#7C4DFF", borderRadius: 20, paddingHorizontal: 15, paddingVertical: 11 },
   pkButtonText: { color: "#FFFFFF", fontWeight: "900" },
   pkEndButton: { backgroundColor: "#A45B20", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 11 },
