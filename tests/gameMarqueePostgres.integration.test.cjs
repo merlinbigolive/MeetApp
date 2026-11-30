@@ -72,7 +72,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
     const feed = await psql(asService(`
       select item_type || ':' || coalesce(username, '') || ':' || coalesce(country_code, '') || ':' || coalesce(message, '')
       from public.games_marquee_get_feed('ludo')
-      where username in ('birthday_member', 'private_birthday')
+      where item_id in ('birthday:${BIRTHDAY_USER}', 'birthday:${OPT_OUT_USER}')
       order by item_type;
     `));
     const lines = feed.stdout.trim().split(/\r?\n/);
