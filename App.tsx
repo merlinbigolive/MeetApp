@@ -6,7 +6,7 @@ import {
   ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -380,8 +380,8 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
               <Pressable disabled={googleBusy} onPress={continueWithGoogle} style={{ minHeight: 56, paddingVertical: 15, paddingHorizontal: 18, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, shadowColor: '#65B936', shadowOpacity: 0.18, shadowRadius: 12, elevation: 4, opacity: googleBusy ? 0.75 : 1 }}>
                 {googleBusy
                   ? <ActivityIndicator color="#4D8E2D" />
-                  : <Text style={{ color: '#4285F4', fontSize: 21, fontWeight: '900' }}>G</Text>}
-                <Text style={{ color: '#263B27', fontSize: 16, fontWeight: '900' }}>Continue with Google</Text>
+                  : <MaterialCommunityIcons name="gmail" size={26} color="#EA4335" /> }
+                <Text style={{ color: '#263B27', fontSize: 16, fontWeight: '900' }}>Continue with Gmail</Text>
               </Pressable>
               {!!googleMessage && <Text style={{ color: '#B33B3B', fontSize: 12, textAlign: 'center', lineHeight: 18 }}>{googleMessage}</Text>}
               <Text style={{ color: '#71836C', fontSize: 11, textAlign: 'center' }}>Sign in or create your MEEi account</Text>
