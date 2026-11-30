@@ -1,0 +1,58 @@
+# MEEi Account Username and Identity Change Policy
+
+**Status:** Founder-approved product requirements; documentation only, not implemented or activated.
+**Repository branch:** `feature/premium-ludo-chess-games`
+
+## 1. Username save-time confirmation
+
+Whenever a user sets/saves a username, show a clear confirmation popup before committing the change. The popup must explain:
+
+- A normal username change is allowed only once in every six-month period.
+- The user can change their username unlimited times by using SVIP Points.
+- The user must understand these limits before confirming the save.
+
+Suggested popup copy:
+
+**Username change policy**
+"Your username can normally be changed only once every 6 months. You can change it unlimited times using SVIP Points. Please confirm before saving."
+
+The normal six-month limit and the SVIP Points route must be enforced consistently by the authoritative backend, not only by client-side UI. Do not invent or assume an SVIP point price; the founder has not specified the point cost per username change.
+
+## 2. Date of birth save-time confirmation
+
+When a user enters a date of birth and taps Save, show a confirmation popup before saving. It must clearly explain:
+
+- Once saved, the date of birth cannot be changed again through ordinary profile editing.
+- A correction is possible only by submitting valid identity proof and completing the required verification/approval process.
+
+Suggested popup copy:
+
+**Date of birth confirmation**
+"Please check your date of birth carefully. Once saved, it cannot be changed again unless you submit valid ID proof and your correction is verified and approved."
+
+## 3. Gender save-time confirmation
+
+When a user selects a gender and taps Save, show a confirmation popup before saving. It must clearly explain:
+
+- Once saved, gender cannot be changed again through ordinary profile editing.
+- A correction is possible only by submitting valid identity proof and completing the required verification/approval process.
+
+Suggested popup copy:
+
+**Gender confirmation**
+"Please confirm your gender carefully. Once saved, it cannot be changed again unless you submit valid ID proof and your correction is verified and approved."
+
+## 4. Verification and enforcement requirements
+
+- Valid identity proof must be submitted for any requested date-of-birth or gender correction.
+- Changes must remain pending until the authorized verification/review process approves them.
+- Do not allow client-side bypasses of the username cooldown, DOB lock, or gender lock.
+- Record relevant change requests, prior/new values, verification evidence reference, reviewer, decision, and timestamps in an auditable manner, with appropriate privacy and access controls.
+- A denied or pending identity correction must not silently update the account's DOB or gender.
+- Do not infer or fabricate acceptable ID document types; define them in a separately approved verification policy.
+
+## 5. Explicitly not specified / not authorized
+
+- The SVIP Points price for each username change has not been specified; do not invent a price or deduct points until the founder approves it.
+- This document does not authorize production database migrations, enabling identity-document collection, changing production account data, or deploying/activating these rules.
+- Implement only after source review, tests, and the founder's normal release approval.
