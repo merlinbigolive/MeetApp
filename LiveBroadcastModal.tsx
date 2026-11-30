@@ -640,10 +640,10 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       ) : (
       <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
         <StatusBar barStyle="light-content" backgroundColor="#071522" />
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>{credentials ? (isCreator ? "You're Live" : "Live broadcast") : (isCreator ? "Go Live" : "Joining Live")}</Text>
+        {!credentials && <View style={styles.header}>
+          <Text style={styles.headerTitle}>{isCreator ? "Go Live" : "Joining Live"}</Text>
           <Pressable onPress={finishLive} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
-        </View>
+        </View>}
         {!credentials ? (
           <ScrollView contentContainerStyle={styles.form}>
             {busy ? <ActivityIndicator size="large" color="#168BE8" /> : <>
@@ -762,6 +762,20 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
             </View> : <Pressable accessibilityRole="button" accessibilityLabel="Show live comments" onPress={() => setShowLiveComments(true)} style={styles.liveChatToggle}><Text style={styles.liveChatToggleText}>Comments  ↗</Text></Pressable>}
+            {isCreator && <View style={styles.creatorLiveDock}>
+              <Pressable accessibilityRole="button" accessibilityLabel={showLiveComments ? "Hide comments" : "Show comments"} onPress={() => setShowLiveComments(value => !value)} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>☷</Text><Text style={styles.creatorDockLabel}>Chat</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open creator tools" onPress={() => setShowCreatorTools(true)} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>✦</Text><Text style={styles.creatorDockLabel}>Tools</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open Live PK" disabled={!activeSessionId || pkBusy} onPress={() => void openPkPanel()} style={[styles.creatorDockButton, (!activeSessionId || pkBusy) && { opacity: 0.45 }]}>
+                <Text style={styles.creatorDockIcon}>PK</Text><Text style={styles.creatorDockLabel}>Battle</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gifts unavailable" onPress={() => Alert.alert("Gifts are not active yet", "No Diamonds will be charged and no Beans will be credited until the verified ledger is ready.")} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>🎁</Text><Text style={styles.creatorDockLabel}>Gift</Text>
+              </Pressable>
+            </View>}
             <View style={styles.liveChatComposer}>
               <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
               <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
@@ -1053,6 +1067,10 @@ const styles = StyleSheet.create({
   liveChatUsername: { color: "#8FD5FF", fontSize: 12, fontWeight: "900" },
   liveChatBody: { color: "#FFFFFF", fontSize: 12, flexShrink: 1 },
   liveChatHint: { color: "#FFFFFF", fontSize: 12, paddingVertical: 8 },
+  creatorLiveDock: { position: "absolute", left: 14, right: 14, bottom: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#11111199", borderRadius: 22, paddingVertical: 8, borderWidth: 1, borderColor: "#FFFFFF33" },
+  creatorDockButton: { minWidth: 58, alignItems: "center", justifyContent: "center", gap: 3 },
+  creatorDockIcon: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  creatorDockLabel: { color: "#FFFFFF", fontSize: 9, fontWeight: "800" },
   liveChatComposer: { position: "absolute", left: 12, right: 12, bottom: 18, flexDirection: "row", alignItems: "center", gap: 7 },
   liveChatInput: { flex: 1, minHeight: 40, maxHeight: 70, borderRadius: 20, paddingHorizontal: 14, color: "#FFFFFF", backgroundColor: "#FFFFFF22", borderWidth: 1, borderColor: "#FFFFFF44" },
   liveChatSend: { backgroundColor: "#168BE8", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 11 },
