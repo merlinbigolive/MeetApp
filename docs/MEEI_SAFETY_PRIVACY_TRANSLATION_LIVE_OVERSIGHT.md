@@ -63,7 +63,8 @@ No mobile app can guarantee that nobody can ever copy what is displayed. Android
 - Before enabling recording in any region or scenario, obtain legal review of the applicable notice/consent rules. If the law requires a per-session notice, participant consent, or another safeguard that conflicts with the no-in-Live-notification product requirement, disable recording for that region/scenario unless a compliant flow is separately approved by the owner. Do not silently bypass legal requirements.
 - Require a reason/category, incident or report reference where available, confirmation, and an append-only audit entry for start/stop/export/delete/access.
 - Stop automatically at the selected duration; provide immediate stop; enforce storage quotas and retention expiry; encrypt evidence at rest and in transit; tightly restrict access; watermark exports with case ID/time/authorized operator; log every playback/download.
-- Define retention schedule, deletion process, legal hold, and access-review process with legal counsel before launch. No indefinite default retention.
+- **15-day validity + 15-day Trash:** the 15-day validity period starts when recording is completed/stopped. Keep the evidence in encrypted, access-restricted active storage for 15 days. At expiry, automatically move it to a restricted Trash area for 15 more days. At the end of the Trash period, permanently delete the recording and its media copies automatically. The Admin Panel must show both expiry dates, and the system must audit each automatic move and deletion result. No manual action should be needed.
+- The audit log may retain only minimal non-media metadata (such as case ID, timestamps, actor, and deletion outcome) under a separately approved retention policy; it must not keep a hidden copy of deleted media. A legally mandatory preservation hold, if any, must be narrowly scoped, documented, access-restricted, and reviewed by counsel; otherwise the 15+15-day schedule applies.
 - Recording pipeline must be server-side and authorized by the Live media provider; never depend on secretly recording the owner's phone screen. Verify provider capability, participant disclosure, regional law, and infrastructure cost before implementation.
 - Admin must see stream status and comments without acquiring permission to read unrelated private messages or call media.
 - Any access failure, stream end, or recording pipeline failure must be explicit; never claim evidence was captured unless the backend confirms a complete, integrity-checked file.
@@ -85,7 +86,7 @@ No mobile app can guarantee that nobody can ever copy what is displayed. Android
 4. Add translation provider abstraction, language capability registry, privacy disclosure, rate/cost limits, and per-message UI.
 5. Add multilingual moderation pipeline and adversarial/false-positive test corpus before enforcement rollout.
 6. Build Owner Live Oversight read-only viewing first; independently security-review owner authorization.
-7. Add evidence recording only after provider capability, consent/legal review, storage encryption, retention, access audit, and incident workflow are approved.
+7. Add evidence recording only after provider capability, consent/legal review, storage encryption, the 15-day active + 15-day Trash auto-deletion lifecycle, access audit, and incident workflow are approved.
 8. Roll out gradually with monitoring, rollback, and clear user-facing privacy explanations.
 
 ## 8. Definition of done
