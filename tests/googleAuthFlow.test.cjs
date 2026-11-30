@@ -104,5 +104,6 @@ test('reports a Supabase code-exchange failure', async () => {
 test('returns a clear setup message when Supabase is not configured', async () => {
   const { startGoogleOAuthSignIn, calls } = loadGoogleAuth({ client: false });
   assert.equal(await startGoogleOAuthSignIn(), 'MEEi login is not configured yet. Please try again later.');
-  assert.equal(calls.length, 0);
+  assert.equal(calls.some(([name]) => ['signInWithOAuth', 'openAuthSessionAsync', 'exchangeCodeForSession'].includes(name)), false);
+  assert.equal(calls.filter(([name]) => name === 'maybeCompleteAuthSession').length, 1);
 });
