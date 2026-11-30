@@ -40,13 +40,13 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       ('${NORMAL_USER}', '{}'::jsonb)
     on conflict (id) do update set raw_app_meta_data = excluded.raw_app_meta_data;
 
-    insert into public.profiles(id, username, country_code) values
-      ('${BIRTHDAY_USER}', 'birthday_member', 'IN'),
-      ('${OPT_OUT_USER}', 'private_birthday', 'US'),
-      ('${ADMIN_USER}', 'marquee_admin', 'IN'),
-      ('${NORMAL_USER}', 'ordinary_member', 'GB')
+    insert into public.profiles(id, username, display_name, country_code) values
+      ('${BIRTHDAY_USER}', 'birthday_member', 'Birthday Member', 'IN'),
+      ('${OPT_OUT_USER}', 'private_birthday', 'Private Birthday', 'US'),
+      ('${ADMIN_USER}', 'marquee_admin', 'Marquee Admin', 'IN'),
+      ('${NORMAL_USER}', 'ordinary_member', 'Ordinary Member', 'GB')
     on conflict (id) do update
-      set username = excluded.username, country_code = excluded.country_code;
+      set username = excluded.username, display_name = excluded.display_name, country_code = excluded.country_code;
   `);
 
   await t.test('only opted-in birthday username and country code enter the feed; birth year is not stored', async () => {
