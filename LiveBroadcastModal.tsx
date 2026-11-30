@@ -23,7 +23,7 @@ type Props = {
   onClose: () => void;
 };
 
-export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose }: Props) {
+export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false }: Props) {
   const [title, setTitle] = useState("Come say hello!");
   const [countryCode, setCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
   const [countryName, setCountryName] = useState(() => {
@@ -626,7 +626,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
               <View>
                 <View style={styles.premiumCreatorCard}>
                   <Text style={styles.premiumCreatorEyebrow}>MEEi PREMIUM</Text>
-                  <Text style={styles.premiumCreatorName} numberOfLines={1}>{creatorName || "MEEi Creator"}</Text>
+                  <Text style={styles.premiumCreatorName} numberOfLines={1}>{creatorName || "MEEi Creator"}</Text>\n                  {!!sessionId && !!onFollow && <Pressable onPress={onFollow} style={styles.liveFollowButton}><Text style={styles.liveFollowButtonText}>{isFollowing ? "Following ✓" : "Follow +"}</Text></Pressable>}
                 </View>
                 <Text style={styles.liveTitle}>{title}</Text>
                 {pkBattle?.status === "active" && <Text style={styles.pkTimer}>⚔ PK {Math.floor(pkSecondsRemaining / 60)}:{String(pkSecondsRemaining % 60).padStart(2, "0")}</Text>}
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
   liveOverlay: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   premiumCreatorCard: { minWidth: 150, maxWidth: 230, backgroundColor: "#101E2FEE", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
   premiumCreatorEyebrow: { color: "#D6B45D", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
-  premiumCreatorName: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
+  premiumCreatorName: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },\n  liveFollowButton: { alignSelf: "flex-start", backgroundColor: "#9B16F5", borderRadius: 18, paddingHorizontal: 13, paddingVertical: 6, marginTop: 4 },\n  liveFollowButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   liveTitle: { color: "#FFFFFF", fontWeight: "800", marginTop: 8, textShadowColor: "#000000", textShadowRadius: 5 },
   endButton: { backgroundColor: "#E5394D", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12, minWidth: 84, alignItems: "center" },
   endText: { color: "#FFFFFF", fontWeight: "800" },
