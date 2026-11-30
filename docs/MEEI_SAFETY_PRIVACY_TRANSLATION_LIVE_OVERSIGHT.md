@@ -58,7 +58,9 @@ No mobile app can guarantee that nobody can ever copy what is displayed. Android
 
 ### Evidence recording controls
 - Permit owner-authorized recording of a public Live stream only for a documented safety/security incident or other lawful evidence purpose, for a selected duration of 10, 15, or 30 minutes.
-- Before recording starts, show a clear recording indicator to the broadcaster and participants/viewers as technically and legally appropriate, and disclose recording in the applicable terms/privacy notice. Do not implement hidden recording.
+- Do not show a per-session recording indicator, REC badge, popup, push notification, sound, or other in-Live recording alert to the broadcaster or viewers. Keep the Owner Admin's identity and operational monitoring activity private.
+- Disclose in MEEi's privacy policy/terms, before users use the service, that public Live sessions may be monitored and recorded by authorized safety personnel for specified safety/security and lawful evidence purposes. Do not imply that policy disclosure overrides consent or notice requirements imposed by applicable law.
+- Before enabling recording in any region or scenario, obtain legal review of the applicable notice/consent rules. If the law requires a per-session notice, participant consent, or another safeguard that conflicts with the no-in-Live-notification product requirement, disable recording for that region/scenario unless a compliant flow is separately approved by the owner. Do not silently bypass legal requirements.
 - Require a reason/category, incident or report reference where available, confirmation, and an append-only audit entry for start/stop/export/delete/access.
 - Stop automatically at the selected duration; provide immediate stop; enforce storage quotas and retention expiry; encrypt evidence at rest and in transit; tightly restrict access; watermark exports with case ID/time/authorized operator; log every playback/download.
 - Define retention schedule, deletion process, legal hold, and access-review process with legal counsel before launch. No indefinite default retention.
