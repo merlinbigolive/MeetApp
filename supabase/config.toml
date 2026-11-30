@@ -4,6 +4,9 @@ verify_jwt = false
 [functions.livekit-control]
 verify_jwt = false
 
+[functions.livekit-webhook]
+verify_jwt = false
+
 [functions.long-form-video-upload-intent]
 verify_jwt = false
 
