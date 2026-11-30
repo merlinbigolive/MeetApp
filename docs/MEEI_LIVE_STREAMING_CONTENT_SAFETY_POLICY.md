@@ -60,10 +60,28 @@ Maintain separate strike histories for ordinary Live-content violations and driv
 
 The driving ladder is separate and stricter. Do not combine driving strikes with ordinary content strikes unless the founder explicitly changes this rule.
 
+
+### 2.3 Threats and intimidation during Live — severe safety category
+
+The founder specified a separate, stricter rule for a broadcaster who threatens another person in front of Live viewers, for example:
+- Saying or showing that they are going to beat/kill someone.
+- Threatening to go to another person's home to harm or intimidate them.
+- Continuing to threaten, intimidate, or show off a stated intent to harm someone to the audience after receiving a warning.
+
+Enforcement requirement:
+1. When a credible threat is identified, issue one clear warning and direct the broadcaster to stop the threatening behaviour.
+2. If the broadcaster does not stop and continues the threatening behaviour after that warning, suspend the account's ability to **host/start Live streams** and **join audio rooms** for **one year**.
+3. Record the warning, evidence, decision, sanction start/end dates, reviewer, and any appeal in the Admin Panel.
+4. This threat category is separate from ordinary content and driving strike counters.
+
+**Review safeguards:** Establish a credible threat and continued conduct from context and evidence, not a single ambiguous phrase or joke interpreted in isolation. Route uncertain or high-impact cases to human review. Provide an appeal path. Imminent threats require a separately counsel-reviewed emergency escalation process; do not rely on an automated AI decision alone.
+
+**Profile / SVIP restriction — clarification required:** The founder also requested that the threatening user's ID/profile should not open through “SVIP”. The exact meaning of “SVIP” and intended scope are not yet defined. Do not infer whether this means hiding the profile from SVIP users, blocking profile opening through an SVIP feature, or disabling a particular SVIP lookup/access route. Obtain founder clarification before implementing this part.
+
 ## 3. Detection, review, and appeals
 
-- AI video moderation should continuously assess Live video for prohibited objects and behaviour.
-- Do not impose a warning or suspension based on one ambiguous frame alone. Require repeated/continuous visual evidence and an appropriate confidence threshold.
+- AI video/audio moderation should continuously assess Live streams for prohibited objects, behaviour, and credible threats. Threat detection may require audio transcription and contextual review, not video-only object detection.
+- Do not impose a warning or suspension based on one ambiguous frame or isolated phrase alone. Require contextual/repeated evidence appropriate to the alleged behaviour and an appropriate confidence threshold.
 - Provide a human-review path for uncertain or high-impact cases before a suspension is finalized.
 - Provide an appeal path for moderation decisions and false detections.
 - Preserve the relevant evidence and decision rationale according to a separately approved privacy, retention, and legal policy.
@@ -74,7 +92,7 @@ The driving ladder is separate and stricter. Do not combine driving strikes with
 Owner Admin must be able to:
 - Maintain the explicit country list for the Arab Muslim country group.
 - Configure country/group-specific content rules and allowed/prohibited categories.
-- Configure the ordinary and driving strike ladders and suspension durations.
+- Configure the ordinary, driving, and severe-threat enforcement ladders and suspension durations.
 - Review warning, suspension, moderation, and appeal history.
 - See the evidence and reason associated with each moderation decision, subject to role-based access.
 - Audit who changed a rule, when it changed, and the previous/new values.
