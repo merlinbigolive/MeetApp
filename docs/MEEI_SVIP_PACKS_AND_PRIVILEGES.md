@@ -17,7 +17,7 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 
 ## SVIP 1 — ₹6,000 / 300 points / 30 days
 - Anti-Mute — 200 points.
-- Change Username — 100 points.
+- Change Username — 50 points.
 - Premium Gifts — unlocked without SVIP point deduction while the pack is active.
 - B-Class Unban — 50 points, subject to the unban review policy below.
 - Reset Fans List — 50 points.
@@ -26,7 +26,7 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 ## SVIP 2 — ₹9,000 / 500 points / 30 days
 - Anti-Mute — 200 points.
 - Anti-Kickout — 300 points.
-- Change Username — 100 points.
+- Change Username — 50 points.
 - Premium Gifts — unlocked without SVIP point deduction while the pack is active.
 - Special Unban — 300 points, subject to the unban review policy below.
 - B-Class Unban — 50 points, subject to the unban review policy below.
@@ -52,7 +52,7 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - **Mystery Man:** the user's profile/presence is hidden from the creator and ordinary participants; the user can comment and send gifts. Ordinary creator-side mute/kick controls may be unavailable as the requested privilege, but MEEi safety staff must retain the ability to identify, mute, remove, suspend or ban the account. Do not make the account unmoderatable or invisible to safety systems.
 - **Premium Gifts:** this unlock means eligible premium gift catalogue access without an SVIP-point charge. It does not mean gifts are free to send; any Beans/paid-gift cost must be clearly shown and confirmed.
 - **Reset actions:** require explicit confirmation and a clear explanation of the irreversible effect. Maintain an audit record and do not silently alter another user's data.
-- **Username changes:** apply normal username availability, impersonation, abuse and cooldown rules. A point deduction alone must not bypass username safety checks.
+- **Username changes:** apply normal username availability, impersonation, abuse and cooldown rules. A point deduction alone must not bypass username safety checks. The current founder-approved cost is 50 SVIP Points per successful SVIP-enabled username change; this supersedes the earlier 100-point entry in this document.
 - Privilege availability is restricted to the pack and active 30-day entitlement. Point spending must be atomic, server-authoritative, idempotent and auditable. Client balance or client-reported success is never trusted.
 - The UI must show remaining points, transaction history, privilege cost, pack expiry and the fact that expired pack privileges cannot be used. Any treatment of unused points at expiry must be explicitly disclosed before purchase and implemented consistently; do not silently extend validity.
 
