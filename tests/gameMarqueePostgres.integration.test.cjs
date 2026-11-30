@@ -50,6 +50,10 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
   `);
 
   await t.test('only opted-in birthday username and country code enter the feed; birth year is not stored', async () => {
+    await psql(`
+      delete from private.games_birthday_profiles
+      where user_id in ('${BIRTHDAY_USER}', '${OPT_OUT_USER}');
+    `);
     await psql(asService(`
       select public.games_marquee_set_my_birthday(
         '${BIRTHDAY_USER}',
