@@ -12,6 +12,9 @@ export const supabase = url && anonKey
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+        // Native OAuth returns a one-time authorization code to the app.
+        // The AuthGate exchanges it with exchangeCodeForSession().
+        flowType: 'pkce',
       },
     })
   : null;
