@@ -72,18 +72,13 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const [ratio, setRatio] = useState(1);
-  const height = width / ratio;
+  const height = width;
   return (
     <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Image
         source={{ uri: media.uri }}
         style={{ width, height }}
         resizeMode="contain"
-        onLoad={event => {
-          const source = event.nativeEvent.source;
-          if (source?.width > 0 && source?.height > 0) setRatio(source.width / source.height);
-        }}
       />
     </Pressable>
   );
