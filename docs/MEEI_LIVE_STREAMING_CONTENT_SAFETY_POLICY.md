@@ -70,14 +70,18 @@ The founder specified a separate, stricter rule for a broadcaster who threatens 
 
 Enforcement requirement:
 1. When a credible threat is identified, issue one clear warning and direct the broadcaster to stop the threatening behaviour.
-2. If the broadcaster does not stop and continues the threatening behaviour after that warning, suspend the account's ability to **host/start Live streams** and **join audio rooms** for **one year**.
-3. Record the warning, evidence, decision, sanction start/end dates, reviewer, and any appeal in the Admin Panel.
-4. This threat category is separate from ordinary content and driving strike counters.
+2. If the broadcaster does not stop and continues the threatening behaviour after that warning, apply a **one-year restricted-access sanction** with these exact permissions:
+   - **Cannot host/start Live streams** for one year.
+   - **Can still join/watch Live streams** as a viewer.
+   - **Can enter Audio Rooms** as a listener and watch, listen, comment, and send gifts.
+   - **Cannot take/occupy a speaker seat in an Audio Room** for one year.
+3. The threatening user's profile/Public ID is restricted from ordinary opening for the first **three months** after the sanction begins. After those three months, the profile/ID may be opened only through the **SVIP 500-point unlock** route. The unlock must not end or shorten the one-year Live-hosting / Audio-Room-seat restrictions.
+4. Record the warning, evidence, decision, sanction start/end dates, reviewer, profile unlock eligibility date, SVIP point transaction, and any appeal in the Admin Panel.
+5. This threat category is separate from ordinary content and driving strike counters.
 
 **Review safeguards:** Establish a credible threat and continued conduct from context and evidence, not a single ambiguous phrase or joke interpreted in isolation. Route uncertain or high-impact cases to human review. Provide an appeal path. Imminent threats require a separately counsel-reviewed emergency escalation process; do not rely on an automated AI decision alone.
 
-**Profile / SVIP restriction — clarification required:** The founder also requested that the threatening user's ID/profile should not open through “SVIP”. The exact meaning of “SVIP” and intended scope are not yet defined. Do not infer whether this means hiding the profile from SVIP users, blocking profile opening through an SVIP feature, or disabling a particular SVIP lookup/access route. Obtain founder clarification before implementing this part.
-
+**SVIP unlock implementation detail:** The founder specified an SVIP unlock costing 500 points after the first three months. The exact point payer, debit/refund behaviour, and whether the unlock is one-time or time-limited have not yet been specified; confirm these before implementing point transactions.
 ## 3. Detection, review, and appeals
 
 - AI video/audio moderation should continuously assess Live streams for prohibited objects, behaviour, and credible threats. Threat detection may require audio transcription and contextual review, not video-only object detection.
