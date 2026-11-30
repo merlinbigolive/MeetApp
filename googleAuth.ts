@@ -24,6 +24,8 @@ export async function startGoogleOAuthSignIn(): Promise<string | null> {
     });
     if (error) throw error;
     if (!data?.url) throw new Error('Google sign-in could not be started. Please try again.');
+    // Keep this attempt's verifier selector paired with its callback.
+    const flowId = typeof data.flowId === 'string' && data.flowId ? data.flowId : undefined;
 
     stage = 'opening the Android browser';
     if (typeof WebBrowser.openAuthSessionAsync !== 'function') {
@@ -54,7 +56,10 @@ export async function startGoogleOAuthSignIn(): Promise<string | null> {
     if (typeof client.auth?.exchangeCodeForSession !== 'function') {
       throw new Error('Supabase exchangeCodeForSession is unavailable in this app build.');
     }
-    const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
+    const { error: exchangeError } = await client.auth.exchangeCodeForSession(
+      code,
+      flowId ? { flowId } : undefined,
+    );
     if (exchangeError) throw exchangeError;
     return null;
   } catch (error: any) {
