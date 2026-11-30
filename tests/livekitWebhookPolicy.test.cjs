@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 
 let normalizeLiveKitWebhookEvent;
 test.before(async () => {
@@ -63,4 +65,26 @@ test('rejects malformed event IDs, timestamps, rooms and participant metadata', 
   assert.equal(normalizeLiveKitWebhookEvent(event({
     participant: { identity: 'not-a-uuid', sid: 'PA_test' },
   })).ignored, true);
+});
+
+test('webhook endpoint verifies the exact raw body before parsing or persistence', () => {
+  const source = readFileSync(join(__dirname, '..', 'supabase/functions/livekit-webhook/index.ts'), 'utf8');
+  assert.match(source, /const rawBody = await request\.text\(\)/);
+  assert.match(source, /receiver\.receive\(rawBody, authorization\)/);
+  assert.match(source, /WebhookReceiver\(livekitApiKey, livekitApiSecret\)/);
+  assert.doesNotMatch(source, /request\.json\(\)/);
+});
+
+test('analytics SQL is idempotent, server-only and records verified connection intervals', () => {
+  const sql = readFileSync(join(__dirname, '..', 'supabase/drafts/livekit_webhook_analytics.sql'), 'utf8');
+  assert.match(sql, /event_id uuid primary key/i);
+  assert.match(sql, /on conflict \(event_id\) do nothing/i);
+  assert.match(sql, /alter table public\.livekit_webhook_events enable row level security/i);
+  assert.match(sql, /revoke all on public\.livekit_webhook_events from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\.ingest_livekit_webhook_event/i);
+  assert.match(sql, /participant_joined/);
+  assert.match(sql, /participant_left/);
+  assert.match(sql, /participant_connection_aborted/);
+  assert.match(sql, /room_finished/);
+  assert.match(sql, /p_participant_identity <> v_creator_id/i);
 });
