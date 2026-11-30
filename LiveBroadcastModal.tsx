@@ -41,6 +41,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [liveStartedAt, setLiveStartedAt] = useState<number | null>(null);
+  const [summaryDurationSeconds, setSummaryDurationSeconds] = useState(0);
+  const [showLiveSummary, setShowLiveSummary] = useState(false);
   const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([]);
   const [chatMembershipId, setChatMembershipId] = useState<string | null>(null);
   const [chatMembershipBusy, setChatMembershipBusy] = useState(false);
@@ -515,6 +518,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       return;
     }
     setRoomName(data.room_name);
+    setLiveStartedAt(Date.now());
     setCredentials({ url: data.url, token: data.token, room_name: data.room_name, role: "creator" });
   };
 
@@ -546,6 +550,12 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
         body: { action: "cancel", room_name: roomName },
       });
     }
+    const endedAt = Date.now();
+    const endedDuration = liveStartedAt ? Math.max(0, Math.floor((endedAt - liveStartedAt) / 1000)) : 0;
+    if (isCreator && activeSessionId) {
+      setSummaryDurationSeconds(endedDuration);
+      setShowLiveSummary(true);
+    }
     setCredentials(null);
     setRoomName("");
     setActiveSessionId(null);
@@ -557,13 +567,77 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     setPkInvites([]);
     pkConnectRef.current = null;
     setEnding(false);
+    if (!(isCreator && activeSessionId)) onClose();
+  };
+
+  const handleActivated = (id: string) => {
+    setActiveSessionId(id);
+    if (!supabase) return;
+    void supabase.from("live_sessions").select("started_at").eq("id", id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data?.started_at) {
+          const parsed = new Date(data.started_at).getTime();
+          if (Number.isFinite(parsed)) setLiveStartedAt(parsed);
+        }
+      });
+  };
+
+  const closeLiveSummary = () => {
+    setShowLiveSummary(false);
+    setLiveStartedAt(null);
+    setSummaryDurationSeconds(0);
     onClose();
   };
 
-  const handleActivated = (id: string) => setActiveSessionId(id);
+  const formatLiveDuration = (totalSeconds: number) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return hours > 0
+      ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `00:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={finishLive}>
+    <Modal visible={visible} animationType="slide" onRequestClose={showLiveSummary ? closeLiveSummary : finishLive}>
+      {showLiveSummary ? (
+        <SafeAreaView edges={["top", "bottom"]} style={styles.summaryRoot}>
+          <View style={styles.summaryTopBar}>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryCreatorCenter}>
+              <Text style={styles.summaryCreatorCenterText}>♙  Creator Center</Text>
+            </Pressable>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryClose}><Text style={styles.summaryCloseText}>×</Text></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.summaryContent}>
+            <Text style={styles.summaryQuality}>Live Summary</Text>
+            <Text style={styles.summarySubtitle}>Your live session has ended. Here is your broadcast summary.</Text>
+            <View style={styles.summaryDataCard}>
+              <Text style={styles.summaryCardTitle}>Live Data</Text>
+              <View style={styles.summaryStatsGrid}>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>{formatLiveDuration(summaryDurationSeconds)}</Text><Text style={styles.summaryStatLabel}>Live Time</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>Verified Viewers</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>New Beans</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>Gift-givers</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>New Fans</Text></View>
+              </View>
+              <Text style={styles.summaryDataNote}>Verified viewer, fan and gift statistics will appear when their secure analytics services are active.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>💡  Live Improvement</Text>
+              <Text style={styles.summaryInfoBody}>A clear cover and a welcoming live setup can help viewers discover your stream.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>💗  Fans Group</Text>
+              <Text style={styles.summaryInfoBody}>Fans Group statistics are not connected yet.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>↗  Skill Improvement</Text>
+              <Text style={styles.summaryInfoBody}>• Prepare your live topic and cover before going live\n\n• Keep your camera framing and lighting clear\n\n• Welcome viewers and follow MEEi community guidelines</Text>
+            </View>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryDoneButton}><Text style={styles.summaryDoneText}>Done</Text></Pressable>
+          </ScrollView>
+        </SafeAreaView>
+      ) : (
       <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
         <StatusBar barStyle="light-content" backgroundColor="#071522" />
         <View style={styles.header}>
@@ -813,6 +887,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
           </View>
         )}
       </SafeAreaView>
+      )}
     </Modal>
   );
 }
@@ -876,6 +951,27 @@ function OpponentTracks() {
 }
 
 const styles = StyleSheet.create({
+  summaryRoot: { flex: 1, backgroundColor: "#111111" },
+  summaryTopBar: { minHeight: 82, paddingHorizontal: 22, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 18 },
+  summaryCreatorCenter: { borderRadius: 24, borderWidth: 1, borderColor: "#777777", backgroundColor: "#292929", paddingHorizontal: 22, paddingVertical: 11 },
+  summaryCreatorCenterText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+  summaryClose: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  summaryCloseText: { color: "#FFFFFF", fontSize: 34, fontWeight: "300" },
+  summaryContent: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 28, gap: 16 },
+  summaryQuality: { color: "#FFFFFF", fontSize: 25, fontWeight: "900" },
+  summarySubtitle: { color: "#B8B8B8", fontSize: 14, lineHeight: 21, marginTop: -8 },
+  summaryDataCard: { backgroundColor: "#3B3B3B", borderRadius: 22, padding: 18, gap: 22 },
+  summaryCardTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
+  summaryStatsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 26 },
+  summaryStat: { width: "32%", minHeight: 68, alignItems: "center", justifyContent: "center", gap: 7 },
+  summaryStatValue: { color: "#FFFFFF", fontSize: 23, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  summaryStatLabel: { color: "#D0D0D0", fontSize: 12, fontWeight: "700", textAlign: "center" },
+  summaryDataNote: { color: "#C3C3C3", fontSize: 11, lineHeight: 16 },
+  summaryInfoCard: { backgroundColor: "#383838", borderRadius: 20, padding: 17, gap: 10 },
+  summaryInfoHeading: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
+  summaryInfoBody: { color: "#C8C8C8", fontSize: 13, lineHeight: 20 },
+  summaryDoneButton: { backgroundColor: "#16CFC7", borderRadius: 25, alignItems: "center", paddingVertical: 14, marginTop: 2 },
+  summaryDoneText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
   root: { flex: 1, backgroundColor: "#071522" },
   header: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#1C3142" },
   headerTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
