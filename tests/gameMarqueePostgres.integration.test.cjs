@@ -75,7 +75,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       where item_id in ('birthday:${BIRTHDAY_USER}', 'birthday:${OPT_OUT_USER}')
       order by item_type;
     `));
-    const lines = feed.stdout.trim().split(/\r?\n/);
+    const lines = feed.stdout.trim().split(/\r?\n/).filter((line) => line.startsWith('birthday:'));
     assert.equal(lines.length, 1);
     assert.equal(lines[0], 'birthday:birthday_member:IN:');
     assert.doesNotMatch(feed.stdout, /private_birthday|2000-/);
