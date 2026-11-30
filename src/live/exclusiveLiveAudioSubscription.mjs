@@ -58,21 +58,38 @@ export function createExclusiveLiveAudioSubscriptionController(confirmation, opt
     return faultError;
   }
 
+  async function requestAndConfirm(publication, subscribed, waitForConfirmation) {
+    const confirmationPromise = waitForConfirmation(publication.trackSid);
+    try {
+      publication.setSubscribed(subscribed);
+    } catch (error) {
+      // Keep a rejection handler attached if the room owner's onFault handler
+      // disconnects the Room and causes the pending event wait to reject.
+      confirmationPromise.catch(() => undefined);
+      throw error;
+    }
+    await confirmationPromise;
+  }
+
   async function reconcile() {
     while (activePublication?.trackSid !== desiredPublication?.trackSid) {
       if (activePublication) {
         const previous = activePublication;
-        const confirmationPromise = confirmation.waitForUnsubscribed(previous.trackSid);
-        previous.setSubscribed(false);
-        await confirmationPromise;
+        await requestAndConfirm(
+          previous,
+          false,
+          confirmation.waitForUnsubscribed.bind(confirmation)
+        );
         activePublication = null;
       }
 
       const next = desiredPublication;
       if (next) {
-        const confirmationPromise = confirmation.waitForSubscribed(next.trackSid);
-        next.setSubscribed(true);
-        await confirmationPromise;
+        await requestAndConfirm(
+          next,
+          true,
+          confirmation.waitForSubscribed.bind(confirmation)
+        );
         activePublication = next;
       }
     }
