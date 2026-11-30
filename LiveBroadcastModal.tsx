@@ -57,7 +57,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const pkConnectRef = useRef<string | null>(null);
   const [chatDraft, setChatDraft] = useState("");
   const [showLiveComments, setShowLiveComments] = useState(true);
-  const commentTouchStartX = useRef<number | null>(null);
+  const commentTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [selectedViewer, setSelectedViewer] = useState<MiniProfile | null>(null);
   const [moderationBusy, setModerationBusy] = useState(false);
