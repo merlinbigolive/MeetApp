@@ -101,3 +101,14 @@ test('unmatched signed events remain pending and replay after the live session e
   assert.match(sql, /order by event_created_at, received_at, event_id/i);
   assert.match(sql, /processed_events/i);
 });
+
+test('rolling metrics merge overlapping viewer sessions and expose only verified presence metrics', () => {
+  const sql = readFileSync(join(__dirname, '..', 'supabase/drafts/livekit_webhook_analytics.sql'), 'utf8');
+  assert.match(sql, /get_live_creator_rolling_metrics/);
+  assert.match(sql, /range_agg\\(tstzrange/);
+  assert.match(sql, /count\\(distinct viewer_id\\)/);
+  assert.match(sql, /order by event_at, delta/);
+  assert.match(sql, /interval '30 days'/);
+  assert.match(sql, /interval '90 seconds'/);
+  assert.match(sql, /revoke all on function public\\.get_live_creator_rolling_metrics\\(timestamptz\\)[\\s\\S]*?to service_role/i);
+});

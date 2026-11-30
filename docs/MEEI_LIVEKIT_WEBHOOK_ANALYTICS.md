@@ -22,6 +22,6 @@ Status: feature-branch implementation and review-only SQL draft. Nothing in this
 
 ## Analytics boundaries
 
-Presence intervals provide a trusted foundation for later watch-time and concurrent-viewer calculations. They do not yet calculate 30-day popularity, peak/average concurrency, engagement, or Global Live House eligibility. Those require a separately reviewed aggregation job and validated engagement event sources. Webhook delivery is retry-based but not guaranteed, so periodic room reconciliation remains necessary before treating analytics as complete.
+Presence intervals provide a trusted foundation for watch-time and concurrent-viewer calculations. The SQL draft includes a service-role-only rolling 30-day metrics function for verified watch-time, unique viewers, and peak concurrent unique viewers. It merges overlapping intervals for the same viewer and caps stale open sessions using the live heartbeat. It does not calculate engagement or the final popularity score, and it does not activate Global Live House eligibility. Those require validated engagement event sources and a separately reviewed ranking integration. Webhook delivery is retry-based but not guaranteed, so periodic room reconciliation remains necessary before treating analytics as complete.
 
 The SQL file is a draft only. No production SQL was applied, no Edge Function was deployed, and no LiveKit webhook destination or secret was configured.

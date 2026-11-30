@@ -196,3 +196,139 @@ comment on table public.livekit_webhook_events is
   'Signed LiveKit event IDs retained for idempotent server-side ingestion; client roles have no access.';
 comment on table public.live_participant_presence is
   'Verified participant connection intervals derived from signed LiveKit webhooks; excludes creator and non-account identities.';
+
+-- Read-only rolling viewer metrics. No client role can execute this function.
+-- Overlapping connections for the same viewer are merged before watch-time and
+-- concurrency calculations, so reconnects/multi-device sessions do not inflate counts.
+create or replace function public.get_live_creator_rolling_metrics(
+  p_as_of timestamptz default now()
+)
+returns table (
+  creator_id uuid,
+  watch_time_seconds numeric,
+  peak_concurrent_viewers bigint,
+  unique_viewers bigint
+)
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  with presence_intervals as (
+    select
+      presence.session_id,
+      session.user_id as creator_id,
+      presence.viewer_id,
+      greatest(presence.joined_at, p_as_of - interval '30 days') as interval_start,
+      least(
+        coalesce(
+          presence.left_at,
+          case
+            when session.status = 'live'
+             and session.last_heartbeat_at >= p_as_of - interval '90 seconds'
+              then p_as_of
+            else coalesce(session.ended_at, session.last_heartbeat_at)
+          end
+        ),
+        p_as_of
+      ) as interval_end
+    from public.live_participant_presence presence
+    join public.live_sessions session on session.id = presence.session_id
+    where presence.joined_at < p_as_of
+  ),
+  valid_intervals as (
+    select *
+    from presence_intervals
+    where interval_end > interval_start
+  ),
+  viewer_multiranges as (
+    select
+      session_id,
+      creator_id,
+      viewer_id,
+      range_agg(tstzrange(interval_start, interval_end, '[)')) as periods
+    from valid_intervals
+    group by session_id, creator_id, viewer_id
+  ),
+  merged_viewer_ranges as (
+    select
+      session_id,
+      creator_id,
+      viewer_id,
+      unnest(periods) as viewer_period
+    from viewer_multiranges
+  ),
+  viewer_ranges as (
+    select
+      session_id,
+      creator_id,
+      viewer_id,
+      lower(viewer_period) as interval_start,
+      upper(viewer_period) as interval_end,
+      extract(epoch from (upper(viewer_period) - lower(viewer_period)))::numeric
+        as watch_seconds
+    from merged_viewer_ranges
+  ),
+  session_watch as (
+    select
+      session_id,
+      creator_id,
+      sum(watch_seconds) as watch_seconds
+    from viewer_ranges
+    group by session_id, creator_id
+  ),
+  concurrency_points as (
+    select session_id, creator_id, interval_start as event_at, 1::bigint as delta
+    from viewer_ranges
+    union all
+    select session_id, creator_id, interval_end as event_at, -1::bigint as delta
+    from viewer_ranges
+  ),
+  concurrency_counts as (
+    select
+      session_id,
+      creator_id,
+      sum(delta) over (
+        partition by session_id
+        order by event_at, delta
+        rows between unbounded preceding and current row
+      ) as active_viewers
+    from concurrency_points
+  ),
+  session_peaks as (
+    select session_id, creator_id, max(active_viewers) as peak_viewers
+    from concurrency_counts
+    group by session_id, creator_id
+  ),
+  creator_watch as (
+    select creator_id, sum(watch_seconds) as watch_seconds
+    from session_watch
+    group by creator_id
+  ),
+  creator_peaks as (
+    select creator_id, max(peak_viewers) as peak_viewers
+    from session_peaks
+    group by creator_id
+  ),
+  creator_uniques as (
+    select creator_id, count(distinct viewer_id) as unique_viewers
+    from viewer_ranges
+    group by creator_id
+  )
+  select
+    watch.creator_id,
+    watch.watch_seconds,
+    coalesce(peaks.peak_viewers, 0)::bigint,
+    coalesce(uniques.unique_viewers, 0)::bigint
+  from creator_watch watch
+  left join creator_peaks peaks using (creator_id)
+  left join creator_uniques uniques using (creator_id);
+$$;
+
+revoke all on function public.get_live_creator_rolling_metrics(timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.get_live_creator_rolling_metrics(timestamptz)
+  to service_role;
+
+comment on function public.get_live_creator_rolling_metrics(timestamptz) is
+  'Service-role-only 30-day verified viewer watch-time, unique viewers, and peak concurrent unique viewers. Not a complete popularity score.';
