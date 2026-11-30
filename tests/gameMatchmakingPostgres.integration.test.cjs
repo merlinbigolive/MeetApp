@@ -174,11 +174,11 @@ test('game matchmaking queue and match creation are private and transaction-safe
   });
 
   await t.test('leaving the queue cancels only a waiting ticket', async () => {
-    const joined = await psql(asService(`select public.games_queue_join('${M2}', 'chess');`));
+    const joined = await psql(asService(`select public.games_queue_join('${U1}', 'chess');`));
     assert.match(joined.stdout.trim().split(/\r?\n/).at(-1), /^[0-9a-f-]{36}$/i);
     const left = await psql(asService(`select public.games_queue_leave('${U1}', 'chess');`));
     assert.equal(left.stdout.trim().split(/\r?\n/).at(-1), 't');
-    const secondLeave = await psql(asService(`select public.games_queue_leave('${M2}', 'chess');`));
+    const secondLeave = await psql(asService(`select public.games_queue_leave('${U1}', 'chess');`));
     assert.equal(secondLeave.stdout.trim().split(/\r?\n/).at(-1), 'f');
   });
 });
