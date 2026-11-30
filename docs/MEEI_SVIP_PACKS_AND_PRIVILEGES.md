@@ -7,11 +7,11 @@ This document records the requested SVIP product rules. It does not authorize im
 
 All packs have a 30-day validity period from server-verified activation. SVIP Points are a separate, non-transferable privilege balance, not Beans or Diamonds.
 
-| Pack | Price | Included SVIP Points | Validity |
-|---|---:|---:|---|
-| SVIP 1 | ₹9,000 | 300 | 30 days |
-| SVIP 2 | ₹18,000 | 500 | 30 days |
-| SVIP 3 | ₹50,000 | 1,000 | 30 days |
+| Pack | Price | Included SVIP Points | Included Diamonds | Validity |
+|---|---:|---:|---:|---|
+| SVIP 1 | ₹9,000 | 300 | — | 30 days |
+| SVIP 2 | ₹18,000 | 500 | — | 30 days |
+| SVIP 3 | ₹50,000 | 1,000 | 20,000 | 30 days |
 
 The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation, expiry date and each privilege cost before confirmation. Do not silently renew or charge.
 
@@ -34,7 +34,8 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - Reset Beans — 50 points.
 - Reset Diamonds — 50 points.
 
-## SVIP 3 — ₹50,000 / 1,000 points / 30 days
+## SVIP 3 — ₹50,000 / 1,000 SVIP Points + 20,000 Diamonds / 30 days
+- Includes a one-time grant of 20,000 Diamonds with the pack activation, in addition to 1,000 SVIP Points.
 - Reset Fans List — 50 points.
 - Reset Following List — 50 points.
 - Special Unban — 300 points, subject to the unban review policy below.
@@ -71,11 +72,11 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - Keep an immutable audit trail for point grants/spends, privilege use, username changes, resets, moderation actions, ban reviews and outcomes.
 - Protect against replay, double-spend, race conditions, self-dealing and account sharing. Do not allow SVIP purchases to modify another user's account without that user's authorization.
 - Hidden-presence modes must not conceal users from MEEi safety staff, incident response or lawful compliance systems. Apply rate limits and abuse detection to comments, gifts and room access.
-- Clearly distinguish SVIP points from Beans, Diamonds, subscription entitlements and standalone cosmetics in UI, ledger and accounting.
+- Clearly distinguish SVIP Points from Beans, Diamonds, subscription entitlements and standalone cosmetics in UI, ledger and accounting. The SVIP 3 pack's 20,000 Diamonds must be credited to the Diamonds balance/ledger, never converted into SVIP Points or Beans.
 - No payment integration, billing, point top-up, auto-renewal or payout is enabled by this specification.
 
 ## Acceptance criteria
-- The three pack prices, points and 30-day duration match the catalogue above; SVIP 2 is exactly 500 points.
+- The three pack prices, SVIP Point allocations and 30-day duration match the catalogue above; SVIP 2 is exactly 500 points, and SVIP 3 additionally grants exactly 20,000 Diamonds.
 - Point costs and no-point Premium Gifts unlock are shown exactly as specified for each pack.
 - Server-authoritative point accounting prevents double-spending and duplicate privilege execution.
 - All hidden-presence and anti-moderation privileges remain visible/actionable to authorized MEEi safety systems.
