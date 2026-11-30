@@ -1,3 +1,4 @@
+import './cryptoPolyfill';
 import 'react-native-get-random-values';
 
 import { registerRootComponent } from 'expo';
