@@ -8,12 +8,20 @@ function isProfileSessionOwner(sessionUserId, loadedProfileUserId) {
     && sessionUserId === loadedProfileUserId;
 }
 
+function isSystemGeneratedUsername(value) {
+  return /^user_[a-f0-9]{16}$/i.test(String(value || ''));
+}
+
+function getVisibleProfileUsername(value) {
+  return isSystemGeneratedUsername(value) ? '' : String(value || '').replace(/[@#]/g, '');
+}
+
 function mapProfileRecord(record) {
   const rawStatus = typeof record.activity_status === 'string' ? record.activity_status.toLowerCase() : '';
   const status = PROFILE_ACTIVITY_STATUSES.has(rawStatus) ? rawStatus : '';
   return {
-    name: record.display_name || 'MEEi User',
-    username: record.username || 'your_username',
+    name: record.display_name || '',
+    username: getVisibleProfileUsername(record.username),
     bio: record.bio || '',
     website: record.website_url || '',
     occupation: record.profession_category || '',
@@ -108,4 +116,4 @@ async function resolveProfileMediaPreview(record, createSignedUrl) {
   }
 }
 
-module.exports = { isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
+module.exports = { isProfileSessionOwner, isSystemGeneratedUsername, getVisibleProfileUsername, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };

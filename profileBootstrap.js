@@ -1,32 +1,22 @@
 const { isReservedUsername } = require('./profileValidation');
 
 function buildProfileBootstrapPayloads(user) {
+  // Google is used only as the authentication provider. Never copy email or
+  // provider metadata into the public MEEi profile.
   const userId = String(user && user.id || '');
   if (!userId) throw new Error('A signed-in user ID is required to create a profile.');
 
-  const rawEmailName = String(user.email || 'meeiuser').split('@')[0]
-    .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18);
-  const emailName = rawEmailName || 'meeiuser';
-  const metadataDisplayName = user.user_metadata && user.user_metadata.display_name;
-  const displayName = (typeof metadataDisplayName === 'string'
-    ? metadataDisplayName.trim().slice(0, 40)
-    : '') || emailName;
-
-  const primaryUsername = isReservedUsername(emailName)
-    ? 'member_' + userId.replace(/-/g, '').slice(0, 6)
-    : emailName + '_' + userId.slice(0, 6);
+  const stableId = userId.replace(/-/g, '').toLowerCase();
+  const internalUsername = 'user_' + stableId.slice(0, 16);
+  const payload = {
+    id: userId,
+    username: internalUsername,
+    display_name: '',
+  };
 
   return {
-    primary: {
-      id: userId,
-      username: primaryUsername,
-      display_name: displayName,
-    },
-    fallback: {
-      id: userId,
-      username: 'user_' + userId.replace(/-/g, '').slice(0, 16),
-      display_name: displayName,
-    },
+    primary: { ...payload },
+    fallback: { ...payload },
   };
 }
 

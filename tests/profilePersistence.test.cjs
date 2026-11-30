@@ -20,8 +20,8 @@ test('maps a complete personal profile record to editable fields', () => {
 
 test('maps missing profile fields to safe UI defaults', () => {
   const result = mapProfileRecord({});
-  assert.equal(result.name, 'MEEi User');
-  assert.equal(result.username, 'your_username');
+  assert.equal(result.name, '');
+  assert.equal(result.username, '');
   assert.equal(result.accountType, 'personal');
   assert.equal(result.isPrivateAccount, false);
   assert.equal(result.activity, '');
@@ -231,4 +231,12 @@ test('profile writes require the same signed-in account whose profile was loaded
   assert.equal(isProfileSessionOwner(null, 'user-a'), false);
   assert.equal(isProfileSessionOwner('user-a', null), false);
   assert.equal(isProfileSessionOwner('', 'user-a'), false);
+});
+
+
+test('hides internal bootstrap usernames from public profile presentation', () => {
+  const { getVisibleProfileUsername, isSystemGeneratedUsername } = require('../profilePersistence');
+  assert.equal(isSystemGeneratedUsername('user_1234567890abcdef'), true);
+  assert.equal(getVisibleProfileUsername('user_1234567890abcdef'), '');
+  assert.equal(getVisibleProfileUsername('creator_123'), 'creator_123');
 });

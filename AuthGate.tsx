@@ -49,7 +49,7 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
   }, []);
 
   useEffect(() => {
-    if (!session || !supabase || !session.user.email || !session.user.email_confirmed_at) {
+    if (!session || !supabase || !session.user.id) {
       setProfileReady(false);
       setProfileError('');
       return;
@@ -61,7 +61,7 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
     const createProfileIfMissing = async () => {
       try {
         await ensureProfileExists({
-          user: session.user,
+          user: { id: session.user.id },
           findProfile: async (userId: string) => {
             const { data, error } = await client
               .from('profiles').select('id').eq('id', userId).maybeSingle();
@@ -111,21 +111,6 @@ export default function AuthGate({ children }: { children: React.ReactNode; init
           <Text style={styles.brand}>MEEi</Text>
           <Text style={styles.heading}>Login setup is not ready</Text>
           <Text style={styles.subheading}>Supabase is not configured. Add the MEEi Supabase URL and public client key to the app build environment.</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (session && !session.user.email_confirmed_at) {
-    return (
-      <View style={styles.root}>
-        <View style={styles.panel}>
-          <Text style={styles.brand}>MEEi</Text>
-          <Text style={styles.heading}>Google email not verified</Text>
-          <Text style={styles.subheading}>MEEi needs a verified Google email address to create or open your account. Choose a verified Google account and try again.</Text>
-          <Pressable disabled={busy} onPress={signOut} style={styles.button}>
-            {busy ? <ActivityIndicator color="#102016" /> : <Text style={styles.buttonText}>Continue with another account</Text>}
-          </Pressable>
         </View>
       </View>
     );

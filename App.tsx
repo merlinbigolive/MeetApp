@@ -18,7 +18,7 @@ import { startGoogleOAuthSignIn } from './googleAuth';
 import MemU from './MemU';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
-import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { buildProfileMediaUpdate, buildProfileUpdate, getVisibleProfileUsername, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition, getActiveProfileMediaIndex } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import GamesScreen from './GamesScreen';
@@ -37,7 +37,7 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -488,6 +488,7 @@ export default function App() {
   const [profileLoadError, setProfileLoadError] = useState('');
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
   const [name, setName] = useState('');
+  const [publicUserId, setPublicUserId] = useState('');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
@@ -774,7 +775,7 @@ export default function App() {
         setCurrentUserId(userId);
         const { data, error } = await supabase
           .from('profiles')
-          .select('username, display_name, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
         if (!active) return;
@@ -785,6 +786,7 @@ export default function App() {
           return;
         }
         setLoadedProfileUserId(userId);
+        setPublicUserId(String(data.public_user_id || ''));
         const profileForm = mapProfileRecord(data);
         setName(profileForm.name);
         setUsername(profileForm.username);
@@ -1082,7 +1084,7 @@ export default function App() {
       const rows = postRows || [];
       const authorIds = [...new Set(rows.map((row: any) => row.user_id))];
       const [profileResult, avatarResult] = await Promise.all([
-        authorIds.length ? supabase!.from('profiles').select('id, username, display_name, bio, profession_category, is_private, account_type, business_name, business_category').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
+        authorIds.length ? supabase!.from('profiles').select('id, username, display_name, public_user_id, bio, profession_category, is_private, account_type, business_name, business_category').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
         authorIds.length ? supabase!.from('profile_media').select('user_id, storage_path, media_type, original_name').in('user_id', authorIds).eq('kind', 'avatar') : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
@@ -1729,7 +1731,7 @@ export default function App() {
     let profiles: PublicProfile[] = [];
     if (ids.length) {
       const result = await supabase.from('profiles')
-        .select('id, username, display_name, bio, profession_category, website_url, activity_status')
+        .select('id, username, display_name, public_user_id, bio, profession_category, website_url, activity_status')
         .in('id', ids);
       if (result.error) {
         setChatLoading(false);
@@ -2397,10 +2399,12 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, isOwnProfile, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
+    publicUserId?: string | null;
+    isOwnProfile?: boolean;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2424,8 +2428,8 @@ export default function App() {
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
+        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>}
+        {!!profilePublicUserId && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 5 }}><Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>ID : {profilePublicUserId}</Text>{isOwnProfile && <Pressable onPress={() => Alert.alert('Change ID', 'The secure Change ID process is not active yet. Your current six-digit ID remains unchanged.')}><Text style={{ color: C.cyan, fontSize: 13, fontWeight: '800' }}>Change ID</Text></Pressable>}</View>}
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
@@ -2443,6 +2447,8 @@ export default function App() {
     <View style={s.stats}>
       <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
       <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+      <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Beans</Text></View>
+      <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Diamonds</Text></View>
     </View>
   );
 
@@ -2468,6 +2474,8 @@ export default function App() {
       media={covers}
       displayName={name}
       username={username}
+      publicUserId={publicUserId}
+      isOwnProfile
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
@@ -2544,6 +2552,7 @@ export default function App() {
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
+        publicUserId={selectedProfile.public_user_id}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
