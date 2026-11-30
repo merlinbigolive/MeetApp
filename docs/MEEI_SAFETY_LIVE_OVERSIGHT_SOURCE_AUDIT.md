@@ -22,10 +22,12 @@ Status: read-only code audit. This document records observed source behavior, no
 ### Observed
 - `App.tsx` sends text messages by directly inserting into `public.messages` and sends voice messages by uploading audio to Supabase Storage then inserting a message row.
 - The inspected app source contains no delete-for-everyone action, tombstone event, or deleted-message rendering path.
-- The checked-in `schema.sql` does not define the `public.messages` table or its policies/functions, even though the client uses it.
+- The checked-in `schema.sql` is incomplete relative to the connected database: it does not define `public.messages`, although the live Supabase project does contain that table. The actual project schema was inspected read-only.
 
 ### Gap / risk
-- The authoritative message schema, RLS, triggers, realtime subscriptions, and deployed database functions must be inventoried before designing deletion. A client-only delete button would be unsafe and would not guarantee synchronized tombstones.
+- The connected `public.messages` table currently has `id`, `conversation_id`, `sender_id`, `body`, `created_at`, `read_at`, `message_type`, `audio_path`, and `transcript`; it has no `deleted_at`, deletion actor, or tombstone field.
+- Its RLS policies permit conversation participants to read and the sender to insert. A `BEFORE INSERT` trigger (`messages_00_validate_and_limit`) calls `private.enforce_meei_message_send_guard()`, which checks authentication, sender identity, conversation membership, block status, message shape/voice attachment ownership, and a send rate limit. It does not perform abusive-language classification.
+- A client-only delete button would be unsafe and would not guarantee synchronized tombstones; deletion needs a server-authoritative transaction and event propagation.
 - Implement this as a server-authoritative transaction with participant authorization, idempotency, a tombstone visible to both users, offline/reconnect synchronization, and explicit evidence-retention handling. Do not guess the existing production schema or apply a migration without owner approval.
 
 ## 3. Live chat moderation and owner oversight
@@ -33,9 +35,9 @@ Status: read-only code audit. This document records observed source behavior, no
 ### Observed
 - `LiveBroadcastModal.tsx` sends Live chat through the `send_live_chat_message` RPC and reloads chat messages through `get_live_chat_messages` / `get_live_pk_chat_messages`.
 - The client code has creator/moderator tools to mute, kick out, or block viewers. These are participant-management controls, not automatic content moderation.
-- The inspected `supabase/functions/livekit-control/index.ts` authenticates users and handles creator/viewer session actions, chat membership, and viewer moderation.
-- No owner-only Live directory/viewing action, Live evidence-recording action, LiveKit Egress integration, evidence storage lifecycle, or recording audit workflow was found in the inspected LiveKit control function.
-- No pre-send abuse classifier or profanity-filter call was found in the inspected Live chat client send path. The database function implementation for the Live chat RPCs was not present in the inspected source files, so server-side triggers/moderation cannot be ruled out.
+- The connected Supabase project has `public.live_chat_messages` and `public.live_chat_memberships`; the chat RPCs are `SECURITY DEFINER` functions. The deployed `send_live_chat_message` function checks authentication, Live-session status, block/mute/kickout state, username readiness, and a rate limit of 6 messages per 10 seconds, then inserts the message. No abusive-language classifier is present in that function.
+- The deployed `get_live_chat_messages` and `get_live_pk_chat_messages` functions enforce session access and per-entry membership cursors, and filter muted/blocked/kicked-out viewers' messages.
+- The deployed `livekit-control` Edge Function is version 13. Its inspected source authenticates users and handles creator/viewer session actions, chat membership, and viewer moderation. It has no owner-only Live directory/viewing action, Live evidence-recording action, LiveKit Egress integration, evidence storage lifecycle, or recording audit workflow.
 
 ### Gap / risk
 - Do not assume LiveKit recording is available or configured. Verify the actual LiveKit deployment/plan, Egress availability, webhook/security model, storage, regional law, and cost before implementation.
@@ -61,8 +63,8 @@ Status: read-only code audit. This document records observed source behavior, no
 
 ## 6. Safe implementation order
 
-1. Locate the authoritative deployed SQL/migrations for `messages`, Live chat RPCs, RLS, triggers, and realtime events. Read-only inspection first.
-2. Design and test delete-for-everyone against the real schema; only then prepare a draft migration for owner review.
+1. Use the inspected live schema and deployed function definitions as the baseline; reconcile the checked-in SQL/migration history with the connected project before preparing any changes.
+2. Design and test delete-for-everyone against the real `public.messages` schema, including an idempotent tombstone event and both-participant sync; only then prepare a draft migration for owner review.
 3. Decide the translation provider/model after comparing supported languages, privacy terms, reliability, and cost. Keep current translation behavior intact until a replacement is approved and tested.
 4. Identify the LiveKit deployment and confirm Egress/recording capability and price; complete regional legal review and storage/retention design before any recording code.
 5. Add server-side multilingual moderation at the authoritative message/comment/Live-chat write boundary, with false-positive and bypass tests.
@@ -75,4 +77,4 @@ Status: read-only code audit. This document records observed source behavior, no
 - No SQL migration was applied.
 - No recording or Live monitoring was activated.
 - No paid translation, moderation, or LiveKit service was purchased or enabled.
-- Actual deployed Supabase SQL/functions and LiveKit account capabilities remain to be verified.
+- The connected Supabase schema and deployed `livekit-control` Edge Function were inspected read-only. LiveKit account/plan Egress availability, provider configuration, regional recording permissions, and costs remain to be verified.
