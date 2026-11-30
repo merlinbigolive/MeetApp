@@ -24,6 +24,7 @@ function runPolyfill(existingCrypto) {
   };
   const sandbox = {
     Uint32Array,
+    exports: {},
     require(specifier) {
       assert.equal(specifier, 'expo-crypto');
       return expoCrypto;
@@ -75,6 +76,7 @@ test('keeps an already working crypto.getRandomValues implementation unchanged',
 test('fails closed if Expo Crypto does not provide getRandomValues', () => {
   const sandbox = {
     Uint32Array,
+    exports: {},
     require: () => ({}),
   };
   sandbox.globalThis = sandbox;
