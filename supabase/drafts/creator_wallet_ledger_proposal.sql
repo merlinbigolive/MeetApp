@@ -32,7 +32,7 @@ create table if not exists public.wallet_transactions (
   reverses_transaction_id uuid references public.wallet_transactions(id) on delete restrict,
   metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
   created_at timestamptz not null default now(),
-  constraint wallet_transactions_source_event_uq unique(source_event_type, source_event_id),
+  constraint wallet_transactions_source_event_currency_uq unique(source_event_type, source_event_id, currency),
   constraint wallet_transactions_idempotency_uq unique(idempotency_key),
   constraint wallet_transactions_not_self_reversal check (reverses_transaction_id is null or reverses_transaction_id <> id)
 );
