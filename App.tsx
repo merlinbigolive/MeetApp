@@ -3,10 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
-  ActivityIndicator, Alert, AppState, Image, Linking, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
+  ActivityIndicator, Alert, AppState, Linking, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -80,7 +81,7 @@ function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: n
       <Image
         source={{ uri: media.uri }}
         style={{ width, height }}
-        resizeMode="contain"
+        contentFit="contain"
       />
     </Pressable>
   );
@@ -211,7 +212,7 @@ function ProfileMediaSelectionPreview({ media }: { media: Media }) {
     return () => player.pause();
   }, [player]);
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    ? <Image source={{ uri: media.uri }} contentFit="contain" style={{ width: '100%', height: '100%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls />;
 }
 
@@ -229,7 +230,7 @@ function CoverMediaSlide({ media }: { media: Media }) {
     </View>;
   }
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
+    ? <Image source={{ uri: media.uri }} contentFit="contain" style={{ width: '100%', height: '85%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
 }
 
@@ -699,6 +700,8 @@ export default function App() {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
+  const [cacheVisible, setCacheVisible] = useState(false);
+  const [cacheClearBusy, setCacheClearBusy] = useState(false);
   const [versionCheckBusy, setVersionCheckBusy] = useState(false);
   const [latestRelease, setLatestRelease] = useState<{ version: string; url: string } | null>(null);
   const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
@@ -722,6 +725,25 @@ export default function App() {
     setPrivacySettings(next);
     try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
     catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
+  };
+  const confirmClearCache = () => {
+    Alert.alert(
+      'Clear MEEi image cache?',
+      'This removes temporary cached copies of images from this device. Your original photos, videos, messages, profile content and account data will not be deleted. Images may need to load again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Clear Cache', style: 'destructive', onPress: () => {
+          setCacheClearBusy(true);
+          void Promise.all([Image.clearDiskCache(), Image.clearMemoryCache()])
+            .then(([diskCleared, memoryCleared]) => {
+              if (diskCleared && memoryCleared) Alert.alert('Cache cleared', 'MEEi image cache has been cleared. Your personal data is safe.');
+              else Alert.alert('Cache partially cleared', 'Some cached images may remain. Your personal data has not been changed.');
+            })
+            .catch(error => Alert.alert('Could not clear cache', error?.message || 'Please try again.'))
+            .finally(() => setCacheClearBusy(false));
+        } },
+      ],
+    );
   };
   const checkLatestAppVersion = async () => {
     if (versionCheckBusy) return;
@@ -2689,7 +2711,7 @@ export default function App() {
                 active={activeVideoId === post.id}
                 onVisibilityChange={reportVideoVisibility}
               /> :
-                <Pressable onPress={() => setViewer(post.media)}><Image source={{uri:post.media.uri}} style={s.feedMedia} resizeMode="cover"/></Pressable>}
+                <Pressable onPress={() => setViewer(post.media)}><Image source={{uri:post.media.uri}} style={s.feedMedia} contentFit="cover"/></Pressable>}
           <View style={s.feedActions}>
             <Pressable onPress={() => void togglePublishedPostLike(post,false)} style={s.feedAction}><Ionicons name={post.viewer_liked?'heart':'heart-outline'} size={23} color={post.viewer_liked?'#E64D72':C.text}/><Text style={s.feedActionText}>{post.like_count}</Text></Pressable>
             <Pressable onPress={() => openPostComments(post)} style={s.feedAction}><Ionicons name="chatbubble-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.comment_count}</Text></Pressable>
@@ -2867,7 +2889,7 @@ export default function App() {
             setLiveJoinCreatorName(creator.display_name || creator.username || 'MEEi Creator');
             setLiveStudioVisible(true);
           }} style={s.liveCard}>
-            {uri ? <Image source={{ uri }} style={s.liveCardImage} resizeMode="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
+            {uri ? <Image source={{ uri }} style={s.liveCardImage} contentFit="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
             <View style={s.liveCardShade}/>
             <View style={s.liveBadge}><View style={s.liveBadgeDot}/><Text style={s.liveBadgeText}>LIVE</Text></View>
             <View style={s.liveCardInfo}><Text style={s.liveCardName} numberOfLines={1}>{creator.display_name}</Text><Text style={s.liveCardMeta} numberOfLines={1}>{countryFlag(creator.country_code)}  {prettyCountryName(creator.country_name)}</Text>{!!creator.title && <Text style={s.liveCardTitle} numberOfLines={1}>{creator.title}</Text>}</View>
@@ -2908,7 +2930,7 @@ export default function App() {
       <Text style={s.pageTitle}>Create</Text>
       <Text style={s.hint}>Share a photo or video with your MEEi community.</Text>
       <Pressable onPress={() => void chooseCreateMedia()} style={s.createPicker}>
-        {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} resizeMode="cover" /> :
+        {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} contentFit="cover" /> :
           createMedia?.type === 'video' ? <View style={s.createVideoPreview}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><Text style={s.primaryText}>VIDEO SELECTED</Text></View> :
           <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 60 seconds</Text></>}
       </Pressable>
@@ -3179,6 +3201,11 @@ export default function App() {
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>App</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setCacheVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="trash-bin-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Storage & Clear Cache</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Clear temporary image cache without deleting personal data</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
               <Pressable onPress={() => { setSettingsVisible(false); setAboutVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="information-circle-outline" size={23} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>About MEEi & Check Version</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>App version, build number and published updates</Text></View>
@@ -3250,6 +3277,30 @@ export default function App() {
                 </Pressable>
               </View>
             ))}
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={cacheVisible} animationType="slide" onRequestClose={() => setCacheVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setCacheVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Storage & Cache</Text>
+            <Pressable onPress={() => setCacheVisible(false)} accessibilityRole="button" accessibilityLabel="Close storage settings" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
+              <View style={{ width: 70, height: 70, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="phone-portrait-outline" size={34} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Manage temporary storage</Text>
+              <Text style={[s.hint, { textAlign: 'center' }]}>Free up space by removing image copies saved for faster loading.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Clear Cache</Text>
+              <Text style={s.hint}>Clears MEEi's cached images from device memory and disk. Your original uploads, profile photos, videos, messages, drafts and account information are not deleted.</Text>
+              <Pressable disabled={cacheClearBusy} onPress={confirmClearCache} style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center', opacity: cacheClearBusy ? 0.65 : 1 }}>
+                {cacheClearBusy ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Clear Cache Now</Text>}
+              </Pressable>
+            </View>
+            <Text style={[s.hint, { paddingHorizontal: 3 }]}>After clearing, cached images may download again when you view them. MEEi does not clear Android app data or your personal files.</Text>
           </ScrollView>
         </View>
       </Modal>
@@ -3566,7 +3617,7 @@ export default function App() {
       <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={()=>setViewer(null)}>
         <View style={s.viewer}><Pressable style={s.viewerClose} onPress={()=>setViewer(null)}><Ionicons name="close" size={26} color="#fff"/></Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
-            ? <Image source={{uri:viewer.uri}} resizeMode="contain" style={{width:'100%',height:'82%'}}/>
+            ? <Image source={{uri:viewer.uri}} contentFit="contain" style={{width:'100%',height:'82%'}}/>
             : viewer ? <CoverMediaSlide media={viewer}/> : null}
         </View>
       </Modal>
