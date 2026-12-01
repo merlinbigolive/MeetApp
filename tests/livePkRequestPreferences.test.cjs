@@ -12,6 +12,10 @@ const migration = read("supabase_meei_live_pk_request_preferences.sql");
 test("PK preferences are independent, account-scoped, and default ON for existing users", () => {
   assert.match(setup, /receive_1v1_pk_requests boolean not null default true/i);
   assert.match(setup, /receive_official_pk_requests boolean not null default true/i);
+  assert.match(setup, /'receive_1v1_pk_requests'/);
+  assert.match(setup, /'receive_official_pk_requests'/);
+  assert.match(setup, /receive_1v1_pk_requests = case when p_settings \? 'receive_1v1_pk_requests'/);
+  assert.match(setup, /receive_official_pk_requests = case when p_settings \? 'receive_official_pk_requests'/);
   assert.match(migration, /add column if not exists receive_1v1_pk_requests boolean not null default true/i);
   assert.match(migration, /add column if not exists receive_official_pk_requests boolean not null default true/i);
   assert.match(edge, /eq\("user_id", user\.id\)/);
