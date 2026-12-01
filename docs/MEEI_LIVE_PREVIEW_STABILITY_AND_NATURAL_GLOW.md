@@ -39,6 +39,25 @@ Status: approved product requirement; implementation and device validation pendi
 7. **Regression and device QA:** test front/back camera, rotation, portrait/landscape handling, phone held still, face moving while phone stays still, phone moving while face stays still, different natural face angles, low light, backlight, glasses, varied skin tones, camera/mic permission denial, incoming call interruption, app background/foreground, thermal throttling, weak network and long sessions. Verify creator preview and viewer output for stable framing, correct face proportions and smooth motion.
 8. **Release gate:** typecheck, unit tests, Android standalone build and physical-device QA must pass. Do not mark complete from a UI mock or simulator-only result.
 
+## External SDK research (checked 2026-12-01)
+
+- LiveKit's React Native SDK v3.2.0 documentation describes the high-level LiveKitRoom / video camera-publishing path, but the reviewed React Native quickstart does not document a public per-track native video-frame processor hook. Treat this as not yet verified in the app's exact resolved dependency, not as proof that no lower-level extension exists.
+- LiveKit's Android-native SDK does document createVideoTrack(..., videoProcessor: VideoProcessor?). That is an Android SDK API, not automatically callable from this React Native app. A custom bridge or supported RN-WebRTC extension would be needed, and must be proven against the exact resolved native WebRTC build before adoption.
+- The published @livekit/react-native-webrtc package is a LiveKit-specific WebRTC fork. Native changes must use its matching prefixed WebRTC symbols and matching artifacts; do not copy examples written for the upstream org.webrtc package without checking the exact release.
+- Do not adopt third-party beauty/effects packages merely because they advertise LiveKit support. Review licensing, data handling, frame processing location, supported SDK versions, app-size impact, performance, and whether the processed track is exactly the one published.
+- Research references:
+  - LiveKit React Native SDK v3.2.0: https://docs.livekit.io/reference/client-sdk-react-native/
+  - LiveKit React Native quickstart: https://docs.livekit.io/transport/sdk-platforms/react-native/
+  - LiveKit Android native createVideoTrack API: https://docs.livekit.io/reference/client-sdk-android/livekit-android-sdk/io.livekit.android.room.participant/-local-participant/create-video-track.html
+  - LiveKit React Native WebRTC package: https://www.npmjs.com/package/@livekit/react-native-webrtc
+  - Official React Native SDK source: https://github.com/livekit/client-sdk-react-native
+
+## Next engineering action
+
+- Obtain a reproducible install/build result from the exact PR head and preserve the generated lockfile plus dependency tree as CI artifacts. Record resolved versions for @livekit/react-native, @livekit/react-native-webrtc, livekit-client, React Native WebRTC native artifacts, and Expo config plugins.
+- Inspect the resolved React Native WebRTC TypeScript declarations and Android native sources for any supported frame processor registration/attachment API. If none exists, prepare a separate, minimal native bridge design proposal with explicit Android/iOS parity and lifecycle requirements. Do not begin a beauty-filter implementation until this gate passes.
+- Build a no-op/pass-through prototype first. It must leave every frame visually unchanged while proving camera capture, frame callback cadence, orientation, preview rendering, outgoing LiveKit publication, teardown, and no frame leaks. Only after this succeeds may a subtle brightness-only Natural Glow prototype begin.
+
 ## Explicit non-goals
 
 - No face tracking that moves the camera frame.
