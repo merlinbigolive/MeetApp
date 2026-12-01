@@ -65,6 +65,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkCountrySearch, setPkCountrySearch] = useState("");
   const [pkDuration, setPkDuration] = useState<3 | 5 | 10 | 15>(5);
   const [showPkPanel, setShowPkPanel] = useState(false);
+  const [showPkSettings, setShowPkSettings] = useState(false);
+  const [pkPreferences, setPkPreferences] = useState({ receive_1v1_pk_requests: true, receive_official_pk_requests: true });
+
   const [showCreatorTools, setShowCreatorTools] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
   const [pkNow, setPkNow] = useState(Date.now());
@@ -336,6 +339,37 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     setPkCountryCode(selectedCountryCode);
     setPkCountryPickerVisible(false);
     await loadPkCreatorsForCountry(selectedCountryCode);
+  };
+
+  const openPkSettings = async () => {
+    if (!supabase) return;
+    setShowPkSettings(true);
+    const { data, error } = await supabase.functions.invoke("livekit-control", {
+      body: { action: "pk_preferences_get" },
+    });
+    if (error || data?.error) {
+      Alert.alert("PK settings unavailable", data?.error || error?.message || "Please try again.");
+      return;
+    }
+    setPkPreferences({
+      receive_1v1_pk_requests: data?.receive_1v1_pk_requests !== false,
+      receive_official_pk_requests: data?.receive_official_pk_requests !== false,
+    });
+  };
+
+  const updatePkPreference = async (preference: "receive_1v1_pk_requests" | "receive_official_pk_requests", enabled: boolean) => {
+    if (!supabase || pkBusy) return;
+    const previous = pkPreferences[preference];
+    setPkPreferences(current => ({ ...current, [preference]: enabled }));
+    setPkBusy(true);
+    const { data, error } = await supabase.functions.invoke("livekit-control", {
+      body: { action: "pk_preferences_update", preference, enabled },
+    });
+    setPkBusy(false);
+    if (error || data?.error || data?.ok !== true) {
+      setPkPreferences(current => ({ ...current, [preference]: previous }));
+      Alert.alert("Could not update PK setting", data?.error || error?.message || "Please try again.");
+    }
   };
 
   const sendPkInvite = async (opponent: PKCreator) => {
@@ -861,7 +895,10 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 <Pressable style={styles.pkPanelCard} onPress={() => {}}>
                   <View style={styles.pkPanelHeader}>
                     <Text style={styles.pkPanelTitle}>Start a Live PK</Text>
-                    <Pressable onPress={() => setShowPkPanel(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+                      <Pressable onPress={() => void openPkSettings}><Text style={styles.pkCountrySelectAction}>⚙</Text></Pressable>
+                      <Pressable onPress={() => setShowPkPanel(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                    </View>
                   </View>
                   <Text style={styles.pkPanelHint}>Find Live creators by country</Text>
                   <Pressable onPress={() => { setPkCountrySearch(""); setPkCountryPickerVisible(true); }} style={styles.pkCountrySelect}>
@@ -892,6 +929,32 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                       {pkCreators.length === 0 && <Text style={styles.pkPanelHint}>No other eligible creators are Live right now.</Text>}
                     </ScrollView>
                   )}
+                </Pressable>
+              </Pressable>
+            </Modal>
+            <Modal visible={showPkSettings} transparent animationType="fade" onRequestClose={() => setShowPkSettings(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setShowPkSettings(false)}>
+                <Pressable style={styles.pkPanelCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <Text style={styles.pkPanelTitle}>PK Request Settings</Text>
+                    <Pressable onPress={() => setShowPkSettings(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                  </View>
+                  <Text style={styles.pkPanelHint}>Choose which incoming PK requests you want to receive. This does not affect requests you send.</Text>
+                  {([
+                    ["receive_1v1_pk_requests", "Receive 1V1 PK Requests"],
+                    ["receive_official_pk_requests", "Receive Official PK Requests"],
+                  ] as const).map(([key, label]) => (
+                    <View key={key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "rgba(120,145,165,0.22)" }}>
+                      <Text style={styles.pkCreatorName}>{label}</Text>
+                      <Pressable
+                        disabled={pkBusy}
+                        onPress={() => void updatePkPreference(key, !pkPreferences[key])}
+                        style={{ minWidth: 58, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, alignItems: "center", backgroundColor: pkPreferences[key] ? "#168BE8" : "#64748B" }}
+                      >
+                        <Text style={{ color: "#FFFFFF", fontWeight: "800" }}>{pkPreferences[key] ? "ON" : "OFF"}</Text>
+                      </Pressable>
+                    </View>
+                  ))}
                 </Pressable>
               </Pressable>
             </Modal>
