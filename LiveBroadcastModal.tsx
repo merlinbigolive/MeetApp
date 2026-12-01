@@ -14,6 +14,32 @@ type RoomCredentials = { url: string; token: string; room_name: string; role: "c
 type LiveChatMessage = { id: string; user_id: string; username: string; body: string; created_at: string; avatar_path: string | null; origin_session_id?: string; side_label?: string };
 type PKCreator = { session_id: string; user_id: string; username: string; display_name: string; title: string; country_code?: string; country_name?: string };
 type PKInvite = { battle_id: string; opponent_session_id: string; opponent_user_id: string; opponent_username: string; opponent_display_name: string; duration_minutes: number; invite_expires_at: string };
+type OfficialPKRequest = {
+  request_id: string; sender_id: string; recipient_id: string;
+  sender_session_id: string; recipient_session_id: string;
+  scheduled_at: string; sender_timezone: string; duration_minutes: number;
+  status: string; created_at: string; responded_at: string | null; battle_id: string | null;
+};
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+const getCalendarGrid = (month: Date) => {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = first.getDay();
+  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
+    const day = index - offset + 1;
+    return day > 0 && day <= count ? new Date(month.getFullYear(), month.getMonth(), day) : null;
+  });
+};
+const getDeviceTimezone = () => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+  catch { return "UTC"; }
+};
+
 type MiniProfile = { user_id: string; username: string; display_name: string; bio: string | null; avatarUrl: string | null };
 type LiveRoomPopupEvent = { event_id: string; event_type: string; title: string; message: string; expires_at: string };
 
@@ -67,6 +93,17 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [showPkPanel, setShowPkPanel] = useState(false);
   const [showPkSettings, setShowPkSettings] = useState(false);
   const [pkPreferences, setPkPreferences] = useState({ receive_1v1_pk_requests: true, receive_official_pk_requests: true });
+  const [pkMode, setPkMode] = useState<"one_v_one" | "official">("one_v_one");
+  const [officialPkDuration, setOfficialPkDuration] = useState<5 | 10 | 15 | 30>(5);
+  const [officialPkHost, setOfficialPkHost] = useState<PKCreator | null>(null);
+  const [officialPkDate, setOfficialPkDate] = useState(() => formatLocalDate(new Date(Date.now() + 60 * 60 * 1000)));
+  const [officialPkHour, setOfficialPkHour] = useState("19");
+  const [officialPkMinute, setOfficialPkMinute] = useState("00");
+  const [officialPkCalendarMonth, setOfficialPkCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [officialPkDatePickerVisible, setOfficialPkDatePickerVisible] = useState(false);
+  const [officialPkTimePickerVisible, setOfficialPkTimePickerVisible] = useState(false);
+  const [officialPkRequests, setOfficialPkRequests] = useState<OfficialPKRequest[]>([]);
+
 
   const [showCreatorTools, setShowCreatorTools] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
