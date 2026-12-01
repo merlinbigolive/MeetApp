@@ -4146,7 +4146,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   feedActions:{flexDirection:'row',alignItems:'center',gap:17,paddingTop:2},feedAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},feedActionText:{color:C.text,fontSize:11,fontWeight:'700'},
   longVideosScroll:{padding:18,paddingTop:50,paddingBottom:30,gap:14},
   longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,overflow:'hidden',shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
-  longVideoThumb:{width:132,height:90,borderRadius:16,backgroundColor:'#EAF5FF',overflow:'hidden'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
+  longVideoThumb:{width:144,height:81,borderRadius:16,backgroundColor:'#EAF5FF',overflow:'hidden'},longVideoThumbFallback:{width:144,height:81,borderRadius:16,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
   searchHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   searchSubtitle:{color:C.muted,fontSize:12,marginTop:3},
   searchHeaderIcon:{width:42,height:42,borderRadius:21,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center'},
