@@ -3,8 +3,11 @@ import {
   ActivityIndicator, Alert, Animated, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
-import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference } from "@livekit/react-native";
-import { Track } from "livekit-client";
+import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference, useRoomContext } from "@livekit/react-native";
+import { Track, LocalVideoTrack, createLocalVideoTrack } from "livekit-client";
+import { RTCView } from "@livekit/react-native-webrtc";
+
+const NativeRTCView = RTCView as unknown as React.ComponentType<any>;
 import * as Localization from "expo-localization";
 import { MEEI_COUNTRY_CODES, getCountryDisplayName } from "./countryCatalog";
 import { supabase } from "./supabase";
@@ -64,6 +67,11 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     } catch { return code === "IN" ? "India" : code; }
   });
   const [credentials, setCredentials] = useState<RoomCredentials | null>(null);
+  const [previewTrack, setPreviewTrack] = useState<LocalVideoTrack | null>(null);
+  const [previewStatus, setPreviewStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [previewRetryKey, setPreviewRetryKey] = useState(0);
+  const previewTrackRef = useRef<LocalVideoTrack | null>(null);
+  const previewRequestIdRef = useRef(0);
   const [creatorRoomConnected, setCreatorRoomConnected] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -121,6 +129,44 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [moderationRole, setModerationRole] = useState<"creator" | "moderator" | "viewer">("viewer");
   const [selectedIsModerator, setSelectedIsModerator] = useState(false);
   const isCreator = !sessionId;
+  const stopCameraPreview = () => {
+    previewRequestIdRef.current += 1;
+    const track = previewTrackRef.current;
+    previewTrackRef.current = null;
+    if (track) track.stop();
+    setPreviewTrack(null);
+    setPreviewStatus("idle");
+  };
+
+  useEffect(() => {
+    if (!visible || !isCreator) {
+      stopCameraPreview();
+      return;
+    }
+    const requestId = ++previewRequestIdRef.current;
+    let cancelled = false;
+    setPreviewStatus("loading");
+    void createLocalVideoTrack().then(track => {
+      if (cancelled || requestId !== previewRequestIdRef.current) { track.stop(); return; }
+      previewTrackRef.current = track;
+      setPreviewTrack(track);
+      setPreviewStatus("ready");
+    }).catch(error => {
+      if (cancelled || requestId !== previewRequestIdRef.current) return;
+      console.warn("MEEi pre-Live camera preview could not start.", error);
+      setPreviewStatus("error");
+    });
+    return () => {
+      cancelled = true;
+      if (requestId === previewRequestIdRef.current) {
+        previewRequestIdRef.current += 1;
+        const track = previewTrackRef.current;
+        previewTrackRef.current = null;
+        if (track) track.stop();
+        setPreviewTrack(null);
+      }
+    };
+  }, [visible, isCreator, previewRetryKey]);
 
   useEffect(() => {
     if (!visible || !isCreator || !supabase) return;
@@ -670,6 +716,11 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   }, [visible, credentials]);
 
   const startLive = async () => {
+    if (busy) return;
+    if (!previewTrackRef.current || previewStatus !== "ready") {
+      Alert.alert("Camera not ready", "Wait for your camera preview or retry camera access before starting Live.");
+      return;
+    }
     if (!supabase) {
       Alert.alert("Not connected", "MEEi Supabase setup is unavailable.");
       return;
@@ -727,6 +778,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
         body: { action: "cancel", room_name: roomName },
       });
     }
+    if (isCreator) stopCameraPreview();
     const endedAt = Date.now();
     const endedDuration = liveStartedAt ? Math.max(0, Math.floor((endedAt - liveStartedAt) / 1000)) : 0;
     if (isCreator && activeSessionId) {
@@ -828,12 +880,24 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
             {busy ? <ActivityIndicator size="large" color="#168BE8" /> : <>
               <View style={styles.hero}><Text style={styles.heroIcon}>●</Text><Text style={styles.heroTitle}>{isCreator ? "Start a live video" : "Connecting to creator…"}</Text><Text style={styles.heroText}>Broadcast to your MEEi audience in real time.</Text></View>
               {isCreator && <>
+                <Text style={styles.label}>Camera Preview</Text>
+                <View style={styles.previewFrame}>
+                  {previewTrack ? <NativeRTCView streamURL={previewTrack.mediaStream?.toURL?.() ?? ""} objectFit="cover" style={styles.previewVideo} /> : (
+                    <View style={styles.cameraPlaceholder}>
+                      <ActivityIndicator color="#FFFFFF" />
+                      <Text style={styles.cameraText}>{previewStatus === "error" ? "Camera preview unavailable" : "Preparing your camera…"}</Text>
+                    </View>
+                  )}
+                  <View style={styles.previewStatusPill}><Text style={styles.previewStatusText}>{previewStatus === "ready" ? "CAMERA READY" : previewStatus === "error" ? "CAMERA ERROR" : "CHECKING CAMERA"}</Text></View>
+                </View>
+                {previewStatus === "error" && <Pressable onPress={() => setPreviewRetryKey(value => value + 1)} style={styles.previewRetry}><Text style={styles.previewRetryText}>Retry Camera</Text></Pressable>}
+                <Text style={styles.note}>Check your framing before going Live. Your preview camera will be reused for the broadcast.</Text>
                 <Text style={styles.label}>Live title</Text>
                 <TextInput value={title} onChangeText={setTitle} maxLength={120} placeholder="What are you going live about?" style={styles.input} />
                 <Text style={styles.label}>Your home country</Text>
                 <Text style={styles.note}>{countryName} ({countryCode}) · Set in your MEEi profile and used for Live discovery.</Text>
-                <Pressable onPress={startLive} style={styles.primary}><Text style={styles.primaryText}>Start Live</Text></Pressable>
-                <Text style={styles.note}>Camera and microphone access will be requested by your device when the broadcast starts.</Text>
+                <Pressable onPress={startLive} disabled={busy || previewStatus !== "ready"} style={[styles.primary, (busy || previewStatus !== "ready") && styles.primaryDisabled]}><Text style={styles.primaryText}>{busy ? "Preparing Live…" : "Start Live"}</Text></Pressable>
+                <Text style={styles.note}>Camera access is checked before Live. Microphone access is requested when you start the broadcast.</Text>
               </>}
             </>}
           </ScrollView>
@@ -846,7 +910,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   token={credentials.token}
                   connect={true}
                   audio={isCreator}
-                  video={isCreator}
+                  video={false}
                   options={{ adaptiveStream: { pixelDensity: "screen" } }}
                   onConnected={() => { setCreatorRoomConnected(true); if (!isCreator) { setShowGuidelinesNotice(true); void establishChatMembership(); } }}
                   onDisconnected={() => setCreatorRoomConnected(false)}
@@ -859,6 +923,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     countryCode={countryCode.toUpperCase()}
                     countryName={countryName}
                     connected={isCreator ? creatorRoomConnected : true}
+                    previewTrack={isCreator ? previewTrack : null}
                     onActivated={handleActivated}
                   />
                 </LiveKitRoom>
@@ -1310,14 +1375,30 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
 }
 
 function RoomTracks({
-  creator, roomName, title, countryCode, countryName, connected, onActivated,
+  creator, roomName, title, countryCode, countryName, connected, previewTrack, onActivated,
 }: {
   creator: boolean; roomName: string; title: string; countryCode: string; countryName: string;
-  connected: boolean; onActivated: (id: string) => void;
+  connected: boolean; previewTrack: LocalVideoTrack | null; onActivated: (id: string) => void;
 }) {
+  const room = useRoomContext();
   const tracks = useTracks([Track.Source.Camera]);
   const localVideo = tracks.find((item) => isTrackReference(item) && item.participant.isLocal);
   const hasLocalVideo = !!localVideo;
+  const publishedPreviewTrackIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!creator || !connected || !previewTrack) {
+      if (!connected) publishedPreviewTrackIdRef.current = null;
+      return;
+    }
+    if (publishedPreviewTrackIdRef.current === previewTrack.id) return;
+    publishedPreviewTrackIdRef.current = previewTrack.id;
+    let cancelled = false;
+    void room.localParticipant.publishTrack(previewTrack).catch(error => {
+      if (publishedPreviewTrackIdRef.current === previewTrack.id) publishedPreviewTrackIdRef.current = null;
+      if (!cancelled) Alert.alert("Camera publish failed", error?.message || "MEEi could not publish your preview camera. Please end this attempt and retry.");
+    });
+    return () => { cancelled = true; };
+  }, [creator, connected, previewTrack, room]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const countdownScale = useRef(new Animated.Value(0.78)).current;
   const countdownOpacity = useRef(new Animated.Value(0)).current;
@@ -1468,6 +1549,13 @@ const styles = StyleSheet.create({
   label: { color: "#D8E6F1", fontWeight: "700", marginTop: 8 },
   input: { color: "#FFFFFF", backgroundColor: "#142A3B", borderWidth: 1, borderColor: "#294358", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13 },
   primary: { backgroundColor: "#168BE8", borderRadius: 14, alignItems: "center", paddingVertical: 15, marginTop: 12 },
+  primaryDisabled: { opacity: 0.45 },
+  previewFrame: { height: 330, width: "100%", overflow: "hidden", borderRadius: 18, backgroundColor: "#000000", borderWidth: 1, borderColor: "#294358", position: "relative" },
+  previewVideo: { flex: 1, width: "100%" },
+  previewStatusPill: { position: "absolute", left: 10, bottom: 10, backgroundColor: "#071522DD", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
+  previewStatusText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
+  previewRetry: { alignSelf: "center", backgroundColor: "#203447", borderRadius: 18, paddingHorizontal: 18, paddingVertical: 10 },
+  previewRetryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   note: { color: "#9DB0C0", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   room: { flex: 1, backgroundColor: "#000000" },
