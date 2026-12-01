@@ -375,6 +375,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const openPkPanel = async () => {
     if (!supabase || !isCreator || !activeSessionId) return;
     const initialCountry = countryCode.toUpperCase();
+    setPkMode("one_v_one");
+    setOfficialPkHost(null);
     setPkCountryCode(initialCountry);
     setPkCountrySearch("");
     setShowPkPanel(true);
@@ -383,6 +385,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
 
   const selectPkCountry = async (selectedCountryCode: string) => {
     setPkCountryCode(selectedCountryCode);
+    setOfficialPkHost(null);
     setPkCountryPickerVisible(false);
     await loadPkCreatorsForCountry(selectedCountryCode);
   };
@@ -1011,35 +1014,82 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                       <Pressable onPress={() => setShowPkPanel(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
                     </View>
                   </View>
+                  <View style={{ flexDirection: "row", backgroundColor: "#EEF4FA", borderRadius: 12, padding: 4, gap: 4 }}>
+                    <Pressable onPress={() => setPkMode("one_v_one")} style={{ flex: 1, paddingVertical: 10, borderRadius: 9, backgroundColor: pkMode === "one_v_one" ? "#168BE8" : "transparent", alignItems: "center" }}>
+                      <Text style={{ color: pkMode === "one_v_one" ? "#FFFFFF" : "#456176", fontWeight: "800" }}>1V1</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setPkMode("official")} style={{ flex: 1, paddingVertical: 10, borderRadius: 9, backgroundColor: pkMode === "official" ? "#168BE8" : "transparent", alignItems: "center" }}>
+                      <Text style={{ color: pkMode === "official" ? "#FFFFFF" : "#456176", fontWeight: "800" }}>Official PK</Text>
+                    </Pressable>
+                  </View>
                   <Text style={styles.pkPanelHint}>Find Live creators by country</Text>
                   <Pressable onPress={() => { setPkCountrySearch(""); setPkCountryPickerVisible(true); }} style={styles.pkCountrySelect}>
                     <Text style={styles.pkCountrySelectLabel}>{getCountryDisplayName(pkCountryCode, Localization.getLocales()[0]?.languageTag)} ({pkCountryCode})</Text>
                     <Text style={styles.pkCountrySelectAction}>Change country</Text>
                   </Pressable>
-                  <Text style={styles.pkPanelHint}>Choose battle duration</Text>
-                  <View style={styles.pkDurationRow}>
-                    {([3,5,10,15] as const).map((minutes) => (
-                      <Pressable key={minutes} onPress={() => setPkDuration(minutes)} style={[styles.pkDurationOption, pkDuration === minutes && styles.pkDurationSelected]}>
-                        <Text style={[styles.pkDurationText, pkDuration === minutes && styles.pkDurationTextSelected]}>{minutes} min</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <Text style={styles.pkPanelHint}>Choose a creator who is Live now</Text>
-                  {pkBusy ? <ActivityIndicator color="#168BE8" /> : (
-                    <ScrollView style={styles.pkCreatorList}>
+                  {pkMode === "one_v_one" ? <>
+                    <Text style={styles.pkPanelHint}>Choose battle duration</Text>
+                    <View style={styles.pkDurationRow}>
+                      {([3,5,10,15] as const).map((minutes) => (
+                        <Pressable key={minutes} onPress={() => setPkDuration(minutes)} style={[styles.pkDurationOption, pkDuration === minutes && styles.pkDurationSelected]}>
+                          <Text style={[styles.pkDurationText, pkDuration === minutes && styles.pkDurationTextSelected]}>{minutes} min</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <Text style={styles.pkPanelHint}>Choose a creator who is Live now</Text>
+                    {pkBusy ? <ActivityIndicator color="#168BE8" /> : (
+                      <ScrollView style={styles.pkCreatorList}>
+                        {pkCreators.map((creator) => (
+                          <Pressable key={creator.session_id} onPress={() => void sendPkInvite(creator)} style={styles.pkCreatorRow}>
+                            <View style={styles.pkCreatorAvatar}><Text style={styles.pkCreatorAvatarText}>{(creator.display_name || creator.username || "M").slice(0,1).toUpperCase()}</Text></View>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.pkCreatorName}>{creator.display_name || creator.username}</Text>
+                              <Text style={styles.pkCreatorUsername}>@{creator.username} · {creator.title}</Text>
+                            </View>
+                            <Text style={styles.pkInviteAction}>Connect</Text>
+                          </Pressable>
+                        ))}
+                        {pkCreators.length === 0 && <Text style={styles.pkPanelHint}>No other eligible creators are Live right now.</Text>}
+                      </ScrollView>
+                    )}
+                  </> : <>
+                    <Text style={styles.pkPanelHint}>1. Select Host</Text>
+                    <ScrollView style={{ maxHeight: 142 }}>
                       {pkCreators.map((creator) => (
-                        <Pressable key={creator.session_id} onPress={() => void sendPkInvite(creator)} style={styles.pkCreatorRow}>
+                        <Pressable key={creator.session_id} onPress={() => setOfficialPkHost(creator)} style={[styles.pkCreatorRow, officialPkHost?.session_id === creator.session_id && { backgroundColor: "#E6F3FF", borderRadius: 10 }]}>
                           <View style={styles.pkCreatorAvatar}><Text style={styles.pkCreatorAvatarText}>{(creator.display_name || creator.username || "M").slice(0,1).toUpperCase()}</Text></View>
                           <View style={{ flex: 1 }}>
                             <Text style={styles.pkCreatorName}>{creator.display_name || creator.username}</Text>
                             <Text style={styles.pkCreatorUsername}>@{creator.username} · {creator.title}</Text>
                           </View>
-                          <Text style={styles.pkInviteAction}>Connect</Text>
+                          <Text style={styles.pkInviteAction}>{officialPkHost?.session_id === creator.session_id ? "Selected" : "Select"}</Text>
                         </Pressable>
                       ))}
                       {pkCreators.length === 0 && <Text style={styles.pkPanelHint}>No other eligible creators are Live right now.</Text>}
                     </ScrollView>
-                  )}
+                    <Text style={styles.pkPanelHint}>2. Select Date</Text>
+                    <Pressable onPress={() => { setOfficialPkCalendarMonth(new Date(new Date(officialPkDate + "T12:00:00").getFullYear(), new Date(officialPkDate + "T12:00:00").getMonth(), 1)); setOfficialPkDatePickerVisible(true); }} style={styles.pkCountrySelect}>
+                      <Text style={styles.pkCountrySelectLabel}>{new Date(officialPkDate + "T12:00:00").toLocaleDateString()}</Text>
+                      <Text style={styles.pkCountrySelectAction}>Select Date</Text>
+                    </Pressable>
+                    <Text style={styles.pkPanelHint}>3. Select Time</Text>
+                    <Pressable onPress={() => setOfficialPkTimePickerVisible(true)} style={styles.pkCountrySelect}>
+                      <Text style={styles.pkCountrySelectLabel}>{officialPkHour}:{officialPkMinute}</Text>
+                      <Text style={styles.pkCountrySelectAction}>Select Time</Text>
+                    </Pressable>
+                    <Text style={styles.pkPanelHint}>4. Select PK Duration</Text>
+                    <View style={styles.pkDurationRow}>
+                      {([5,10,15,30] as const).map((minutes) => (
+                        <Pressable key={minutes} onPress={() => setOfficialPkDuration(minutes)} style={[styles.pkDurationOption, officialPkDuration === minutes && styles.pkDurationSelected]}>
+                          <Text style={[styles.pkDurationText, officialPkDuration === minutes && styles.pkDurationTextSelected]}>{minutes} min</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <Text style={styles.pkPanelHint}>Times are selected in your local zone: {getDeviceTimezone()}</Text>
+                    <Pressable disabled={pkBusy || !officialPkHost} onPress={() => void sendOfficialPkRequest()} style={{ backgroundColor: "#168BE8", borderRadius: 12, paddingVertical: 13, alignItems: "center", opacity: pkBusy || !officialPkHost ? 0.5 : 1 }}>
+                      {pkBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>Send Request</Text>}
+                    </Pressable>
+                  </>}
                 </Pressable>
               </Pressable>
             </Modal>
