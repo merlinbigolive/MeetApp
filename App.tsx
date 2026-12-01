@@ -86,9 +86,21 @@ function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; 
 function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
+  const galleryRef = useRef<ScrollView | null>(null);
   const available = media.filter(item => !!item.uri && !item.unavailable);
   const height = Math.min(520, Math.max(420, Math.round(width * 1.18)));
   const archOpeningWidth = Math.round(width * 0.56);
+  useEffect(() => {
+    if (available.length < 2 || activeIndex < 0) return;
+    const timer = setInterval(() => {
+      setActiveIndex(current => {
+        const next = (current + 1) % available.length;
+        galleryRef.current?.scrollTo({ x: next * width, y: 0, animated: true });
+        return next;
+      });
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [activeIndex, available.length, width]);
   if (!available.length) return (
     <View style={{ width, height, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', gap: 9 }}>
       <Ionicons name="images-outline" size={38} color={C.muted} />
@@ -99,6 +111,7 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   return (
     <View style={{ width, height, backgroundColor: C.bg, overflow: 'hidden' }}>
       <ScrollView
+        ref={galleryRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
