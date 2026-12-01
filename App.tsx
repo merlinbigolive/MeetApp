@@ -27,7 +27,7 @@ import GamesScreen from './GamesScreen';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
+type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; durationMs?: number; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
 type PrivacySettingKey = 'hideLocation' | 'hideOnlineStatus' | 'hideDeviceModel' | 'hideRecentActiveTime' | 'hideRealmatch' | 'hideTestingGameplay' | 'hideStreamTime' | 'doNotDisturbStrangers' | 'collapseStrangerMessages' | 'rejectStrangerPk' | 'allowLiveRecording' | 'closeProfileScreenshots';
@@ -1632,7 +1632,7 @@ export default function App() {
       mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 0.85,
-      videoMaxDuration: 60,
+      videoMaxDuration: 900,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
@@ -1641,7 +1641,7 @@ export default function App() {
       Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
       return;
     }
-    setCreateMedia({ uri: asset.uri, type, name: asset.fileName || undefined, size: asset.fileSize || undefined, mimeType: asset.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg') });
+    setCreateMedia({ uri: asset.uri, type, name: asset.fileName || undefined, size: asset.fileSize || undefined, mimeType: asset.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg'), durationMs: typeof asset.duration === 'number' ? asset.duration : undefined });
   };
 
   const publishPost = async () => {
@@ -1651,6 +1651,13 @@ export default function App() {
     if (caption.length > 2000) {
       Alert.alert('Caption too long', 'Captions can contain up to 2,000 characters.');
       return;
+    }
+    if (createMedia.type === 'video' && typeof createMedia.durationMs === 'number') {
+      const maxDurationMs = createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000;
+      if (createMedia.durationMs > maxDurationMs) {
+        Alert.alert('Video duration limit', createCategory === 'videos' ? 'Videos can be up to 15 minutes long.' : 'Reels and other short-video categories can be up to 60 seconds long. Choose Videos for a longer upload.');
+        return;
+      }
     }
     const { data: authData, error: authError } = await client.auth.getSession();
     const userId = authData.session?.user.id;
@@ -2889,7 +2896,7 @@ export default function App() {
       onScroll={handleProfileScroll}
       statsFollowing={followingCount}
       statsFans={followerCount}
-      postsCount={ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || post.content_category !== 'videos').length}
+      postsCount={ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')).length}
       contentTab={profileContentTab}
       onContentTabChange={setProfileContentTab}
       videosContent={ownPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
@@ -2906,7 +2913,7 @@ export default function App() {
       onCloseMarqueeEditor={() => setVipMarqueeEditorVisible(false)}
       onSaveMarquee={() => void saveVipMarquee()}
       onToggleMarquee={() => void toggleVipMarquee()}
-      postsContent={ownPublishedPosts.some(post => !(vipProfileActive && vipBlueTickApproved) || post.content_category !== 'videos') ? <View style={s.profilePostsGrid}>{ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || post.content_category !== 'videos').slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      postsContent={ownPublishedPosts.some(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')) ? <View style={s.profilePostsGrid}>{ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || post.content_category !== 'videos').slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
       topRightAction={undefined}
       identityActions={<>        <View style={s.actions}>
@@ -3294,7 +3301,7 @@ export default function App() {
       <Pressable onPress={() => void chooseCreateMedia()} style={s.createPicker}>
         {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} contentFit="cover" /> :
           createMedia?.type === 'video' ? <View style={s.createVideoPreview}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><Text style={s.primaryText}>VIDEO SELECTED</Text></View> :
-          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 60 seconds</Text></>}
+          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 15 minutes · Reels up to 60 seconds</Text></>}
       </Pressable>
       {createMedia && <Pressable onPress={() => setCreateMedia(null)} style={s.createRemove}><Ionicons name="close-circle" size={18} color={C.muted}/><Text style={s.personUsername}>Remove selected media</Text></Pressable>}
       <View style={s.field}>
