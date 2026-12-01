@@ -3354,18 +3354,18 @@ export default function App() {
         </View>
       </Modal>
       <Modal visible={settingsVisible} animationType="slide" onRequestClose={() => setSettingsVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
-          <View style={{ paddingHorizontal: 18, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={s.settingsRoot}>
+          <View style={s.settingsHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Ionicons name="settings-outline" size={23} color={C.text}/>
               <Text style={s.pageTitle}>Settings</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable onPress={() => { void shareSettingsPage('settings', 'Settings'); }} accessibilityRole="button" accessibilityLabel="Share Settings page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 7 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable></View>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
+          <ScrollView contentContainerStyle={s.settingsScroll}>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Account</Text>
-remove edit settings item              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+remove edit settings item              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Privacy</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Control your visibility, messages and live privacy</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
@@ -3373,14 +3373,14 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Notifications</Text>
-              <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <View style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Message sound</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Play the MEEi Cuckoo sound for new messages</Text></View>
                 <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
                   <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
                 </Pressable>
               </View>
-              <Pressable onPress={() => { void manageNotificationPermission(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { void manageNotificationPermission(); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="phone-portrait-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800', lineHeight: 21 }]}>Device notification permission</Text><Text style={[s.hint, { fontSize: 13, lineHeight: 19 }]}>Check or enable MEEi notifications in Android settings</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
@@ -3388,7 +3388,7 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Appearance</Text>
-              <View style={[s.card, { gap: 12 }]}>
+              <View style={[s.settingsCard, { gap: 12 }]}>
                 <Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Choose how MEEi looks on this device.</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {(['system','light','dark'] as const).map(mode => <Pressable key={mode} onPress={() => setAppearanceMode(mode)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: themeMode === mode ? C.cyan : C.border, backgroundColor: themeMode === mode ? C.cyan + '18' : C.bg }}>
@@ -3399,12 +3399,12 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>App</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setCacheVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setCacheVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="trash-bin-outline" size={23} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Storage & Clear Cache</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Clear temporary image cache without deleting personal data</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setAboutVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setAboutVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="information-circle-outline" size={23} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>About MEEi & Check Version</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>App version, build number and published updates</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
@@ -3412,7 +3412,7 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Help & Support</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setHelpVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setHelpVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="headset-outline" size={23} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Help & Support</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Quick answers and a shareable issue report</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
@@ -3420,12 +3420,12 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Safety & Legal</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="ban-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Blocked accounts</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Manage accounts you have blocked</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Policies & Terms</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Community rules and legal information</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
@@ -4037,6 +4037,10 @@ const createStyles = (palette: typeof LIGHT_C) => {
   inboxChatRoot:{paddingHorizontal:12,paddingTop:10,backgroundColor:C.bg},
   inboxHeader:{minHeight:62,flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:'#123B67',shadowOpacity:0.07,shadowRadius:13,shadowOffset:{width:0,height:4},elevation:2},
   inboxComposer:{flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,shadowColor:'#123B67',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:3},elevation:2},
+  settingsRoot:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='ios'?52:20},
+  settingsHeader:{paddingHorizontal:18,paddingBottom:15,borderBottomWidth:1,borderBottomColor:C.border,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:C.panel},
+  settingsScroll:{padding:18,paddingBottom:42,gap:20},
+  settingsCard:{backgroundColor:C.panel,borderRadius:23,borderWidth:1,borderColor:C.border,padding:16,gap:13,shadowColor:'#123B67',shadowOpacity:0.09,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:3},
   createPreview:{width:'100%',height:260},createVideoPreview:{width:'100%',height:220,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:8},
   createRemove:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-end'}, 
   });
