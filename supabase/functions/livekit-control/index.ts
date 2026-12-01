@@ -365,12 +365,12 @@ Deno.serve(async (request) => {
 
     if (action === "official_pk_create") {
       const targetSessionId = String(body.target_session_id || "");
-      const scheduledAtRaw = String(body.scheduled_at || "");
+      const scheduledLocalTime = String(body.scheduled_local_time || "");
       const senderTimezone = String(body.sender_timezone || "");
       const durationMinutes = Number(body.duration_minutes);
-      const scheduledAtMs = Date.parse(scheduledAtRaw);
+      const localTimeIsValid = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?$/.test(scheduledLocalTime) && Number.isFinite(Date.parse(`${scheduledLocalTime}Z`));
       if (!/^[0-9a-f-]{36}$/i.test(targetSessionId) ||
-          !Number.isFinite(scheduledAtMs) || scheduledAtMs <= Date.now() ||
+          !localTimeIsValid ||
           !senderTimezone || ![5, 10, 15, 30].includes(durationMinutes)) {
         return json({ error: "Choose a live host, future date/time, valid time zone and 5, 10, 15 or 30 minute duration." }, 400);
       }
@@ -396,7 +396,7 @@ Deno.serve(async (request) => {
       const { data: requestId, error } = await admin.rpc("create_live_official_pk_request_server", {
         actor_id: user.id,
         target_session_id: targetSessionId,
-        selected_scheduled_at: new Date(scheduledAtMs).toISOString(),
+        selected_local_time: scheduledLocalTime,
         selected_sender_timezone: senderTimezone,
         selected_duration_minutes: durationMinutes,
       });
