@@ -30,5 +30,7 @@ test("countdown is centered and Live activation is delayed until after 3-2-1", (
   assert.match(live, /\}, 3000\)/);
   assert.match(live, /countdownOverlay/);
   assert.match(live, /countdownNumber/);
+  assert.match(live, /Animated\\.spring/);
+  assert.match(live, /Animated\\.parallel/);
   assert.match(design, /centered, smooth \*\*3 → 2 → 1\*\* countdown/);
 });
