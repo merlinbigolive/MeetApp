@@ -28,8 +28,15 @@ security invoker
 set search_path = pg_catalog, public, auth
 as $function$
 begin
-  if tg_op = 'UPDATE' then
-    if coalesce(auth.role(), '') <> 'service_role'
+  if coalesce(auth.role(), '') <> 'service_role' then
+    if tg_op = 'INSERT'
+      and (new.vip_profile_active or new.vip_blue_tick_approved)
+    then
+      raise exception 'VIP entitlement and verification approval are server controlled'
+        using errcode = '42501';
+    end if;
+
+    if tg_op = 'UPDATE'
       and (
         new.vip_profile_active is distinct from old.vip_profile_active
         or new.vip_blue_tick_approved is distinct from old.vip_blue_tick_approved
