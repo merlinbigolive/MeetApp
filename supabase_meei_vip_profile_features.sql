@@ -58,7 +58,16 @@ begin
       -- Expired/cancelled VIP access hides the marquee but preserves its text
       -- so a later renewal can restore the owner's saved message.
       new.vip_marquee_enabled := false;
-    elsif new.vip_marquee_enabled or new.vip_marquee_text <> '' then
+    elsif tg_op = 'INSERT' then
+      if new.vip_marquee_enabled or new.vip_marquee_text <> '' then
+        raise exception 'VIP marquee is available only to active VIP profiles'
+          using errcode = '42501';
+      end if;
+    elsif new.vip_marquee_enabled is distinct from old.vip_marquee_enabled
+      or new.vip_marquee_text is distinct from old.vip_marquee_text
+    then
+      -- Do not block unrelated profile edits after expiry; only prevent
+      -- clients from changing marquee fields while VIP is inactive.
       raise exception 'VIP marquee is available only to active VIP profiles'
         using errcode = '42501';
     end if;
