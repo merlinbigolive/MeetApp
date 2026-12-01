@@ -331,11 +331,20 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   }, [visible, chatSessionId, pkBattle?.status, pkSecondsRemaining]);
 
   useEffect(() => {
-    if (!visible || !isCreator || !activeSessionId || !supabase) { setPkInvites([]); return; }
+    if (!visible || !isCreator || !activeSessionId || !supabase) {
+      setPkInvites([]);
+      setOfficialPkRequests([]);
+      return;
+    }
     let cancelled = false;
     const loadInvites = async () => {
-      const { data, error } = await supabase!.functions.invoke("livekit-control", { body: { action: "pk_inbox" } });
-      if (!cancelled && !error && Array.isArray(data?.invites)) setPkInvites(data.invites as PKInvite[]);
+      const [oneVOne, official] = await Promise.all([
+        supabase!.functions.invoke("livekit-control", { body: { action: "pk_inbox" } }),
+        supabase!.functions.invoke("livekit-control", { body: { action: "official_pk_inbox" } }),
+      ]);
+      if (cancelled) return;
+      if (!oneVOne.error && Array.isArray(oneVOne.data?.invites)) setPkInvites(oneVOne.data.invites as PKInvite[]);
+      if (!official.error && Array.isArray(official.data?.requests)) setOfficialPkRequests(official.data.requests as OfficialPKRequest[]);
     };
     void loadInvites();
     const timer = setInterval(() => { void loadInvites(); }, 5000);
@@ -422,6 +431,71 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     }
     setShowPkPanel(false);
     Alert.alert("PK invitation sent", `Invitation sent to @${opponent.username}. They have 45 seconds to accept.`);
+  };
+
+  const sendOfficialPkRequest = async () => {
+    if (!supabase || pkBusy) return;
+    if (!officialPkHost) {
+      Alert.alert("Select a host", "Choose a Live creator before sending the Official PK request.");
+      return;
+    }
+    const scheduledLocalTime = `${officialPkDate}T${officialPkHour}:${officialPkMinute}`;
+    const localDate = new Date(scheduledLocalTime);
+    if (!Number.isFinite(localDate.getTime()) || localDate.getTime() <= Date.now()) {
+      Alert.alert("Choose a future time", "The Official PK date and time must be in the future in your local time zone.");
+      return;
+    }
+    setPkBusy(true);
+    const { data, error } = await supabase.functions.invoke("livekit-control", {
+      body: {
+        action: "official_pk_create",
+        target_session_id: officialPkHost.session_id,
+        scheduled_local_time: scheduledLocalTime,
+        sender_timezone: getDeviceTimezone(),
+        duration_minutes: officialPkDuration,
+      },
+    });
+    setPkBusy(false);
+    if (error || data?.error || data?.ok !== true) {
+      Alert.alert("Official PK request failed", data?.error || error?.message || "Please try again.");
+      return;
+    }
+    setShowPkPanel(false);
+    setOfficialPkHost(null);
+    Alert.alert("Official PK request sent", `Your ${officialPkDuration}-minute request was sent to @${officialPkHost.username} for ${localDate.toLocaleString()} (${getDeviceTimezone()}). They must accept before the scheduled time.`);
+  };
+
+  const respondOfficialPkRequest = async (request: OfficialPKRequest, accept: boolean) => {
+    if (!supabase || pkBusy) return;
+    setPkBusy(true);
+    const { data, error } = await supabase.functions.invoke("livekit-control", {
+      body: { action: "official_pk_respond", request_id: request.request_id, accept },
+    });
+    setPkBusy(false);
+    if (error || data?.error) {
+      Alert.alert("Official PK response failed", data?.error || error?.message || "Please try again.");
+      return;
+    }
+    if (data?.ok !== true) {
+      Alert.alert("Official PK unavailable", "A creator's Live session is no longer available. Please arrange a new request.");
+    }
+    setOfficialPkRequests(items => items.map(item => item.request_id === request.request_id
+      ? { ...item, status: data?.status || "unavailable" } : item));
+  };
+
+  const startOfficialPkRequest = async (request: OfficialPKRequest) => {
+    if (!supabase || pkBusy) return;
+    setPkBusy(true);
+    const { data, error } = await supabase.functions.invoke("livekit-control", {
+      body: { action: "official_pk_start", request_id: request.request_id },
+    });
+    setPkBusy(false);
+    if (error || data?.error || data?.ok !== true) {
+      Alert.alert("Official PK could not start", data?.error || error?.message || "Both creators must be Live at the scheduled time. Please reschedule if needed.");
+      return;
+    }
+    setOfficialPkRequests(items => items.map(item => item.request_id === request.request_id ? { ...item, status: "started", battle_id: data.battle_id } : item));
+    Alert.alert("Official PK started", "Both creators are connected. The server-controlled PK timer is now running.");
   };
 
   const respondPkInvite = async (invite: PKInvite, accept: boolean) => {
