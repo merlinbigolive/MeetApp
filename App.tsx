@@ -28,6 +28,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
+type PrivacySettingKey = 'hideLocation' | 'hideOnlineStatus' | 'hideDeviceModel' | 'hideRecentActiveTime' | 'hideRealmatch' | 'hideTestingGameplay' | 'hideStreamTime' | 'doNotDisturbStrangers' | 'collapseStrangerMessages' | 'rejectStrangerPk' | 'allowLiveRecording' | 'closeProfileScreenshots';
+const DEFAULT_PRIVACY_SETTINGS: Record<PrivacySettingKey, boolean> = { hideLocation: false, hideOnlineStatus: false, hideDeviceModel: false, hideRecentActiveTime: false, hideRealmatch: false, hideTestingGameplay: false, hideStreamTime: false, doNotDisturbStrangers: false, collapseStrangerMessages: false, rejectStrangerPk: false, allowLiveRecording: false, closeProfileScreenshots: false };
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
@@ -695,6 +697,25 @@ export default function App() {
   const [customVipVisible, setCustomVipVisible] = useState(false);
   const [selectedCustomVipPlan, setSelectedCustomVipPlan] = useState<'6-month' | '12-month'>('6-month');
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [privacyVisible, setPrivacyVisible] = useState(false);
+  const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem('@meei/privacy-settings-v1').then(raw => {
+      if (!active || !raw) return;
+      try {
+        const saved = JSON.parse(raw) as Partial<Record<PrivacySettingKey, boolean>>;
+        setPrivacySettings({ ...DEFAULT_PRIVACY_SETTINGS, ...saved });
+      } catch { /* Keep safe defaults when saved settings cannot be read. */ }
+    }).catch(error => console.warn('Privacy settings could not be loaded:', error));
+    return () => { active = false; };
+  }, []);
+  const togglePrivacySetting = async (key: PrivacySettingKey) => {
+    const next = { ...privacySettings, [key]: !privacySettings[key] };
+    setPrivacySettings(next);
+    try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
+    catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
+  };
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -3097,9 +3118,9 @@ export default function App() {
                 <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Account privacy</Text><Text style={s.hint}>Choose public or private profile and follow approval</Text></View>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Control your visibility, messages and live privacy</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
@@ -3150,6 +3171,45 @@ export default function App() {
               <Ionicons name="log-out-outline" size={22} color="#DC4444"/>
               <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Log out</Text>
             </Pressable>
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={privacyVisible} animationType="slide" onRequestClose={() => setPrivacyVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setPrivacyVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}>
+              <Ionicons name="chevron-back" size={25} color={C.text}/>
+            </Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Privacy</Text>
+            <Pressable onPress={() => setPrivacyVisible(false)} accessibilityRole="button" accessibilityLabel="Close privacy" style={{ position: 'absolute', right: 14, padding: 8 }}>
+              <Ionicons name="close" size={23} color={C.text}/>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 42, gap: 10 }}>
+            {([
+              { key: 'hideLocation', title: 'Hide location' },
+              { key: 'hideOnlineStatus', title: 'Hide your online status' },
+              { key: 'hideDeviceModel', title: 'Hide your device model' },
+              { key: 'hideRecentActiveTime', title: 'Hide your recent active time' },
+              { key: 'hideRealmatch', title: 'Hidden Realmatch Feature Module' },
+              { key: 'hideTestingGameplay', title: 'Hide Testing gameplay in profile' },
+              { key: 'hideStreamTime', title: 'Hide my stream time' },
+              { key: 'doNotDisturbStrangers', title: 'Do not disturb from strangers', description: "After turning on this feature, you won't be disturbed by any strangers' messages except the official account." },
+              { key: 'collapseStrangerMessages', title: 'Stranger Messages Collapse' },
+              { key: 'rejectStrangerPk', title: 'Do not accept strangers’ PK invitations' },
+              { key: 'allowLiveRecording', title: 'Live Recording', description: 'Allows recording while live' },
+              { key: 'closeProfileScreenshots', title: 'Close screenshots in Profile' },
+            ] as { key: PrivacySettingKey; title: string; description?: string }[]).map(item => (
+              <View key={item.key} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }]}>
+                <View style={{ flex: 1, gap: item.description ? 5 : 0 }}>
+                  <Text style={s.infoText}>{item.title}</Text>
+                  {item.description ? <Text style={s.hint}>{item.description}</Text> : null}
+                </View>
+                <Pressable onPress={() => { void togglePrivacySetting(item.key); }} accessibilityRole="switch" accessibilityLabel={item.title} accessibilityState={{ checked: privacySettings[item.key] }} style={{ width: 48, height: 29, borderRadius: 16, padding: 3, justifyContent: 'center', backgroundColor: privacySettings[item.key] ? C.cyan : C.border }}>
+                  <View style={{ width: 23, height: 23, borderRadius: 12, backgroundColor: '#FFFFFF', alignSelf: privacySettings[item.key] ? 'flex-end' : 'flex-start' }}/>
+                </Pressable>
+              </View>
+            ))}
           </ScrollView>
         </View>
       </Modal>
