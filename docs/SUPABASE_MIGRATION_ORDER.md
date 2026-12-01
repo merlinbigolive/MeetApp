@@ -126,3 +126,20 @@ This migration provides cross-device preference storage only. It does **not** en
 Apply `supabase_meei_profile_social_links_setup.sql` after `schema.sql` has created `public.profiles`. It adds optional public Facebook, Instagram, Snapchat, YouTube and X URLs. The existing profile SELECT/RLS rules continue to determine who can read a profile; authenticated clients receive column-level UPDATE only for these social URL fields, with owner-only access still enforced by the existing profile RLS policy. URLs are length-limited and must use HTTP(S).
 
 If `supabase_profile_access_privilege_hardening.sql` is re-applied after this migration, its conditional grant block preserves the five owner-editable social URL columns. This is repository-only work: do not apply it to production without explicit owner approval. Validate that an owner can add/change/clear each link, a visitor can read only profiles permitted by existing RLS, a different account cannot update another user's links, and malformed/oversized URLs are rejected.
+
+
+## Profile and public-feed unique video view counts
+
+Apply `supabase_profile_post_view_counts_setup.sql` only after all of the following foundations and any later scripts that redefine the same engagement RPCs:
+
+1. `schema.sql` — creates profiles, posts, and the core relationships.
+2. `supabase_private_follow_requests_setup.sql` and the approved follow/block foundation.
+3. `supabase_global_account_blocking_setup.sql` — provides `public.is_blocked_for_current_user(uuid)`; its own messaging and Live prerequisites must already be installed.
+4. `supabase_search_discovery_setup.sql` — creates `post_likes`, `post_views`, and the unique `(post_id, viewer_id)` constraint.
+5. `supabase_profile_post_engagement_setup.sql` and `supabase_live_viewer_and_post_engagement_privacy_hardening.sql`, if those scripts are part of the target project's migration history.
+
+Run `supabase_profile_post_view_counts_setup.sql` last among these related definitions. It drops and recreates `get_profile_post_engagement(uuid[])` to add the `view_count` result column, and replaces `record_public_post_view(uuid)` with the final visibility and symmetric-block checks. Reapplying an older engagement or search-discovery script afterward can overwrite this final definition and remove the view-count/block protections; if an older script must be rerun, reapply this migration last.
+
+The count is one row per signed-in viewer account per video. Replays update that row's timestamp but do not increase the count. Photos do not receive video view counts. The RPC only returns engagement for posts visible to the caller under the owner's public/follower visibility and block rules.
+
+This migration is repository-only and has **not** been applied to the live Supabase project. Validate it in disposable staging with owner, public visitor, accepted follower, non-follower, private-profile visitor, and accounts blocked in either direction. Verify that unauthorized viewers cannot record or read counts, that one account replaying a video leaves the count unchanged, and that a second eligible account increments it once. Production application still requires explicit owner approval.
