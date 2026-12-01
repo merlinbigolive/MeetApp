@@ -92,7 +92,7 @@ Validate backfill uniqueness, concurrent profile creation, permanent reservation
 
 Apply `supabase_meei_live_pk_request_preferences.sql` after `supabase_meei_privacy_settings_setup.sql`. It adds separate account-scoped ON/OFF fields for incoming 1V1 and Official PK requests. Both default to ON to preserve existing incoming 1V1 behaviour. The LiveKit control Edge Function checks the recipient's 1V1 preference before creating an invitation and checks the accepting creator's preference before accepting. Outgoing requests are not blocked by either preference.
 
-The Official PK preference is stored and editable independently, but Official PK scheduling/request delivery is not implemented yet; it must be enforced in that server workflow before Official PK requests are launched. This migration has not been applied to production. Validate with two staging accounts that disabling 1V1 prevents new incoming requests and acceptance, while outgoing requests remain available; also verify the Official PK field remains independent. Do not apply to production without explicit owner approval.
+The Official PK preference is stored and editable independently. The current PR branch adds a separate Official PK scheduling workflow that enforces this preference server-side when a request is created and when it is accepted. This migration has not been applied to production. Validate with two staging accounts that disabling 1V1 prevents new incoming 1V1 requests and acceptance, outgoing requests remain available, and disabling Official PK independently blocks new requests and acceptance. Do not apply to production without explicit owner approval.
 
 
 ## Official PK scheduled requests
@@ -112,7 +112,7 @@ The Official PK migration creates a separate scheduled-request record with a can
 
 The LiveKit control Edge Function verifies that both creators are actually publishing video before request creation, acceptance and scheduled start; SQL rechecks account/session ownership, fresh Live heartbeats, preferences and request state. Official PK create/respond/start/inbox actions have independent rate limits. The 1V1 server RPC continues to allow only 3/5/10/15 minutes even though the shared battle table can store 30 minutes for Official PK.
 
-This is a proposed migration and has **not** been applied to production. Test at least two staging accounts across different time zones, including preference OFF, block in either direction, stale/ended Live sessions, camera loss, overlapping requests, concurrent start attempts, 30-minute Official PK, and attempts to use 30 minutes through the 1V1 action. Do not deploy the Edge Function or apply this migration to production without staging validation and explicit owner approval.
+This is a proposed migration and has **not** been applied to production. The current branch implementation is still awaiting CI verification and staging validation; it is not launch-ready. Test at least two staging accounts across different time zones, including preference OFF, block in either direction, stale/ended Live sessions, camera loss, overlapping requests, concurrent start attempts, 30-minute Official PK, and attempts to use 30 minutes through the 1V1 action. Confirm that the existing PK-state polling automatically connects both creators to the new Official PK battle after the scheduled start. Do not deploy the Edge Function or apply this migration to production without staging validation and explicit owner approval.
 
 ## Account privacy preferences
 
