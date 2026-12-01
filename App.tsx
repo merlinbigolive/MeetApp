@@ -41,7 +41,7 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -585,6 +585,8 @@ export default function App() {
   const [vipMarqueeEnabled, setVipMarqueeEnabled] = useState(false);
   const [vipMarqueeEditorVisible, setVipMarqueeEditorVisible] = useState(false);
   const [vipMarqueeDraft, setVipMarqueeDraft] = useState('');
+  const [publicUserId, setPublicUserId] = useState<string | null>(null);
+  const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
   const [otherVipProfile, setOtherVipProfile] = useState<Pick<PublicProfile, 'vip_profile_active' | 'vip_blue_tick_approved' | 'vip_marquee_text' | 'vip_marquee_enabled'> | null>(null);
   const [commentPost, setCommentPost] = useState<PublishedPost | null>(null);
   const [postComments, setPostComments] = useState<PostComment[]>([]);
@@ -1001,6 +1003,10 @@ export default function App() {
           setVipProfileActive(false); setVipBlueTickApproved(false); setVipMarqueeText(''); setVipMarqueeEnabled(false);
           if (vipDataError) console.warn('VIP profile options are unavailable until the VIP profile migration is applied:', vipDataError.message);
         }
+        const { data: publicIdData, error: publicIdError } = await supabase.from('profiles').select('public_user_id').eq('id', userId).maybeSingle();
+        if (!active) return;
+        setPublicUserId(!publicIdError && publicIdData?.public_user_id ? String(publicIdData.public_user_id) : null);
+        if (publicIdError) console.warn('Public User ID is unavailable until its migration is applied:', publicIdError.message);
 
         const deviceLocale = Localization.getLocales()[0];
         const deviceCountryCode = (deviceLocale?.regionCode || 'IN').toUpperCase();
@@ -1410,6 +1416,11 @@ export default function App() {
       const { data: otherVipData, error: otherVipError } = await supabase!.from('profiles')
         .select('vip_profile_active, vip_blue_tick_approved, vip_marquee_text, vip_marquee_enabled')
         .eq('id', selectedProfile.id).maybeSingle();
+      const { data: otherPublicIdData, error: otherPublicIdError } = await supabase!.from('profiles')
+        .select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      if (!active) return;
+      setOtherPublicUserId(!otherPublicIdError && otherPublicIdData?.public_user_id ? String(otherPublicIdData.public_user_id) : null);
+      if (otherPublicIdError) console.warn('Public User ID is unavailable for this profile:', otherPublicIdError.message);
       if (!active) return;
       setOtherVipProfile(!otherVipError && otherVipData ? {
         vip_profile_active: !!otherVipData.vip_profile_active,
@@ -2632,10 +2643,13 @@ export default function App() {
     setVipMarqueeEnabled(nextEnabled);
   };
 
-  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, username: profileUsername, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, username: profileUsername, publicUserId: profilePublicUserId, isOwnProfile: profileIsOwn = false, onChangePublicId, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username?: string;
+    publicUserId?: string | null;
+    isOwnProfile?: boolean;
+    onChangePublicId?: () => void;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2677,9 +2691,10 @@ export default function App() {
         {topLeftAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, left: 14, zIndex: 20 }}>{topLeftAction}</View> : null}
         {topRightAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, right: 14, zIndex: 20 }}>{topRightAction}</View> : null}
       </View>
-      <View style={[s.identity, { paddingTop: 16 }]}>
+      <View style={[s.identity, { paddingTop: 16, marginTop: 12, marginHorizontal: 14, backgroundColor: C.panel, borderRadius: 24, borderWidth: 1, borderColor: C.border, shadowColor: '#102B4A', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 }]}>
         {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive && blueTickApproved ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#EAF4FF', borderWidth: 1, borderColor: '#B9D9F8' }}><Ionicons name="checkmark-circle" size={14} color="#1D9BF0" /><Text style={{ color: '#1769B8', fontSize: 10, fontWeight: '900' }}>Verified Account</Text></View> : null}</View>}
         {!!profileUsername && <Text style={s.profileHandle}>@{profileUsername.replace(/^@/, '')}</Text>}
+        {!!profilePublicUserId && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}><Text style={{ color: C.text, fontSize: 13, fontWeight: '900', letterSpacing: 0.5 }}>ID : {profilePublicUserId}</Text>{profileIsOwn ? <Pressable onPress={onChangePublicId} accessibilityRole="button" accessibilityLabel="Change Public User ID" style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: C.accentBorder }}><Text style={{ color: C.cyan, fontSize: 10, fontWeight: '900' }}>Change ID</Text></Pressable> : null}</View>}
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
@@ -2725,7 +2740,7 @@ export default function App() {
   const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab, vipActive = false }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; longVideosContent?: React.ReactNode; selectedTab: 'posts' | 'videos' | 'longVideos'; onSelectTab: (tab: 'posts' | 'videos' | 'longVideos') => void; vipActive?: boolean }) => {
     const safeTab = vipActive && selectedTab === 'videos' ? 'videos' : 'posts';
     return (
-      <View style={s.profileContentSection}>
+      <View style={[s.profileContentSection, { marginHorizontal: 14, marginTop: 12, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 16, backgroundColor: C.panel, borderRadius: 24, borderWidth: 1, borderColor: C.border, shadowColor: '#102B4A', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 }]}>
         {vipActive ? (
           <View style={s.profileContentTabs} accessibilityRole="tablist">
             <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, safeTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
@@ -2749,6 +2764,9 @@ export default function App() {
       media={covers}
       displayName={name}
       username={username}
+      publicUserId={publicUserId}
+      isOwnProfile
+      onChangePublicId={() => Alert.alert('Change Public User ID', 'The secure server-side ID change workflow is not active yet. Your current ID has not been changed.')}
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
@@ -2826,6 +2844,7 @@ export default function App() {
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
+        publicUserId={otherPublicUserId}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
@@ -2852,7 +2871,6 @@ export default function App() {
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
         </View>
         </>}
       >
@@ -3777,11 +3795,11 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
               <Text style={s.fieldLabel}>Profile Type</Text>
               <View style={s.activityGrid}>
-                <Pressable onPress={() => { if (vipProfileActive) Alert.alert('Profile type', 'Your Verified Account is active.'); }} style={[s.activityChip, !vipProfileActive && s.activityActive]}>
-                  <Text style={[s.activityText, !vipProfileActive && { color: C.cyan }]}>Personal</Text>
+                <Pressable onPress={() => { if (vipProfileActive && vipBlueTickApproved) Alert.alert('Profile type', 'Your Verified Account is active.'); }} style={[s.activityChip, !(vipProfileActive && vipBlueTickApproved) && s.activityActive]}>
+                  <Text style={[s.activityText, !(vipProfileActive && vipBlueTickApproved) && { color: C.cyan }]}>Personal</Text>
                 </Pressable>
-                <Pressable onPress={() => { if (!vipProfileActive) Alert.alert('Verified Account', 'Verified Account activation requires the MEEi application and approval process.'); }} style={[s.activityChip, vipProfileActive && s.activityActive]}>
-                  <Text style={[s.activityText, vipProfileActive && { color: C.cyan }]}>Verified</Text>
+                <Pressable onPress={() => { if (!(vipProfileActive && vipBlueTickApproved)) Alert.alert('Verified Account', 'Verified Account activation requires the MEEi application and approval process.'); }} style={[s.activityChip, vipProfileActive && vipBlueTickApproved && s.activityActive]}>
+                  <Text style={[s.activityText, vipProfileActive && vipBlueTickApproved && { color: C.cyan }]}>Verified</Text>
                 </Pressable>
               </View>
               <View style={s.field}>
@@ -3805,7 +3823,7 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
                 <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip, !isPrivateAccount && s.activityActive]}><Text style={[s.activityText, !isPrivateAccount && { color: C.cyan }]}>Public Account</Text></Pressable>
                 <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip, isPrivateAccount && s.activityActive]}><Text style={[s.activityText, isPrivateAccount && { color: C.cyan }]}>Private Account</Text></Pressable>
               </View>
-              {vipProfileActive ? <>
+              {vipProfileActive && vipBlueTickApproved ? <>
                 <View style={{ height: 1, backgroundColor: C.border, marginVertical: 16 }}/>
                 <Text style={s.fieldLabel}>Marquee Scrolling</Text>
                 <TextInput value={vipMarqueeDraft} onChangeText={value => setVipMarqueeDraft(value.slice(0, 25))} maxLength={25} placeholder="Write up to 25 characters" placeholderTextColor={C.muted} style={s.input}/>
