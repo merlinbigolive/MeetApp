@@ -52,6 +52,12 @@ Status: approved product requirement; implementation and device validation pendi
   - LiveKit React Native WebRTC package: https://www.npmjs.com/package/@livekit/react-native-webrtc
   - Official React Native SDK source: https://github.com/livekit/client-sdk-react-native
 
+## React Native API boundary clarification (2026-12-01)
+
+- LiveKit's SDK comparison explicitly lists React Native under the high-level camera publishing APIs; its low-level raw-frame source API is listed for Rust, Python, C++, Node.js and Unity, not React Native. This reinforces that an Android-native VideoProcessor API cannot be assumed to be exposed by the React Native SDK.
+- Therefore the first prototype must prove a supported extension point in the exact RN WebRTC fork. If no supported hook exists, the work requires a carefully scoped native integration rather than a JS-only track processor. Any proposal must account for camera ownership (one active camera capturer), preview rendering, outgoing publication, lifecycle cleanup and Android/iOS parity.
+- Do not integrate a separate camera/effects SDK that opens the camera independently while LiveKit's capturer is active; that can create camera-device contention. Prefer a single camera owner and one well-defined processed track path.
+- Additional reference: LiveKit video track API-level comparison: https://docs.livekit.io/robotics/media/video/video-tracks/
 ## Next engineering action
 
 - Obtain a reproducible install/build result from the exact PR head and preserve the generated lockfile plus dependency tree as CI artifacts. Record resolved versions for @livekit/react-native, @livekit/react-native-webrtc, livekit-client, React Native WebRTC native artifacts, and Expo config plugins.
