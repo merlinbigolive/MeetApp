@@ -440,16 +440,21 @@ Deno.serve(async (request) => {
           .select("id,user_id,status,provider_room_name,last_heartbeat_at")
           .in("id", [requestRow.sender_session_id, requestRow.recipient_session_id]);
         if (sessionsError) throw sessionsError;
-        if (!sessions || sessions.length !== 2) return json({ error: "One creator's Live session has ended." }, 409);
+        if (!sessions || sessions.length !== 2) {
+          await markOfficialPkUnavailable(requestId, "pending");
+          return json({ error: "One creator's Live session has ended. Please reschedule." }, 409);
+        }
         for (const session of sessions) {
           if (session.status !== "live" || !session.provider_room_name ||
               Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
-            return json({ error: "Both creators must still be Live to accept this Official PK." }, 409);
+            await markOfficialPkUnavailable(requestId, "pending");
+            return json({ error: "A creator's Live session is no longer available. Please reschedule." }, 409);
           }
           const participants = await rooms.listParticipants(session.provider_room_name);
           const creator = participants.find((p: any) => p.identity === session.user_id);
           if (!creator || !hasVideoTrack(creator)) {
-            return json({ error: "Both creators must still be publishing video to accept this Official PK." }, 409);
+            await markOfficialPkUnavailable(requestId, "pending");
+            return json({ error: "A creator is no longer publishing video. Please reschedule." }, 409);
           }
         }
       }
@@ -495,9 +500,7 @@ Deno.serve(async (request) => {
         const participants = await rooms.listParticipants(session.provider_room_name);
         const creator = participants.find((p: any) => p.identity === session.user_id);
         if (!creator || !hasVideoTrack(creator)) {
-          await admin.from("live_official_pk_requests")
-            .update({ status: "unavailable", ended_at: new Date().toISOString() })
-            .eq("id", requestId).eq("status", "accepted");
+          await markOfficialPkUnavailable(requestId, "accepted");
           return json({ error: "Both creators must be publishing video at the scheduled time. Please reschedule." }, 409);
         }
       }
