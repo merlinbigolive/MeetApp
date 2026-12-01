@@ -85,3 +85,10 @@ Apply `supabase_public_user_id_initial_assignment.sql` only after the base `sche
 The migration also blocks direct client-side edits to either Public User ID column. It is a foundation only: custom-ID changes, six-month free-change eligibility, SVIP points, Premium annual entitlement/payment verification, and expiry reversion are deliberately not implemented. Those require separate trusted server-side workflows and tests. Do not show an enabled Change ID action or add the ID field to client queries until this migration has been staged and applied successfully.
 
 Validate backfill uniqueness, concurrent profile creation, permanent reservation after account deletion, and rejection of direct ID-column updates in a disposable Supabase project. This repository migration has not been applied to any live Supabase project; production application requires explicit owner approval.
+
+
+## Account privacy preferences
+
+Apply `supabase_meei_privacy_settings_setup.sql` after `schema.sql` has created the base Auth-linked profile foundation. It creates a private, account-scoped row for the 12 Privacy-page preferences and exposes only two authenticated RPCs that derive the account from `auth.uid()`. Direct `anon` and `authenticated` table access is revoked; the mobile client must use the RPCs rather than query or update the table directly.
+
+This migration provides cross-device preference storage only. It does **not** enforce visibility, stranger-message routing, Live PK rejection, recording permissions, or screenshot restrictions. Those controls remain incomplete until their respective server/API paths consume the preferences and receive feature-specific tests. The app must not describe them as enforced until then. Validate the RPCs with two separate staging accounts, including unauthenticated calls, unknown JSON keys, non-boolean values, partial updates, and cross-account isolation. Do not apply to production without explicit owner approval.
