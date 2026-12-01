@@ -32,5 +32,6 @@ test("countdown is centered, animated and delays Live activation until after 3-2
   assert.match(live, /countdownNumber/);
   assert.match(live, /Animated\.spring/);
   assert.match(live, /Animated\.parallel/);
+  assert.match(live, /if \(cancelled\) \{[\s\S]*?action: "end", session_id: data\.session_id/);
   assert.match(design, /centered, smoothly scaling and fading \*\*3 → 2 → 1\*\* countdown/);
 });
