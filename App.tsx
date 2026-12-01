@@ -121,7 +121,7 @@ function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; 
   );
 }
 
-function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+function ProfileEdgeGallery({ media, onOpen, emptyMessage = 'No profile media yet', emptyDescription = 'Photos and videos will appear here when available' }: { media: Media[]; onOpen: (item: Media) => void; emptyMessage?: string; emptyDescription?: string }) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const galleryRef = useRef<ScrollView | null>(null);
@@ -142,8 +142,8 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   if (!available.length) return (
     <View style={{ width, height, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', gap: 9 }}>
       <Ionicons name="images-outline" size={38} color={C.muted} />
-      <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>Add profile photos or videos</Text>
-      <Text style={{ color: C.muted, fontSize: 11 }}>Your Reels-style profile media will appear here</Text>
+      <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>{emptyMessage}</Text>
+      <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center', paddingHorizontal: 28 }}>{emptyDescription}</Text>
     </View>
   );
   return (
@@ -2775,7 +2775,12 @@ export default function App() {
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <View style={{ position: 'relative' }}>
-        <ProfileEdgeGallery media={media} onOpen={setViewer} />
+        <ProfileEdgeGallery
+          media={media}
+          onOpen={setViewer}
+          emptyMessage={privateLabel && !profileIsOwn ? 'This profile is private' : profileIsOwn ? 'Add profile photos or videos' : 'No profile media yet'}
+          emptyDescription={privateLabel && !profileIsOwn ? 'Follow this account and wait for approval to view profile media' : profileIsOwn ? 'Your Reels-style profile media will appear here' : 'Photos and videos will appear here when available'}
+        />
         {topLeftAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, left: 14, zIndex: 20 }}>{topLeftAction}</View> : null}
         {topRightAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, right: 14, zIndex: 20 }}>{topRightAction}</View> : null}
       </View>
