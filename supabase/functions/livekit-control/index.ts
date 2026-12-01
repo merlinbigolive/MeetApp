@@ -96,6 +96,13 @@ Deno.serve(async (request) => {
       return boost;
     };
 
+    const markOfficialPkUnavailable = async (requestId: string, expectedStatus: "pending" | "accepted") => {
+      const { error } = await admin.from("live_official_pk_requests")
+        .update({ status: "unavailable", ended_at: new Date().toISOString() })
+        .eq("id", requestId).eq("status", expectedStatus);
+      if (error) throw error;
+    };
+
     const issueToken = async (roomName: string, canPublish: boolean, displayName?: string) => {
       const token = new AccessToken(livekitApiKey, livekitApiSecret, {
         identity: user.id,
@@ -382,6 +389,12 @@ Deno.serve(async (request) => {
         .select("id,user_id,provider_room_name,last_heartbeat_at")
         .eq("id", targetSessionId).eq("status", "live").maybeSingle();
       if (targetError) throw targetError;
+      if (!targetSession) return json({ error: "Selected host is no longer Live." }, 409);
+      const { data: targetAccess, error: targetAccessError } = await authClient.rpc("check_live_entry", {
+        target_session_id: targetSession.id,
+      });
+      if (targetAccessError) throw targetAccessError;
+      if (!targetAccess?.[0]?.allowed) return json({ error: "You are not allowed to send an Official PK request to this creator." }, 403);
       for (const session of [ownSession, targetSession]) {
         if (!session?.provider_room_name ||
             Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
@@ -470,17 +483,13 @@ Deno.serve(async (request) => {
         .in("id", [requestRow.sender_session_id, requestRow.recipient_session_id]);
       if (sessionsError) throw sessionsError;
       if (!sessions || sessions.length !== 2) {
-        await admin.from("live_official_pk_requests")
-          .update({ status: "unavailable", ended_at: new Date().toISOString() })
-          .eq("id", requestId).eq("status", "accepted");
+        await markOfficialPkUnavailable(requestId, "accepted");
         return json({ error: "Both creators must be Live at the scheduled time. Please reschedule." }, 409);
       }
       for (const session of sessions) {
         if (session.status !== "live" || !session.provider_room_name ||
             Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
-          await admin.from("live_official_pk_requests")
-            .update({ status: "unavailable", ended_at: new Date().toISOString() })
-            .eq("id", requestId).eq("status", "accepted");
+          await markOfficialPkUnavailable(requestId, "accepted");
           return json({ error: "A creator's Live session is no longer available. This Official PK cannot start." }, 409);
         }
         const participants = await rooms.listParticipants(session.provider_room_name);
