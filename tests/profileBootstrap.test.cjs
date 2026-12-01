@@ -11,15 +11,20 @@ const user = {
   user_metadata: { display_name: '  Creator Name  ' },
 };
 
-test('builds primary and fallback usernames within the database length and character rules', () => {
+test('creates an internal non-email username while keeping public name and username blank', () => {
   const payloads = buildProfileBootstrapPayloads(user);
   for (const payload of [payloads.primary, payloads.fallback]) {
-    assert.match(payload.username, /^[a-z0-9_]{3,25}$/);
+    assert.equal(payload.username, payload === payloads.primary ? 'user_1234567890abcdef' : 'member_1234567890abcdef');
+    assert.equal(payload.display_name, '');
     assert.equal(payload.id, user.id);
-    assert.equal(payload.display_name, 'Creator Name');
   }
-  assert.equal(payloads.primary.username, 'creatornametest_123456');
-  assert.equal(payloads.fallback.username, 'user_1234567890abcdef');
+});
+
+test('does not read Google email or profile metadata when creating a profile', () => {
+  const noProviderDetails = { id: user.id };
+  const payload = buildProfileBootstrapPayloads(noProviderDetails).primary;
+  assert.equal(payload.username, 'user_1234567890abcdef');
+  assert.equal(payload.display_name, '');
 });
 
 test('reserves official handles even when numeric suffixes are added', () => {
@@ -30,17 +35,17 @@ test('reserves official handles even when numeric suffixes are added', () => {
   assert.equal(isReservedUsername('creator_123'), false);
 });
 
-test('uses a safe fallback display name when metadata is absent or blank', () => {
+test('keeps display name blank when provider metadata is absent or blank', () => {
   const payloads = buildProfileBootstrapPayloads({
     id: user.id, email: '  New.User@example.com', user_metadata: { display_name: '  ' },
   });
-  assert.equal(payloads.primary.display_name, 'newuser');
+  assert.equal(payloads.primary.display_name, '');
 });
 
-test('avoids reserved email handles when generating the initial profile username', () => {
+test('generates an internal username independently of any email address', () => {
   for (const email of ['meei@example.com', 'meeiofficial@example.com', 'meei2026@example.com', 'moderationteam@example.com']) {
     const payloads = buildProfileBootstrapPayloads({ id: user.id, email });
-    assert.match(payloads.primary.username, /^member_[a-f0-9]{6}$/);
+    assert.equal(payloads.primary.username, 'user_1234567890abcdef');
     assert.match(payloads.primary.username, /^[a-z0-9_]{3,25}$/);
   }
 });
@@ -67,9 +72,10 @@ test('creates the primary profile when the first insert succeeds', async () => {
     findProfile: async () => false,
     insertProfile: async payload => { inserted.push(payload); },
   });
-  assert.deepEqual(result, { created: true, username: 'creatornametest_123456' });
+  assert.deepEqual(result, { created: true, username: 'user_1234567890abcdef' });
   assert.equal(inserted.length, 1);
   assert.equal(inserted[0].id, user.id);
+  assert.equal(inserted[0].display_name, '');
 });
 
 test('accepts a profile created by a concurrent bootstrap after primary insert fails', async () => {
@@ -94,9 +100,9 @@ test('retries with the deterministic fallback username after primary insert fail
       if (inserted.length === 1) throw Object.assign(new Error('username already taken'), { code: '23505' });
     },
   });
-  assert.deepEqual(result, { created: true, username: 'user_1234567890abcdef' });
+  assert.deepEqual(result, { created: true, username: 'member_1234567890abcdef' });
   assert.equal(inserted.length, 2);
-  assert.equal(inserted[1].username, 'user_1234567890abcdef');
+  assert.equal(inserted[1].username, 'member_1234567890abcdef');
 });
 
 test('reports the fallback insert error when both username attempts fail', async () => {
@@ -106,7 +112,7 @@ test('reports the fallback insert error when both username attempts fail', async
       findProfile: async () => false,
       insertProfile: async payload => {
         throw Object.assign(
-          new Error(payload.username.startsWith('user_') ? 'fallback rejected' : 'primary rejected'),
+          new Error(payload.username.startsWith('member_') ? 'fallback rejected' : 'primary rejected'),
           { code: '23505' },
         );
       },

@@ -4,5 +4,17 @@ verify_jwt = false
 [functions.livekit-control]
 verify_jwt = false
 
+[functions.livekit-webhook]
+verify_jwt = false
+
 [functions.long-form-video-upload-intent]
+verify_jwt = false
+
+[functions.games-matchmaking]
+verify_jwt = false
+
+[functions.games-chat]
+verify_jwt = false
+
+[functions.games-marquee]
 verify_jwt = false

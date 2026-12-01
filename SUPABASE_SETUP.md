@@ -27,21 +27,28 @@ The SQL enables row-level security and adds owner/visibility policies for profil
 
 Never use the Supabase `service_role` key in an Expo variable beginning with `EXPO_PUBLIC_`.
 
-## 3. Configure email OTP
+## 3. Configure temporary Google sign-in
 
-The USay login screen asks for a six-digit email code. In Supabase, open **Authentication → Email Templates** and ensure the email OTP template includes `{{ .Token }}` so the user receives a code (not only a magic-link button).
+The current MEEi login screen uses **Continue with Google**. Phone OTP is intentionally deferred until the app is ready for its final authentication setup.
 
-Also check **Authentication → Providers → Email** and make sure email sign-in is enabled.
+1. In Google Cloud Console, create an OAuth 2.0 Client ID for a **Web application** and configure the OAuth consent screen.
+2. Add this exact authorized redirect URI to the Google OAuth client: `https://<your-project-ref>.supabase.co/auth/v1/callback`.
+3. In Supabase, open **Authentication → Providers → Google**, enable Google, and enter the Google Web Client ID and Client Secret.
+4. In Supabase, open **Authentication → URL Configuration** and add the app callback URL `meetapp://auth/callback` to the allowed redirect URLs.
+5. Keep the Supabase Project URL and publishable/anon key in the Expo preview environment. Never put the Google Client Secret or Supabase service-role key in the app or an `EXPO_PUBLIC_` variable.
+6. Rebuild the Android APK after the OAuth provider and redirect settings are saved.
+
+Google OAuth provider credentials and redirect allow-list settings are external dashboard configuration. They are not committed to this repository and must be configured before Google sign-in can work on a device.
 
 ## 4. Verify
 
-After the environment variables are saved and a new preview APK is built:
+After the Google provider and redirect URLs are configured and a new preview APK is built:
 
-1. Open USay and enter an email address.
-2. Enter the six-digit code received by email.
-3. Confirm the app opens the profile screen.
-4. Edit the profile and save it.
-5. Refresh/reopen the app and confirm the saved profile details load again.
+1. Open MEEi and tap **Continue with Google**.
+2. Choose a Google account and approve the sign-in request.
+3. Confirm the browser returns to MEEi and the app opens.
+4. Confirm a new Google account gets a MEEi profile automatically.
+5. Sign out and sign back in with the same Google account; confirm the same MEEi profile opens.
 
 ## Current implementation boundary
 

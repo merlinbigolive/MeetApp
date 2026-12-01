@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet,
+  ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
 import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference } from "@livekit/react-native";
 import { Track } from "livekit-client";
 import * as Localization from "expo-localization";
 import { supabase } from "./supabase";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type RoomCredentials = { url: string; token: string; room_name: string; role: "creator" | "viewer" };
 type LiveChatMessage = { id: string; user_id: string; username: string; body: string; created_at: string; avatar_path: string | null; origin_session_id?: string; side_label?: string };
@@ -20,9 +21,11 @@ type Props = {
   sessionId?: string | null;
   creatorName: string;
   onClose: () => void;
+  onFollow?: () => void;
+  isFollowing?: boolean;
 };
 
-export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose }: Props) {
+export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false }: Props) {
   const [title, setTitle] = useState("Come say hello!");
   const [countryCode, setCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
   const [countryName, setCountryName] = useState(() => {
@@ -38,7 +41,16 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [liveStartedAt, setLiveStartedAt] = useState<number | null>(null);
+  const [summaryDurationSeconds, setSummaryDurationSeconds] = useState(0);
+  const [showLiveSummary, setShowLiveSummary] = useState(false);
+  const [showGuidelinesNotice, setShowGuidelinesNotice] = useState(false);
   const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([]);
+  useEffect(() => {
+    if (!showGuidelinesNotice) return;
+    const timeout = setTimeout(() => setShowGuidelinesNotice(false), 12000);
+    return () => clearTimeout(timeout);
+  }, [showGuidelinesNotice]);
   const [chatMembershipId, setChatMembershipId] = useState<string | null>(null);
   const [chatMembershipBusy, setChatMembershipBusy] = useState(false);
   const [roomPopup, setRoomPopup] = useState<LiveRoomPopupEvent | null>(null);
@@ -49,11 +61,14 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkCreators, setPkCreators] = useState<PKCreator[]>([]);
   const [pkDuration, setPkDuration] = useState<5 | 10 | 15>(5);
   const [showPkPanel, setShowPkPanel] = useState(false);
+  const [showCreatorTools, setShowCreatorTools] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
   const [pkNow, setPkNow] = useState(Date.now());
   const [pkServerOffsetMs, setPkServerOffsetMs] = useState(0);
   const pkConnectRef = useRef<string | null>(null);
   const [chatDraft, setChatDraft] = useState("");
+  const [showLiveComments, setShowLiveComments] = useState(true);
+  const commentTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [selectedViewer, setSelectedViewer] = useState<MiniProfile | null>(null);
   const [moderationBusy, setModerationBusy] = useState(false);
@@ -509,6 +524,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       return;
     }
     setRoomName(data.room_name);
+    setLiveStartedAt(Date.now());
     setCredentials({ url: data.url, token: data.token, room_name: data.room_name, role: "creator" });
   };
 
@@ -540,6 +556,12 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
         body: { action: "cancel", room_name: roomName },
       });
     }
+    const endedAt = Date.now();
+    const endedDuration = liveStartedAt ? Math.max(0, Math.floor((endedAt - liveStartedAt) / 1000)) : 0;
+    if (isCreator && activeSessionId) {
+      setSummaryDurationSeconds(endedDuration);
+      setShowLiveSummary(true);
+    }
     setCredentials(null);
     setRoomName("");
     setActiveSessionId(null);
@@ -551,18 +573,84 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     setPkInvites([]);
     pkConnectRef.current = null;
     setEnding(false);
+    if (!(isCreator && activeSessionId)) onClose();
+  };
+
+  const handleActivated = (id: string) => {
+    setActiveSessionId(id);
+    setShowGuidelinesNotice(true);
+    if (!supabase) return;
+    void supabase.from("live_sessions").select("started_at").eq("id", id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data?.started_at) {
+          const parsed = new Date(data.started_at).getTime();
+          if (Number.isFinite(parsed)) setLiveStartedAt(parsed);
+        }
+      });
+  };
+
+  const closeLiveSummary = () => {
+    setShowLiveSummary(false);
+    setLiveStartedAt(null);
+    setSummaryDurationSeconds(0);
     onClose();
   };
 
-  const handleActivated = (id: string) => setActiveSessionId(id);
+  const formatLiveDuration = (totalSeconds: number) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return hours > 0
+      ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `00:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={finishLive}>
-      <View style={styles.root}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>{credentials ? (isCreator ? "You're Live" : "Live broadcast") : (isCreator ? "Go Live" : "Joining Live")}</Text>
+    <Modal visible={visible} animationType="slide" onRequestClose={showLiveSummary ? closeLiveSummary : finishLive}>
+      {showLiveSummary ? (
+        <SafeAreaView edges={["top", "bottom"]} style={styles.summaryRoot}>
+          <View style={styles.summaryTopBar}>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryCreatorCenter}>
+              <Text style={styles.summaryCreatorCenterText}>♙  Creator Center</Text>
+            </Pressable>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryClose}><Text style={styles.summaryCloseText}>×</Text></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.summaryContent}>
+            <Text style={styles.summaryQuality}>Live Summary</Text>
+            <Text style={styles.summarySubtitle}>Your live session has ended. Here is your broadcast summary.</Text>
+            <View style={styles.summaryDataCard}>
+              <Text style={styles.summaryCardTitle}>Live Data</Text>
+              <View style={styles.summaryStatsGrid}>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>{formatLiveDuration(summaryDurationSeconds)}</Text><Text style={styles.summaryStatLabel}>Live Time</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>Verified Viewers</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>New Beans</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>Gift-givers</Text></View>
+                <View style={styles.summaryStat}><Text style={styles.summaryStatValue}>—</Text><Text style={styles.summaryStatLabel}>New Fans</Text></View>
+              </View>
+              <Text style={styles.summaryDataNote}>Verified viewer, fan and gift statistics will appear when their secure analytics services are active.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>💡  Live Improvement</Text>
+              <Text style={styles.summaryInfoBody}>A clear cover and a welcoming live setup can help viewers discover your stream.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>💗  Fans Group</Text>
+              <Text style={styles.summaryInfoBody}>Fans Group statistics are not connected yet.</Text>
+            </View>
+            <View style={styles.summaryInfoCard}>
+              <Text style={styles.summaryInfoHeading}>↗  Skill Improvement</Text>
+              <Text style={styles.summaryInfoBody}>• Prepare your live topic and cover before going live\n\n• Keep your camera framing and lighting clear\n\n• Welcome viewers and follow MEEi community guidelines</Text>
+            </View>
+            <Pressable onPress={closeLiveSummary} style={styles.summaryDoneButton}><Text style={styles.summaryDoneText}>Done</Text></Pressable>
+          </ScrollView>
+        </SafeAreaView>
+      ) : (
+      <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
+        <StatusBar barStyle="light-content" backgroundColor="#071522" />
+        {!credentials && <View style={styles.header}>
+          <Text style={styles.headerTitle}>{isCreator ? "Go Live" : "Joining Live"}</Text>
           <Pressable onPress={finishLive} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
-        </View>
+        </View>}
         {!credentials ? (
           <ScrollView contentContainerStyle={styles.form}>
             {busy ? <ActivityIndicator size="large" color="#168BE8" /> : <>
@@ -588,7 +676,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   audio={isCreator}
                   video={isCreator}
                   options={{ adaptiveStream: { pixelDensity: "screen" } }}
-                  onConnected={() => { if (!isCreator) void establishChatMembership(); }}
+                  onConnected={() => { if (!isCreator) { setShowGuidelinesNotice(true); void establishChatMembership(); } }}
                 >
                   <RoomTracks
                     creator={isCreator}
@@ -617,14 +705,22 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 </View>
               )}
             </View>
+            {showGuidelinesNotice && <View pointerEvents="none" style={[styles.liveGuidelinesNotice, { bottom: isCreator ? 150 : 82 }]}>
+              <Text style={styles.liveGuidelinesNoticeText}>Minors are strictly prohibited from using MEEi LIVE FUNCTION. The review team will monitor live content 24/7 to prevent the spread of content that may be harmful and violates our community guidelines. Misbehavior, harassment, threats, bullying, and abusive or offensive language are strictly prohibited. Please treat everyone respectfully. If you encounter any violations, please report the content promptly.</Text>
+            </View>}
             <View style={styles.liveOverlay}>
               <View>
-                <Text style={styles.livePill}>● LIVE</Text>
+                <View style={styles.premiumCreatorCard}>
+                  <Text style={styles.premiumCreatorEyebrow}>MEEi PREMIUM</Text>
+                  <Text style={styles.premiumCreatorName} numberOfLines={1}>{creatorName || "MEEi Creator"}</Text>
+                  {!!sessionId && !!onFollow && <Pressable onPress={onFollow} style={styles.liveFollowButton}><Text style={styles.liveFollowButtonText}>{isFollowing ? "Following ✓" : "Follow +"}</Text></Pressable>}
+                </View>
                 <Text style={styles.liveTitle}>{title}</Text>
                 {pkBattle?.status === "active" && <Text style={styles.pkTimer}>⚔ PK {Math.floor(pkSecondsRemaining / 60)}:{String(pkSecondsRemaining % 60).padStart(2, "0")}</Text>}
                 {pkBattle?.status === "invited" && isCreator && pkBattle?.invite_is_outgoing && <Text style={styles.pkTimer}>PK invitation sent…</Text>}
               </View>
               <View style={styles.liveHeaderActions}>
+                {isCreator && <Pressable onPress={() => setShowCreatorTools(true)} style={styles.toolsButton}><Text style={styles.toolsButtonText}>Tools</Text></Pressable>}
                 {isCreator && !!activeSessionId && !pkBattle && <Pressable onPress={openPkPanel} style={styles.pkButton}><Text style={styles.pkButtonText}>PK</Text></Pressable>}
                 {isCreator && pkBattle?.status === "invited" && <Pressable onPress={endPkBattle} disabled={pkBusy} style={styles.pkEndButton}><Text style={styles.endText}>Cancel invite</Text></Pressable>}
                 {isCreator && pkBattle?.status === "active" && <Pressable onPress={endPkBattle} disabled={pkBusy} style={styles.pkEndButton}><Text style={styles.endText}>End PK</Text></Pressable>}
@@ -648,7 +744,19 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 </View>
               </View>
             )}
-            <View style={styles.liveChatPanel}>
+            {showLiveComments ? <View
+              style={styles.liveChatComments}
+              onTouchStart={event => { commentTouchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }}
+              onTouchEnd={event => {
+                const start = commentTouchStart.current;
+                commentTouchStart.current = null;
+                if (!start) return;
+                const deltaX = event.nativeEvent.pageX - start.x;
+                const deltaY = event.nativeEvent.pageY - start.y;
+                const horizontalSwipe = Math.abs(deltaX) > 36 && Math.abs(deltaX) > Math.abs(deltaY);
+                const tap = Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8;
+                if (horizontalSwipe || tap) setShowLiveComments(false);
+              }}>
               <ScrollView style={styles.liveChatList} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
                 {chatMessages.slice(-40).map((message) => (
                   <View key={message.id} style={styles.liveChatRow}>
@@ -663,13 +771,71 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   ? <Pressable onPress={() => void establishChatMembership()} disabled={chatMembershipBusy}><Text style={styles.liveChatHint}>{chatMembershipBusy ? "Joining chat…" : "Tap to retry chat connection"}</Text></Pressable>
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
-              <View style={styles.liveChatComposer}>
-                <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
-                <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
-              </View>
+            </View> : <Pressable accessibilityRole="button" accessibilityLabel="Show live comments" onPress={() => setShowLiveComments(true)} style={styles.liveChatToggle}><Text style={styles.liveChatToggleText}>Comments  ↗</Text></Pressable>}
+            {isCreator && <View style={styles.creatorLiveDock}>
+              <Pressable accessibilityRole="button" accessibilityLabel={showLiveComments ? "Hide comments" : "Show comments"} onPress={() => setShowLiveComments(value => !value)} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>☷</Text><Text style={styles.creatorDockLabel}>Chat</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open creator tools" onPress={() => setShowCreatorTools(true)} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>✦</Text><Text style={styles.creatorDockLabel}>Tools</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open Live PK" disabled={!activeSessionId || pkBusy} onPress={() => void openPkPanel()} style={[styles.creatorDockButton, (!activeSessionId || pkBusy) && { opacity: 0.45 }]}>
+                <Text style={styles.creatorDockIcon}>PK</Text><Text style={styles.creatorDockLabel}>Battle</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gifts unavailable" onPress={() => Alert.alert("Gifts are not active yet", "No Diamonds will be charged and no Beans will be credited until the verified ledger is ready.")} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockIcon}>🎁</Text><Text style={styles.creatorDockLabel}>Gift</Text>
+              </Pressable>
+            </View>}
+            <View style={styles.liveChatComposer}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
+              <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
+              <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
             </View>
             {isCreator && !activeSessionId && <Text style={styles.waiting}>Publishing camera… preparing Live discovery</Text>}
             {isCreator && !!activeSessionId && <Text style={styles.waiting}>Your broadcast is visible on MEEi Live.</Text>}
+            <Modal visible={showCreatorTools} transparent animationType="slide" onRequestClose={() => setShowCreatorTools(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setShowCreatorTools(false)}>
+                <Pressable style={styles.creatorToolsCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <View>
+                      <Text style={styles.creatorToolsTitle}>Creator Studio</Text>
+                      <Text style={styles.creatorToolsSubtitle}>Live controls and creator tools</Text>
+                    </View>
+                    <Pressable onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+                  </View>
+                  <Pressable disabled={!activeSessionId || pkBusy} onPress={() => { setShowCreatorTools(false); void openPkPanel(); }} style={[styles.creatorToolsRow, (!activeSessionId || pkBusy) && { opacity: 0.5 }]}>
+                    <Text style={styles.creatorToolsIcon}>⚔️</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Live PK battle</Text>
+                      <Text style={styles.creatorToolsRowHint}>{activeSessionId ? "Invite another creator to a PK battle" : "Available after your broadcast is live"}</Text>
+                    </View>
+                    <Text style={styles.creatorToolsArrow}>›</Text>
+                  </Pressable>
+                  <View style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>🛡️</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Viewer moderation</Text>
+                      <Text style={styles.creatorToolsRowHint}>Tap a viewer's name in chat to open mute, kick and block controls.</Text>
+                    </View>
+                  </View>
+                  <Pressable onPress={() => Alert.alert("Gifts are not active yet", "Gift sending, Diamonds debits and Beans creator earnings will remain unavailable until the secure server-side ledger and approved rules are implemented.")} style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>🎁</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Gift box</Text>
+                      <Text style={styles.creatorToolsRowHint}>Not activated — no Diamonds or Beans are charged.</Text>
+                    </View>
+                    <Text style={styles.creatorToolsArrow}>›</Text>
+                  </Pressable>
+                  <View style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>💎</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.creatorToolsRowTitle}>Wallet & creator earnings</Text>
+                      <Text style={styles.creatorToolsRowHint}>Unavailable until the verified wallet ledger and payout rules are ready.</Text>
+                    </View>
+                  </View>
+                </Pressable>
+              </Pressable>
+            </Modal>
             <Modal visible={showPkPanel} transparent animationType="slide" onRequestClose={() => setShowPkPanel(false)}>
               <Pressable style={styles.profileBackdrop} onPress={() => setShowPkPanel(false)}>
                 <Pressable style={styles.pkPanelCard} onPress={() => {}}>
@@ -733,7 +899,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     {canModerate && <Pressable onPress={() => setShowViewerMenu(v => !v)} style={styles.moreButton}><Text style={styles.moreButtonText}>⋮</Text></Pressable>}
                   </View>
                   {!!selectedViewer?.bio && <Text style={styles.profileBio}>{selectedViewer.bio}</Text>}
-                  {showViewerMenu && canModerate && <View style={styles.viewerMenu}>\n                    {isCreator && <Pressable disabled={moderationBusy} onPress={toggleModerator} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>{selectedIsModerator ? "Remove Admin" : "Set as Admin"}</Text></Pressable>}
+                  {showViewerMenu && canModerate && <View style={styles.viewerMenu}>
+                    {isCreator && <Pressable disabled={moderationBusy} onPress={toggleModerator} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>{selectedIsModerator ? "Remove Admin" : "Set as Admin"}</Text></Pressable>}
                     <Pressable disabled={moderationBusy} onPress={() => moderateViewer("mute")} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>Mute for 12 hours</Text></Pressable>
                     <Pressable disabled={moderationBusy} onPress={() => moderateViewer("kickout")} style={styles.viewerMenuItem}><Text style={styles.viewerMenuText}>Kick out for 12 hours</Text></Pressable>
                     {pkBattle?.status !== "active" && <Pressable disabled={moderationBusy} onPress={() => moderateViewer("block")} style={styles.viewerMenuItem}><Text style={[styles.viewerMenuText,{color:"#D83B4B"}]}>Block permanently</Text></Pressable>}
@@ -743,7 +910,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
             </Modal>
           </View>
         )}
-      </View>
+      </SafeAreaView>
+      )}
     </Modal>
   );
 }
@@ -807,6 +975,27 @@ function OpponentTracks() {
 }
 
 const styles = StyleSheet.create({
+  summaryRoot: { flex: 1, backgroundColor: "#111111" },
+  summaryTopBar: { minHeight: 82, paddingHorizontal: 22, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 18 },
+  summaryCreatorCenter: { borderRadius: 24, borderWidth: 1, borderColor: "#777777", backgroundColor: "#292929", paddingHorizontal: 22, paddingVertical: 11 },
+  summaryCreatorCenterText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+  summaryClose: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  summaryCloseText: { color: "#FFFFFF", fontSize: 34, fontWeight: "300" },
+  summaryContent: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 28, gap: 16 },
+  summaryQuality: { color: "#FFFFFF", fontSize: 25, fontWeight: "900" },
+  summarySubtitle: { color: "#B8B8B8", fontSize: 14, lineHeight: 21, marginTop: -8 },
+  summaryDataCard: { backgroundColor: "#3B3B3B", borderRadius: 22, padding: 18, gap: 22 },
+  summaryCardTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
+  summaryStatsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 26 },
+  summaryStat: { width: "32%", minHeight: 68, alignItems: "center", justifyContent: "center", gap: 7 },
+  summaryStatValue: { color: "#FFFFFF", fontSize: 23, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  summaryStatLabel: { color: "#D0D0D0", fontSize: 12, fontWeight: "700", textAlign: "center" },
+  summaryDataNote: { color: "#C3C3C3", fontSize: 11, lineHeight: 16 },
+  summaryInfoCard: { backgroundColor: "#383838", borderRadius: 20, padding: 17, gap: 10 },
+  summaryInfoHeading: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
+  summaryInfoBody: { color: "#C8C8C8", fontSize: 13, lineHeight: 20 },
+  summaryDoneButton: { backgroundColor: "#16CFC7", borderRadius: 25, alignItems: "center", paddingVertical: 14, marginTop: 2 },
+  summaryDoneText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
   root: { flex: 1, backgroundColor: "#071522" },
   header: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#1C3142" },
   headerTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
@@ -828,6 +1017,18 @@ const styles = StyleSheet.create({
   pkVideoPane: { flex: 1, overflow: "hidden", backgroundColor: "#000000" },
   pkSideBadge: { position: "absolute", top: 74, left: 8, color: "#FFFFFF", backgroundColor: "#071522CC", overflow: "hidden", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, fontSize: 10, fontWeight: "900" },
   liveHeaderActions: { flexDirection: "row", alignItems: "center", gap: 7 },
+  toolsButton: { backgroundColor: "#D6B45D", borderRadius: 20, paddingHorizontal: 13, paddingVertical: 11 },
+  toolsButtonText: { color: "#102033", fontWeight: "900", fontSize: 12 },
+  giftButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#D6B45D" },
+  giftButtonText: { fontSize: 19 },
+  creatorToolsCard: { backgroundColor: "#101E2F", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 24, padding: 18, gap: 12, maxHeight: "82%" },
+  creatorToolsTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  creatorToolsSubtitle: { color: "#A9BACB", fontSize: 12, marginTop: 3 },
+  creatorToolsRow: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#294158", backgroundColor: "#172A3D", borderRadius: 15, padding: 13 },
+  creatorToolsIcon: { fontSize: 23, width: 30, textAlign: "center" },
+  creatorToolsRowTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  creatorToolsRowHint: { color: "#A9BACB", fontSize: 11, lineHeight: 16, marginTop: 3 },
+  creatorToolsArrow: { color: "#D6B45D", fontSize: 25, fontWeight: "800" },
   pkButton: { backgroundColor: "#7C4DFF", borderRadius: 20, paddingHorizontal: 15, paddingVertical: 11 },
   pkButtonText: { color: "#FFFFFF", fontWeight: "900" },
   pkEndButton: { backgroundColor: "#A45B20", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 11 },
@@ -859,23 +1060,35 @@ const styles = StyleSheet.create({
   cameraPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   cameraText: { color: "#FFFFFF" },
   liveOverlay: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  livePill: { color: "#FFFFFF", backgroundColor: "#E5394D", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, fontWeight: "900", alignSelf: "flex-start" },
+  premiumCreatorCard: { minWidth: 150, maxWidth: 230, backgroundColor: "#101E2FEE", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
+  premiumCreatorEyebrow: { color: "#D6B45D", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  premiumCreatorName: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
+  liveFollowButton: { alignSelf: "flex-start", backgroundColor: "#9B16F5", borderRadius: 18, paddingHorizontal: 13, paddingVertical: 6, marginTop: 4 },
+  liveFollowButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   liveTitle: { color: "#FFFFFF", fontWeight: "800", marginTop: 8, textShadowColor: "#000000", textShadowRadius: 5 },
   endButton: { backgroundColor: "#E5394D", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12, minWidth: 84, alignItems: "center" },
   endText: { color: "#FFFFFF", fontWeight: "800" },
   waiting: { position: "absolute", bottom: 24, left: 20, right: 20, color: "#FFFFFF", textAlign: "center", backgroundColor: "#00000088", padding: 10, borderRadius: 12 },
-  liveChatPanel: { position: "absolute", left: 12, right: 12, bottom: 18, maxHeight: "38%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },
+  liveChatComments: { position: "absolute", left: 12, bottom: 82, width: "78%", maxHeight: "36%", backgroundColor: "#071522AA", borderRadius: 16, padding: 10, gap: 8 },
+  liveChatToggle: { position: "absolute", left: 12, bottom: 82, backgroundColor: "#071522DD", borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF66", paddingHorizontal: 14, paddingVertical: 9 },
+  liveChatToggleText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   liveChatList: { maxHeight: 150 },
   liveChatRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7 },
   liveChatUsername: { color: "#8FD5FF", fontSize: 12, fontWeight: "900" },
   liveChatBody: { color: "#FFFFFF", fontSize: 12, flexShrink: 1 },
   liveChatHint: { color: "#FFFFFF", fontSize: 12, paddingVertical: 8 },
-  liveChatComposer: { flexDirection: "row", alignItems: "center", gap: 7 },
+  liveGuidelinesNotice: { position: "absolute", left: 14, right: 14, zIndex: 55, backgroundColor: "#101820B8", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: "#FFFFFF30" },
+  liveGuidelinesNoticeText: { color: "#FFFFFF", fontSize: 12, lineHeight: 17, fontWeight: "500" },
+  creatorLiveDock: { position: "absolute", left: 14, right: 14, bottom: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#11111199", borderRadius: 22, paddingVertical: 8, borderWidth: 1, borderColor: "#FFFFFF33" },
+  creatorDockButton: { minWidth: 58, alignItems: "center", justifyContent: "center", gap: 3 },
+  creatorDockIcon: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  creatorDockLabel: { color: "#FFFFFF", fontSize: 9, fontWeight: "800" },
+  liveChatComposer: { position: "absolute", left: 12, right: 12, bottom: 18, flexDirection: "row", alignItems: "center", gap: 7 },
   liveChatInput: { flex: 1, minHeight: 40, maxHeight: 70, borderRadius: 20, paddingHorizontal: 14, color: "#FFFFFF", backgroundColor: "#FFFFFF22", borderWidth: 1, borderColor: "#FFFFFF44" },
   liveChatSend: { backgroundColor: "#168BE8", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 11 },
   liveChatSendText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   profileBackdrop: { flex: 1, backgroundColor: "#0009", justifyContent: "center", padding: 22 },
-  profileCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, gap: 12 },
+  profileCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, gap: 14, borderWidth: 1, borderColor: "#DCE7F5" },
   profileCardTop: { flexDirection: "row", alignItems: "center", gap: 11 },
   profileAvatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: "#EAF5FF" },
   profileAvatarFallback: { width: 58, height: 58, borderRadius: 29, backgroundColor: "#EAF5FF", alignItems: "center", justifyContent: "center" },

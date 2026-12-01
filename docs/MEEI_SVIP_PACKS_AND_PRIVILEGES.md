@@ -7,26 +7,26 @@ This document records the requested SVIP product rules. It does not authorize im
 
 All packs have a 30-day validity period from server-verified activation. SVIP Points are a separate, non-transferable privilege balance, not Beans or Diamonds.
 
-| Pack | Price | Included SVIP Points | Validity |
-|---|---:|---:|---|
-| SVIP 1 | ₹6,000 | 300 | 30 days |
-| SVIP 2 | ₹9,000 | 500 | 30 days |
-| SVIP 3 | ₹50,000 | 1,000 | 30 days |
+| Pack | Price | Included SVIP Points | Included Diamonds | Validity |
+|---|---:|---:|---:|---|
+| SVIP 1 | ₹9,000 | 300 | — | 30 days |
+| SVIP 2 | ₹18,000 | 500 | — | 30 days |
+| SVIP 3 | ₹50,000 | 1,000 | 20,000 | 30 days |
 
 The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation, expiry date and each privilege cost before confirmation. Do not silently renew or charge.
 
-## SVIP 1 — ₹6,000 / 300 points / 30 days
+## SVIP 1 — ₹9,000 / 300 points / 30 days
 - Anti-Mute — 200 points.
-- Change Username — 100 points.
+- Change Username — 50 points.
 - Premium Gifts — unlocked without SVIP point deduction while the pack is active.
 - B-Class Unban — 50 points, subject to the unban review policy below.
 - Reset Fans List — 50 points.
 - Reset Following List — 50 points.
 
-## SVIP 2 — ₹9,000 / 500 points / 30 days
+## SVIP 2 — ₹18,000 / 500 points / 30 days
 - Anti-Mute — 200 points.
 - Anti-Kickout — 300 points.
-- Change Username — 100 points.
+- Change Username — 50 points.
 - Premium Gifts — unlocked without SVIP point deduction while the pack is active.
 - Special Unban — 300 points, subject to the unban review policy below.
 - B-Class Unban — 50 points, subject to the unban review policy below.
@@ -34,7 +34,8 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - Reset Beans — 50 points.
 - Reset Diamonds — 50 points.
 
-## SVIP 3 — ₹50,000 / 1,000 points / 30 days
+## SVIP 3 — ₹50,000 / 1,000 SVIP Points + 20,000 Diamonds / 30 days
+- Includes a one-time grant of 20,000 Diamonds with the pack activation, in addition to 1,000 SVIP Points.
 - Reset Fans List — 50 points.
 - Reset Following List — 50 points.
 - Special Unban — 300 points, subject to the unban review policy below.
@@ -52,7 +53,7 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - **Mystery Man:** the user's profile/presence is hidden from the creator and ordinary participants; the user can comment and send gifts. Ordinary creator-side mute/kick controls may be unavailable as the requested privilege, but MEEi safety staff must retain the ability to identify, mute, remove, suspend or ban the account. Do not make the account unmoderatable or invisible to safety systems.
 - **Premium Gifts:** this unlock means eligible premium gift catalogue access without an SVIP-point charge. It does not mean gifts are free to send; any Beans/paid-gift cost must be clearly shown and confirmed.
 - **Reset actions:** require explicit confirmation and a clear explanation of the irreversible effect. Maintain an audit record and do not silently alter another user's data.
-- **Username changes:** apply normal username availability, impersonation, abuse and cooldown rules. A point deduction alone must not bypass username safety checks.
+- **Username changes:** apply normal username availability, impersonation, abuse and cooldown rules. A point deduction alone must not bypass username safety checks. The current founder-approved cost is 50 SVIP Points per successful SVIP-enabled username change; this supersedes the earlier 100-point entry in this document.
 - Privilege availability is restricted to the pack and active 30-day entitlement. Point spending must be atomic, server-authoritative, idempotent and auditable. Client balance or client-reported success is never trusted.
 - The UI must show remaining points, transaction history, privilege cost, pack expiry and the fact that expired pack privileges cannot be used. Any treatment of unused points at expiry must be explicitly disclosed before purchase and implemented consistently; do not silently extend validity.
 
@@ -71,11 +72,11 @@ The SVIP 2 allocation is 500 points (not 300). Show pack price, point allocation
 - Keep an immutable audit trail for point grants/spends, privilege use, username changes, resets, moderation actions, ban reviews and outcomes.
 - Protect against replay, double-spend, race conditions, self-dealing and account sharing. Do not allow SVIP purchases to modify another user's account without that user's authorization.
 - Hidden-presence modes must not conceal users from MEEi safety staff, incident response or lawful compliance systems. Apply rate limits and abuse detection to comments, gifts and room access.
-- Clearly distinguish SVIP points from Beans, Diamonds, subscription entitlements and standalone cosmetics in UI, ledger and accounting.
+- Clearly distinguish SVIP Points from Beans, Diamonds, subscription entitlements and standalone cosmetics in UI, ledger and accounting. The SVIP 3 pack's 20,000 Diamonds must be credited to the Diamonds balance/ledger, never converted into SVIP Points or Beans.
 - No payment integration, billing, point top-up, auto-renewal or payout is enabled by this specification.
 
 ## Acceptance criteria
-- The three pack prices, points and 30-day duration match the catalogue above; SVIP 2 is exactly 500 points.
+- The three pack prices, SVIP Point allocations and 30-day duration match the catalogue above; SVIP 2 is exactly 500 points, and SVIP 3 additionally grants exactly 20,000 Diamonds.
 - Point costs and no-point Premium Gifts unlock are shown exactly as specified for each pack.
 - Server-authoritative point accounting prevents double-spending and duplicate privilege execution.
 - All hidden-presence and anti-moderation privileges remain visible/actionable to authorized MEEi safety systems.

@@ -6,7 +6,7 @@ import {
   ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -14,17 +14,20 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
+import { startGoogleOAuthSignIn } from './googleAuth';
 import MemU from './MemU';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition, getActiveProfileMediaIndex } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
+import GamesScreen from './GamesScreen';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
-type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Inbox' | 'Profile';
+type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
@@ -69,18 +72,13 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const [ratio, setRatio] = useState(1);
-  const height = width / ratio;
+  const height = width;
   return (
     <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Image
         source={{ uri: media.uri }}
         style={{ width, height }}
         resizeMode="contain"
-        onLoad={event => {
-          const source = event.nativeEvent.source;
-          if (source?.width > 0 && source?.height > 0) setRatio(source.width / source.height);
-        }}
       />
     </Pressable>
   );
@@ -235,6 +233,8 @@ function CoverMediaSlide({ media }: { media: Media }) {
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'login' | 'signup') => void }) {
   const [visible, setVisible] = useState(true);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleMessage, setGoogleMessage] = useState('');
   const [welcome, setWelcome] = useState(false);
   const [mascotVisible, setMascotVisible] = useState(false);
   const { width } = useWindowDimensions();
@@ -320,8 +320,20 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
     };
   }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, mascotRotation, welcomeOpacity]);
 
-  const continueIntoApp = (mode: 'login' | 'signup') => {
-    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(mode); });
+  const continueWithGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    setGoogleMessage('');
+    const error = await startGoogleOAuthSignIn();
+    setGoogleBusy(false);
+    if (error) {
+      setGoogleMessage(error);
+      return;
+    }
+    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => {
+      setVisible(false);
+      onComplete?.('login');
+    });
   };
   if (!visible) return null;
 
@@ -361,12 +373,14 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: (mode: 'log
             <Text style={{ color: '#263B27', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
             <Text style={{ color: '#71836C', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Meet people. Share moments.{ '\n' }Make every connection count.</Text>
             <View style={{ marginTop: 28, width: Math.min(width - 64, 320), gap: 12 }}>
-              <Pressable onPress={() => continueIntoApp('login')} style={{ paddingVertical: 15, borderRadius: 28, backgroundColor: '#65B936', alignItems: 'center', shadowColor: '#65B936', shadowOpacity: 0.24, shadowRadius: 12, elevation: 4 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>Log in</Text>
+              <Pressable disabled={googleBusy} onPress={continueWithGoogle} style={{ minHeight: 56, paddingVertical: 15, paddingHorizontal: 18, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, shadowColor: '#65B936', shadowOpacity: 0.18, shadowRadius: 12, elevation: 4, opacity: googleBusy ? 0.75 : 1 }}>
+                {googleBusy
+                  ? <ActivityIndicator color="#4D8E2D" />
+                  : <MaterialCommunityIcons name="gmail" size={26} color="#EA4335" /> }
+                <Text style={{ color: '#263B27', fontSize: 16, fontWeight: '900' }}>Continue with Gmail</Text>
               </Pressable>
-              <Pressable onPress={() => continueIntoApp('signup')} style={{ paddingVertical: 15, borderRadius: 28, borderWidth: 1.5, borderColor: '#65B936', backgroundColor: '#FFFFFF', alignItems: 'center' }}>
-                <Text style={{ color: '#4D8E2D', fontSize: 16, fontWeight: '900' }}>Create account</Text>
-              </Pressable>
+              {!!googleMessage && <Text style={{ color: '#B33B3B', fontSize: 12, textAlign: 'center', lineHeight: 18 }}>{googleMessage}</Text>}
+              <Text style={{ color: '#71836C', fontSize: 11, textAlign: 'center' }}>Sign in or create your MEEi account</Text>
             </View>
           </Animated.View>
         )}
@@ -459,6 +473,7 @@ export default function App() {
   const [unblockingUserId, setUnblockingUserId] = useState<string | null>(null);
   const [liveStudioVisible, setLiveStudioVisible] = useState(false);
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
+  const [liveJoinCreatorName, setLiveJoinCreatorName] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingMediaKinds, setUploadingMediaKinds] = useState<Record<'avatar' | 'cover' | 'post', boolean>>({ avatar: false, cover: false, post: false });
   const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset } | null>(null);
@@ -678,6 +693,8 @@ export default function App() {
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [customVipVisible, setCustomVipVisible] = useState(false);
+  const [selectedCustomVipPlan, setSelectedCustomVipPlan] = useState<'6-month' | '12-month'>('6-month');
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -724,6 +741,7 @@ export default function App() {
   }), [avatarDrag, coverRevealProgress, coverRevealed]);
   const [isOwnProfile, setIsOwnProfile] = useState(true);
   const { width } = useWindowDimensions();
+  const safeAreaInsets = useSafeAreaInsets();
 
   useEffect(() => {
     let active = true;
@@ -2377,10 +2395,9 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
-    username: string;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2404,8 +2421,7 @@ export default function App() {
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
+        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>}
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
@@ -2423,6 +2439,8 @@ export default function App() {
     <View style={s.stats}>
       <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
       <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+      <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Beans</Text></View>
+      <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Diamonds</Text></View>
     </View>
   );
 
@@ -2447,8 +2465,7 @@ export default function App() {
     <SharedProfileScreen
       media={covers}
       displayName={name}
-      username={username}
-      bio={bio}
+            bio={bio}
       website={website}
       onWebsitePress={openWebsite}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
@@ -2466,28 +2483,20 @@ export default function App() {
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
+            <Pressable
+              style={[s.secondary, { width: 46, minWidth: 46, height: 44, paddingHorizontal: 0, justifyContent: 'center' }]}
+              onPress={() => setSettingsVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+              hitSlop={8}
+            ><Ionicons name="settings-outline" color={C.text} size={21}/></Pressable>
           </> : <>
             <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && <Pressable onPress={() => setCustomVipVisible(true)} style={{ marginTop: 10, width: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D6A83F', backgroundColor: C.panel, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Ionicons name="diamond-outline" size={18} color="#D6A83F"/>
+          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 16, borderWidth: 1, borderColor: C.accentBorder, backgroundColor: C.accentSoft, paddingVertical: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Ionicons name="diamond-outline" size={18} color={C.cyan}/>
             <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
           </Pressable>}
         </>}
@@ -2523,8 +2532,7 @@ export default function App() {
       <SharedProfileScreen
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
-        username={selectedProfile.username}
-        bio={selectedProfile.bio}
+                bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
         accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
@@ -2805,6 +2813,7 @@ export default function App() {
           const uri = liveMediaUrls[creator.session_id];
           return <Pressable key={creator.session_id} onPress={() => {
             setLiveJoinSessionId(creator.session_id);
+            setLiveJoinCreatorName(creator.display_name || creator.username || 'MEEi Creator');
             setLiveStudioVisible(true);
           }} style={s.liveCard}>
             {uri ? <Image source={{ uri }} style={s.liveCardImage} resizeMode="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
@@ -2989,31 +2998,36 @@ export default function App() {
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
-      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
+      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={liveJoinSessionId ? liveJoinCreatorName : name} onFollow={liveJoinSessionId ? () => { const creator = liveCreators.find(item => item.session_id === liveJoinSessionId); if (creator) void toggleFollow({ id: creator.user_id, username: creator.username, display_name: creator.display_name, bio: null, profession_category: creator.profession_category }); } : undefined} isFollowing={liveCreators.some(item => item.session_id === liveJoinSessionId && followedUserIds.includes(item.user_id))} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); }} />
       <View style={{flex:1}}>
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
           tab === 'Live' ? <LiveScreen/> :
+          tab === 'Games' ? <GamesScreen username={username || 'You'}/> :
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
-        {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
-          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item === 'Videos' ? 'Videos' : item}</Text>
-          </Pressable>;
-        })}
+      <View style={[s.nav, { height: 78 + Math.max(18, safeAreaInsets.bottom), paddingBottom: Math.max(20, safeAreaInsets.bottom + 10) }]}>
+        {([
+          { tab: 'Home' as const, label: 'PUBLIC FEED', icon: 'home-outline' as const },
+          { tab: 'Search' as const, label: 'SEARCH', icon: 'search-outline' as const },
+          { tab: 'Live' as const, label: 'MEEi LIVE', icon: 'radio-outline' as const },
+        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
+          <Text style={s.navLabel}>{item.label}</Text>
+        </Pressable>)}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
-          <Text style={s.navLabel}>Create</Text>
         </Pressable>
-        {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-          <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
-          <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
+        {([
+          { tab: 'Games' as const, label: 'GAMES', icon: 'game-controller-outline' as const },
+          { tab: 'Inbox' as const, label: 'MESSAGE', icon: 'mail-outline' as const },
+          { tab: 'Profile' as const, label: 'PROFILE', icon: 'person-outline' as const },
+        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
+          <Text style={s.navLabel}>{item.label}</Text>
         </Pressable>)}
       </View>
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
@@ -3066,6 +3080,70 @@ export default function App() {
             </ScrollView>
             {reportPost && reportBusyIds.includes(reportPost.id) && <Text style={s.hint}>Submitting report…</Text>}
           </View>
+        </View>
+      </Modal>
+      <Modal visible={settingsVisible} animationType="slide" onRequestClose={() => setSettingsVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ paddingHorizontal: 18, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="settings-outline" size={23} color={C.text}/>
+              <Text style={s.pageTitle}>Settings</Text>
+            </View>
+            <Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Account</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Public or private account and profile controls</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Notifications</Text>
+              <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Message sound</Text><Text style={s.hint}>Play the MEEi Cuckoo sound for new messages</Text></View>
+                <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
+                  <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
+                </Pressable>
+              </View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Appearance</Text>
+              <View style={[s.card, { gap: 12 }]}>
+                <Text style={s.hint}>Choose how MEEi looks on this device.</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {(['system','light','dark'] as const).map(mode => <Pressable key={mode} onPress={() => setAppearanceMode(mode)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: themeMode === mode ? C.cyan : C.border, backgroundColor: themeMode === mode ? C.cyan + '18' : C.bg }}>
+                    <Text style={{ color: themeMode === mode ? C.cyan : C.text, fontSize: 12, fontWeight: '800' }}>{mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}</Text>
+                  </Pressable>)}
+                </View>
+              </View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={s.sectionTitle}>Safety & Legal</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="ban-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Blocked accounts</Text><Text style={s.hint}>Manage accounts you have blocked</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Policies & Terms</Text><Text style={s.hint}>Community rules and legal information</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <Pressable onPress={() => { setSettingsVisible(false); if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message)); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
+              <Ionicons name="log-out-outline" size={22} color="#DC4444"/>
+              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Sign out</Text>
+            </Pressable>
+          </ScrollView>
         </View>
       </Modal>
       <Modal visible={legalVisible} animationType="slide" onRequestClose={() => setLegalVisible(false)}>
@@ -3144,19 +3222,14 @@ export default function App() {
               <View><Text style={s.sectionTitle}>Create on MEEi</Text><Text style={s.hint}>Share a moment or start a live session</Text></View>
               <Pressable onPress={() => setCreateMenuVisible(false)}><Ionicons name="close-circle" size={25} color={C.muted}/></Pressable>
             </View>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('reels'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
-              <View style={[s.createMenuIcon,{backgroundColor:'#EAF5FF'}]}><Ionicons name="videocam" size={23} color={C.cyan}/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Reel</Text><Text style={s.createMenuSubtitle}>Make and publish a short video</Text></View>
-              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-            </Pressable>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveStudioVisible(true); }}>
-              <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
-              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-            </Pressable>
             <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('videos'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
               <View style={[s.createMenuIcon,{backgroundColor:'#EAFBF3'}]}><Ionicons name="images" size={23} color="#239B68"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Post</Text><Text style={s.createMenuSubtitle}>Share a photo or a longer video</Text></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Post</Text><Text style={s.createMenuSubtitle}>Share a photo or video</Text></View>
+              <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+            </Pressable>
+            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); setLiveStudioVisible(true); }}>
+              <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
           </Pressable>
@@ -3171,12 +3244,20 @@ export default function App() {
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 36 }}>
-            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Choose a plan to enjoy a premium profile experience and apply for identity verification.</Text>
-            <View style={{ borderWidth: 1.5, borderColor: '#16A34A', borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
+            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Choose your Custom VIP duration. Tap either plan to select it.</Text>
+            <Pressable
+              onPress={() => setSelectedCustomVipPlan('6-month')}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedCustomVipPlan === '6-month' }}
+              style={{ borderWidth: selectedCustomVipPlan === '6-month' ? 2 : 1, borderColor: selectedCustomVipPlan === '6-month' ? '#16A34A' : C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}
+            >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>6 Months</Text>
-                <View style={{ backgroundColor: '#16A34A', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>RECOMMENDED</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <View style={{ backgroundColor: '#16A34A', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>RECOMMENDED</Text>
+                  </View>
+                  <Ionicons name={selectedCustomVipPlan === '6-month' ? 'radio-button-on' : 'radio-button-off'} size={21} color={selectedCustomVipPlan === '6-month' ? '#16A34A' : C.muted}/>
                 </View>
               </View>
               <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹3,999</Text>
@@ -3187,9 +3268,17 @@ export default function App() {
                 <Ionicons name="checkmark-circle" size={17} color="#16A34A"/>
                 <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
               </View>)}
-            </View>
-            <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}>
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>1 Year</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setSelectedCustomVipPlan('12-month')}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedCustomVipPlan === '12-month' }}
+              style={{ borderWidth: selectedCustomVipPlan === '12-month' ? 2 : 1, borderColor: selectedCustomVipPlan === '12-month' ? C.pink : C.border, borderRadius: 16, padding: 16, gap: 10, backgroundColor: C.panel }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>1 Year</Text>
+                <Ionicons name={selectedCustomVipPlan === '12-month' ? 'radio-button-on' : 'radio-button-off'} size={21} color={selectedCustomVipPlan === '12-month' ? C.pink : C.muted}/>
+              </View>
               <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>₹7,199</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>Approximately ₹599.92/month</Text>
               <View style={{ height: 1, backgroundColor: C.border }}/>
@@ -3198,12 +3287,16 @@ export default function App() {
                 <Ionicons name="checkmark-circle" size={17} color={C.pink}/>
                 <Text style={{ color: C.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
               </View>)}
+            </Pressable>
+            <View style={{ borderRadius: 12, backgroundColor: C.panel, padding: 13, gap: 5 }}>
+              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>SELECTED PLAN</Text>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{selectedCustomVipPlan === '6-month' ? '6 Months · ₹3,999' : '1 Year · ₹7,199'}</Text>
             </View>
             <View style={{ borderRadius: 12, backgroundColor: C.panel, padding: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 9 }}>
               <Ionicons name="shield-checkmark-outline" size={20} color={C.cyan}/>
               <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, flex: 1 }}>Blue Tick is not automatic with purchase. Submit valid identity proof; an authorized MEEi admin must review and approve it before the badge appears.</Text>
             </View>
-            <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>Plan checkout and identity-document submission will appear once secure payment and verification services are ready.</Text>
+            <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>Plan selection is available now. Secure payment checkout and identity-document submission are not activated yet.</Text>
           </ScrollView>
         </View>
       </Modal>
@@ -3352,21 +3445,21 @@ const createStyles = (palette: typeof LIGHT_C) => {
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
   feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  feedComposer:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:16,backgroundColor:C.panel,borderWidth:1,borderColor:C.border},
-  feedPost:{backgroundColor:C.panel,borderRadius:18,borderWidth:1,borderColor:C.border,padding:12,gap:10},
+  feedComposer:{flexDirection:'row',alignItems:'center',gap:10,padding:14,borderRadius:20,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:C.cyan,shadowOpacity:0.07,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:2},
+  feedPost:{backgroundColor:C.panel,borderRadius:22,borderWidth:1,borderColor:C.border,padding:14,gap:12,shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
   feedPostHeader:{flexDirection:'row',alignItems:'center',gap:8},feedFollowButton:{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:'#EAF5FF'},feedFollowText:{color:C.cyan,fontSize:11,fontWeight:'800'},feedCaption:{color:C.text,fontSize:13,lineHeight:19},
-  feedMedia:{width:'100%',height:340,borderRadius:13,backgroundColor:'#EAF5FF'},
+  feedMedia:{width:'100%',height:340,borderRadius:22,backgroundColor:'#EAF5FF',overflow:'hidden'},
   feedActions:{flexDirection:'row',alignItems:'center',gap:17,paddingTop:2},feedAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},feedActionText:{color:C.text,fontSize:11,fontWeight:'700'},
   longVideosScroll:{padding:18,paddingTop:50,paddingBottom:30,gap:14},
-  longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:10,borderRadius:16,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
-  longVideoThumb:{width:132,height:90,borderRadius:11,backgroundColor:'#EAF5FF'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
+  longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,overflow:'hidden',shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
+  longVideoThumb:{width:132,height:90,borderRadius:16,backgroundColor:'#EAF5FF',overflow:'hidden'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
   searchHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   searchSubtitle:{color:C.muted,fontSize:12,marginTop:3},
   searchHeaderIcon:{width:42,height:42,borderRadius:21,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center'},
   reelsSectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:2},
   reelsCount:{color:C.muted,fontSize:11,fontWeight:'700'},
   reelsGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10},
-  reelTile:{width:'48.7%',aspectRatio:.72,borderRadius:14,overflow:'hidden',backgroundColor:'#79B9DD'},
+  reelTile:{width:'48.7%',aspectRatio:.72,borderRadius:22,overflow:'hidden',backgroundColor:'#79B9DD',borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.13,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:3},
   reelTileVideo:{width:'100%',height:'100%'},
   reelTileFallback:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#79B9DD'},
   reelTileShade:{...StyleSheet.absoluteFillObject,backgroundColor:'transparent'},
@@ -3404,7 +3497,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   liveEmpty:{minHeight:300,alignItems:'center',justifyContent:'center',gap:10,paddingHorizontal:24},
   liveEmptyIcon:{width:78,height:78,borderRadius:39,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center',marginBottom:4},
   liveGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
-  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:16,overflow:'hidden',backgroundColor:'#76B8DA'},
+  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:22,overflow:'hidden',backgroundColor:'#76B8DA',borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.16,shadowRadius:14,shadowOffset:{width:0,height:6},elevation:4},
   liveCardImage:{width:'100%',height:'100%'},
   liveCardFallback:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#6FAFD0'},
   liveCardShade:{...StyleSheet.absoluteFillObject,backgroundColor:'#061A2B30'},
@@ -3415,12 +3508,12 @@ const createStyles = (palette: typeof LIGHT_C) => {
   liveCardName:{color:'#FFFFFF',fontSize:13,fontWeight:'900'},
   liveCardMeta:{color:'#FFFFFF',fontSize:9,fontWeight:'700'},
   liveCardTitle:{color:'#FFFFFF',fontSize:10,textShadowColor:'#000A',textShadowRadius:4},
-  searchBox:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:14,paddingHorizontal:13,flexDirection:'row',alignItems:'center',gap:9,backgroundColor:C.panel2},
+  searchBox:{minHeight:52,borderWidth:1,borderColor:C.border,borderRadius:18,paddingHorizontal:15,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.panel2,shadowColor:C.cyan,shadowOpacity:0.05,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:1},
   searchInput:{flex:1,color:C.text,fontSize:14,paddingVertical:10},searchCategories:{gap:8,paddingVertical:3},
-  searchCategory:{paddingHorizontal:15,paddingVertical:9,borderRadius:20,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
+  searchCategory:{paddingHorizontal:16,paddingVertical:10,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
   searchCategoryActive:{backgroundColor:C.accentSoft,borderColor:C.accentBorder},searchCategoryText:{color:C.muted,fontSize:12,fontWeight:'700'},searchCategoryTextActive:{color:C.cyan},
   videoSearchRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.border},
-  videoSearchThumb:{width:78,height:88,borderRadius:12,backgroundColor:'#7BBCE0',alignItems:'center',justifyContent:'center'},
+  videoSearchThumb:{width:78,height:88,borderRadius:18,overflow:'hidden',backgroundColor:'#7BBCE0',alignItems:'center',justifyContent:'center'},
   searchComingSoon:{alignItems:'center',justifyContent:'center',paddingVertical:45,gap:10},
   personRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.border},
   personAvatar:{width:46,height:46,borderRadius:23,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center'},
@@ -3428,14 +3521,14 @@ const createStyles = (palette: typeof LIGHT_C) => {
   followButton:{minWidth:84,paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:C.pink,alignItems:'center'},
   followingButton:{backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.accentBorder},
   followButtonText:{color:'#FFFFFF',fontSize:11,fontWeight:'800'},followingButtonText:{color:C.cyan},
-  profileScroll:{paddingBottom:24,gap:0}, profileBody:{paddingHorizontal:16,gap:16},
-  profileContentSection:{paddingHorizontal:16,paddingTop:2,paddingBottom:16,gap:0},
-  profileContentTabs:{flexDirection:'row',alignItems:'stretch',borderBottomWidth:1,borderBottomColor:C.border},
-  profileContentTab:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},
+  profileScroll:{paddingBottom:30,gap:0}, profileBody:{paddingHorizontal:16,gap:18},
+  profileContentSection:{paddingHorizontal:16,paddingTop:8,paddingBottom:18,gap:0},
+  profileContentTabs:{flexDirection:'row',alignItems:'stretch',borderBottomWidth:1,borderBottomColor:C.border,backgroundColor:C.panel,borderRadius:18,overflow:'hidden',paddingHorizontal:5},
+  profileContentTab:{flex:1,minHeight:50,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},
   profileContentTabActive:{borderBottomColor:C.cyan},
   profileContentTabText:{color:C.muted,fontSize:13,fontWeight:'900',letterSpacing:1},
   profileContentTabTextActive:{color:C.text},
-  profileContentBody:{paddingTop:14,gap:12},
+  profileContentBody:{paddingTop:16,gap:14},
   profileVideoEmpty:{minHeight:170,alignItems:'center',justifyContent:'center',gap:9,paddingHorizontal:22},
   coverCarousel:{height:190,width:'100%',backgroundColor:C.panel2},
   coverSlide:{height:190,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,overflow:'hidden'},
@@ -3444,23 +3537,23 @@ const createStyles = (palette: typeof LIGHT_C) => {
   coverVideoText:{color:'#FFFFFF',fontSize:10,fontWeight:'900',letterSpacing:1},
   coverEmpty:{backgroundColor:C.accentSoft,gap:8},coverEmptyText:{color:C.cyan,fontSize:12,fontWeight:'800'},
   coverRemove:{position:'absolute',top:12,right:14,width:30,height:30,borderRadius:15,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
-  dragHint:{color:C.muted,fontSize:10,marginTop:9},section:{backgroundColor:C.panel,borderRadius:18,padding:14,gap:12,borderWidth:1,borderColor:C.border},
+  dragHint:{color:C.muted,fontSize:10,marginTop:9},section:{backgroundColor:C.panel,borderRadius:22,padding:16,gap:14,borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
   sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   coverViewer:{flex:1,backgroundColor:'#03050A',justifyContent:'center'},
   coverViewerClose:{position:'absolute',top:48,right:18,zIndex:3,width:42,height:42,borderRadius:22,backgroundColor:'#263442',alignItems:'center',justifyContent:'center'},
   top:{height:104,flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:16},
   pageTitle:{color:C.text,fontSize:30,fontWeight:'900',fontFamily:'serif',letterSpacing:2.8},switchText:{color:C.cyan,fontSize:11,fontWeight:'700'},
-  card:{backgroundColor:C.panel,borderRadius:22,borderWidth:1,borderColor:C.border,padding:15,gap:12},
+  card:{backgroundColor:C.panel,borderRadius:24,borderWidth:1,borderColor:C.border,padding:16,gap:13,shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
   coverHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   eyebrow:{color:C.cyan,fontSize:9,fontWeight:'900',letterSpacing:1.5},sectionTitle:{color:C.text,fontSize:16,fontWeight:'900'},
   mutedSmall:{color:C.muted,fontSize:11,marginTop:3},coverCount:{color:C.cyan,fontWeight:'800',fontSize:12},
   businessTag:{flexDirection:'row',alignItems:'center',gap:5,marginTop:5,paddingHorizontal:10,paddingVertical:5,borderRadius:12,backgroundColor:C.accentSoft},businessTagText:{color:C.cyan,fontSize:10,fontWeight:'800'},businessInfo:{alignItems:'center',gap:4,marginTop:7,maxWidth:'90%'},businessName:{color:C.text,fontSize:15,fontWeight:'900'},
   commentsBackdrop:{flex:1,backgroundColor:'#0007',justifyContent:'flex-end'},commentsSheet:{height:'72%',backgroundColor:C.panel,borderTopLeftRadius:22,borderTopRightRadius:22,paddingHorizontal:18,paddingTop:16,paddingBottom:20},commentsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:10,borderBottomWidth:1,borderBottomColor:C.border},commentsPostCaption:{color:C.muted,fontSize:12,paddingTop:9},commentsList:{flex:1},commentRow:{flexDirection:'row',alignItems:'flex-start',gap:10},commentAvatar:{width:32,height:32,borderRadius:16,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center'},commentAvatarText:{color:C.cyan,fontSize:13,fontWeight:'800'},commentAuthor:{color:C.text,fontSize:12,fontWeight:'800'},commentUsername:{color:C.muted,fontSize:10,fontWeight:'500'},commentBody:{color:C.text,fontSize:13,lineHeight:18},commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderTopWidth:1,borderTopColor:C.border,paddingTop:10},commentInput:{flex:1,minHeight:42,maxHeight:92,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:13,paddingVertical:9,color:C.text,fontSize:13},commentSend:{width:40,height:40,borderRadius:20,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
-  mediaRow:{flexDirection:'row',gap:8},publishedTile:{width:118,gap:5},publishedImage:{width:118,height:132,borderRadius:12,backgroundColor:C.accentSoft},publishedVideo:{width:118,height:132,borderRadius:12,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  mediaRow:{flexDirection:'row',gap:8},publishedTile:{width:118,gap:5},publishedImage:{width:118,height:132,borderRadius:22,overflow:'hidden',backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.border},publishedVideo:{width:118,height:132,borderRadius:22,overflow:'hidden',backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.border},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   tileImage:{width:'100%',height:'100%'},tileLabel:{color:C.muted,fontSize:10,marginTop:5,fontWeight:'700'},
   videoTile:{alignItems:'center',justifyContent:'center',gap:4},videoText:{color:C.cyan,fontSize:9,fontWeight:'900'},
   remove:{position:'absolute',top:5,right:5,width:23,height:23,borderRadius:12,backgroundColor:'#0009',alignItems:'center',justifyContent:'center'},
-  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:76,paddingBottom:20,position:'relative',overflow:'hidden'},
+  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:20,paddingBottom:24,paddingHorizontal:18,marginHorizontal:14,marginTop:12,position:'relative',overflow:'hidden',backgroundColor:C.panel,borderRadius:24,borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.07,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
   coverBackdrop:{position:'absolute',top:0,left:0,right:0,height:190,backgroundColor:'#B9E2F8',overflow:'hidden'},
   coverBackdropImage:{width:'100%',height:'100%',resizeMode:'cover'},
   coverBackdropVideo:{width:'100%',height:'100%',backgroundColor:'#70B6D8',alignItems:'center',justifyContent:'center'},
@@ -3471,18 +3564,17 @@ const createStyles = (palette: typeof LIGHT_C) => {
   avatarWrap:{width:98,height:98,borderRadius:50,borderWidth:4,borderColor:C.panel,padding:2,marginBottom:10,backgroundColor:C.panel},
   avatar:{width:'100%',height:'100%',borderRadius:44},avatarFallback:{flex:1,borderRadius:44,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
   camera:{position:'absolute',right:-1,bottom:0,width:27,height:27,borderRadius:14,backgroundColor:C.pink,borderWidth:2,borderColor:C.panel,alignItems:'center',justifyContent:'center'},
-  nameLine:{flexDirection:'row',alignItems:'center',gap:6},name:{color:C.text,fontSize:21,fontWeight:'900'},
+  nameLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},name:{color:C.text,fontSize:23,fontWeight:'900',letterSpacing:0.2},
   verified:{width:17,height:17,borderRadius:9,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
   username:{color:C.muted,fontSize:12,marginTop:4},bio:{color:C.subtleText,fontSize:12,lineHeight:18,textAlign:'center',marginTop:8,maxWidth:310},
-  websiteLine:{flexDirection:'row',alignItems:'center',gap:6,marginTop:8},website:{color:C.cyan,fontSize:12,fontWeight:'700'},
-  stats:{flexDirection:'row',borderTopWidth:1,borderBottomWidth:1,borderColor:C.border,paddingVertical:14},
+  websiteLine:{flexDirection:'row',alignItems:'center',gap:7,marginTop:10,paddingHorizontal:13,paddingVertical:9,borderRadius:14,backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.accentBorder},website:{color:C.cyan,fontSize:12,fontWeight:'800'},
+  stats:{flexDirection:'row',borderWidth:1,borderColor:C.border,borderRadius:20,backgroundColor:C.panel,paddingVertical:16,paddingHorizontal:5,shadowColor:'#000000',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2},
   stat:{flex:1,alignItems:'center'},statNum:{color:C.text,fontSize:17,fontWeight:'900'},statLabel:{color:C.muted,fontSize:10,marginTop:4},
-  actions:{flexDirection:'row',gap:9},primary:{flex:1,minHeight:44,borderRadius:13,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7},
-  primaryText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{flex:1,minHeight:44,borderRadius:13,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7},
+  actions:{flexDirection:'row',gap:10},primary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,shadowColor:C.pink,shadowOpacity:0.18,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  primaryText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},
   secondaryText:{color:C.text,fontSize:13,fontWeight:'800'},infoLine:{flexDirection:'row',alignItems:'center',gap:10},infoText:{color:C.subtleText,fontSize:12},
-  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:C.panel,borderTopWidth:1,borderColor:C.border,flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
-  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2,paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:C.pink,shadowOpacity:0.24,shadowRadius:7,elevation:4},navLabel:{fontSize:9,color:C.muted,fontWeight:'700'},
-  createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
+  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#05070D',borderTopWidth:1,borderColor:'#26334A',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
+  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:'#171D2B',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:'#FFFFFF',shadowOpacity:0.48,shadowRadius:9,elevation:5},navLabel:{fontSize:8,color:'#FFFFFF',fontWeight:'900',letterSpacing:0.35,textShadowColor:'#FFFFFF',textShadowOffset:{width:0,height:0},textShadowRadius:5},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
   simple:{flex:1,backgroundColor:C.bg,padding:20,paddingTop:55,gap:18},modalShade:{flex:1,backgroundColor:'#000B',justifyContent:'flex-end'},
   editSheet:{maxHeight:'90%',backgroundColor:C.panel,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20},
   modalTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:16},
