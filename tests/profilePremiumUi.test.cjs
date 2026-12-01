@@ -65,3 +65,16 @@ test("normal profiles show one POSTS section while only approved VIP profiles ge
   assert.ok(app.includes("vipActive={vipProfileActive && vipBlueTickApproved}"));
   assert.ok(app.includes("vipActive={!!otherVipProfile?.vip_profile_active && !!otherVipProfile?.vip_blue_tick_approved}"));
 });
+
+
+test("profile exposes optional public social links with a separate owner editor", () => {
+  for (const field of ["facebook_url", "instagram_url", "snapchat_url", "youtube_url", "x_url"]) {
+    assert.ok(app.includes(field), "Missing social URL field: " + field);
+  }
+  for (const label of ["Facebook URL", "Instagram URL", "Snapchat URL", "YouTube URL", "X Link"]) {
+    assert.ok(app.includes(label), "Missing social link editor: " + label);
+  }
+  assert.ok(app.includes('accessibilityLabel="X Link"'));
+  assert.ok(app.includes("onManageSocialLinks"));
+  assert.ok(app.includes("Social links not saved"));
+});
