@@ -38,8 +38,8 @@ test("profile media remains a four-slot Reels-style inverted-U gallery with auto
   assert.ok(app.includes(".slice(0, PROFILE_MEDIA_GALLERY_LIMIT)"));
   assert.ok(app.includes("index === activeIndex ? 18 : 6"));
   assert.ok(app.includes("const archOpeningWidth = Math.round(width * 0.56)"));
-  assert.ok(app.includes("borderTopLeftRadius: 30"));
-  assert.ok(app.includes("borderTopRightRadius: 30"));
+  assert.ok(app.includes("borderTopLeftRadius: Math.round(archOpeningWidth / 2)"));
+  assert.ok(app.includes("borderTopRightRadius: Math.round(archOpeningWidth / 2)"));
   assert.ok(app.includes("if (active) player.play();"));
   assert.ok(app.includes("p.loop = true; p.muted = true;"));
 });
