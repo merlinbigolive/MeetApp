@@ -595,6 +595,7 @@ export default function App() {
   const [publicUserId, setPublicUserId] = useState<string | null>(null);
   const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
   const [otherVipProfile, setOtherVipProfile] = useState<Pick<PublicProfile, 'vip_profile_active' | 'vip_blue_tick_approved' | 'vip_marquee_text' | 'vip_marquee_enabled'> | null>(null);
+  const [otherSocialLinks, setOtherSocialLinks] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
   const [commentPost, setCommentPost] = useState<PublishedPost | null>(null);
   const [postComments, setPostComments] = useState<PostComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
@@ -1415,6 +1416,7 @@ export default function App() {
     let active = true;
     setOtherVipProfile(null);
     setOtherPublicUserId(null);
+    setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
     const loadOtherProfile = async () => {
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
@@ -1424,6 +1426,7 @@ export default function App() {
         setOtherFollowerCount(0);
         setOtherLikesCount(0);
         setOtherVipProfile(null);
+        setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
         setLoadingOtherProfile(false);
         return;
       }
@@ -1440,7 +1443,18 @@ export default function App() {
         .eq('id', selectedProfile.id).maybeSingle();
       const { data: otherPublicIdData, error: otherPublicIdError } = await supabase!.from('profiles')
         .select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      const { data: otherSocialData, error: otherSocialError } = await supabase!.from('profiles')
+        .select('facebook_url, instagram_url, snapchat_url, youtube_url, x_url')
+        .eq('id', selectedProfile.id).maybeSingle();
       if (!active) return;
+      setOtherSocialLinks(!otherSocialError && otherSocialData ? {
+        facebook: String(otherSocialData.facebook_url || ''),
+        instagram: String(otherSocialData.instagram_url || ''),
+        snapchat: String(otherSocialData.snapchat_url || ''),
+        youtube: String(otherSocialData.youtube_url || ''),
+        x: String(otherSocialData.x_url || ''),
+      } : { facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+      if (otherSocialError) console.warn('Public social links are unavailable:', otherSocialError.message);
       setOtherPublicUserId(!otherPublicIdError && otherPublicIdData?.public_user_id ? String(otherPublicIdData.public_user_id) : null);
       if (otherPublicIdError) console.warn('Public User ID is unavailable for this profile:', otherPublicIdError.message);
       if (!active) return;
@@ -2938,7 +2952,7 @@ export default function App() {
         bio={!selectedProfile.is_private || following ? selectedProfile.bio : null}
         website={!selectedProfile.is_private || following ? selectedProfile.website_url : null}
         onWebsitePress={openOtherWebsite}
-        socialLinks={!selectedProfile.is_private || following ? { facebook: selectedProfile.facebook_url || '', instagram: selectedProfile.instagram_url || '', snapchat: selectedProfile.snapchat_url || '', youtube: selectedProfile.youtube_url || '', x: selectedProfile.x_url || '' } : undefined}
+        socialLinks={!selectedProfile.is_private || following ? otherSocialLinks : undefined}
         onOpenSocialLink={openProfileSocialLink}
         accountLabel={!selectedProfile.is_private || following ? (selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined) : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
