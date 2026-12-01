@@ -3237,7 +3237,7 @@ export default function App() {
       <View style={s.searchBox}><Ionicons name="search" size={19} color={C.muted}/><TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder="Search long videos, topics or creators" placeholderTextColor={C.muted} style={s.searchInput}/>{!!profileSearch && <Pressable onPress={()=>setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}</View>
       {loadingVideos ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos…</Text></View> : videos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="film-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>No long videos yet</Text><Text style={s.hint}>Public long-form videos will appear here.</Text></View> :
         videos.map(video=><View key={video.id} style={s.longVideoCard}>
-          <Pressable accessibilityRole="button" accessibilityLabel={'Play video by @' + video.creator_username} onPress={()=>{const uri=videoUrls[video.id];if(uri){void recordPostView(video.id);setViewer({uri,type:'video',storagePath:video.media_path});}}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Play video by @' + video.creator_username} onPress={()=>{const uri=videoUrls[video.id];if(uri){void recordPostView(video.id);setViewer({uri,type:'video',storagePath:video.media_path});}}}>
             {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
           </Pressable>
           <View style={{flex:1,gap:5,paddingTop:10}}>
