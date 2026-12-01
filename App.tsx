@@ -1368,6 +1368,17 @@ export default function App() {
         supabase!.rpc('get_profile_likes_count', { target_user_id: selectedProfile.id }),
       ]);
       if (!active) return;
+      const { data: otherVipData, error: otherVipError } = await supabase!.from('profiles')
+        .select('vip_profile_active, vip_blue_tick_approved, vip_marquee_text, vip_marquee_enabled')
+        .eq('id', selectedProfile.id).maybeSingle();
+      if (!active) return;
+      setOtherVipProfile(!otherVipError && otherVipData ? {
+        vip_profile_active: !!otherVipData.vip_profile_active,
+        vip_blue_tick_approved: !!otherVipData.vip_blue_tick_approved,
+        vip_marquee_text: String(otherVipData.vip_marquee_text || '').slice(0, 25),
+        vip_marquee_enabled: !!otherVipData.vip_marquee_enabled,
+      } : null);
+      if (otherVipError) console.warn('Public VIP profile data is unavailable:', otherVipError.message);
       if (mediaResult.error) Alert.alert('Could not load profile media', mediaResult.error.message);
       const rows = (mediaResult.data || []) as CloudMediaRow[];
       const hydrated = await Promise.all(rows.map(async row => {
@@ -2565,7 +2576,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, topLeftAction, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     bio?: string | null;
@@ -2579,12 +2590,26 @@ export default function App() {
     onScroll: (event: any) => void;
     identityActions?: React.ReactNode;
     topLeftAction?: React.ReactNode;
+    topRightAction?: React.ReactNode;
+    vipActive?: boolean;
+    blueTickApproved?: boolean;
+    marqueeText?: string;
+    marqueeEnabled?: boolean;
+    canEditMarquee?: boolean;
+    longVideosContent?: React.ReactNode;
+    marqueeEditorVisible?: boolean;
+    marqueeDraft?: string;
+    onMarqueeDraftChange?: (value: string) => void;
+    onOpenMarqueeEditor?: () => void;
+    onCloseMarqueeEditor?: () => void;
+    onSaveMarquee?: () => void;
+    onToggleMarquee?: () => void;
     statsFollowing: number;
     statsFans: number;
     postsCount: number;
     postsContent: React.ReactNode;
     videosContent: React.ReactNode;
-    contentTab: 'posts' | 'videos';
+    contentTab: 'posts' | 'videos' | 'longVideos';
     onContentTabChange: (tab: 'posts' | 'videos') => void;
     showPosts?: boolean;
     children: React.ReactNode;
@@ -2593,10 +2618,18 @@ export default function App() {
       <View style={{ position: 'relative' }}>
         <ProfileEdgeGallery media={media} onOpen={setViewer} />
         {topLeftAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, left: 14, zIndex: 20 }}>{topLeftAction}</View> : null}
+        {topRightAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, right: 14, zIndex: 20 }}>{topRightAction}</View> : null}
       </View>
       <View style={[s.identity, { paddingTop: 16 }]}>
-        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>}
+        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive ? <Text style={{ color: '#B78BFF', fontSize: 10, fontWeight: '900', marginLeft: 7 }}>VIP</Text> : null}{vipActive && blueTickApproved ? <Ionicons name="checkmark-circle" size={18} color="#1D9BF0" style={{ marginLeft: 5 }} /> : null}</View>}
         {identityActions}
+        {vipActive && (marqueeEnabled || canEditMarquee) ? <View style={{ marginTop: 12, marginBottom: 2, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#B78BFF66', backgroundColor: '#B78BFF12' }}>
+          {marqueeEnabled && !!marqueeText ? <VipMarqueeText text={marqueeText} /> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
+          {canEditMarquee ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}>
+            <Pressable onPress={onOpenMarqueeEditor} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: C.accentSoft }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>{marqueeText ? 'Edit' : 'Write'}</Text></Pressable>
+            <Pressable onPress={onToggleMarquee} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: marqueeEnabled ? '#1E8E5A22' : C.panel2 }}><Text style={{ color: marqueeEnabled ? '#1E9B68' : C.text, fontSize: 11, fontWeight: '800' }}>{marqueeEnabled ? 'ON' : 'OFF'}</Text></Pressable>
+          </View> : null}
+        </View> : null}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
         {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
