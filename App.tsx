@@ -2548,17 +2548,17 @@ export default function App() {
     </Pressable>
   );
 
-  const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
-    <View style={s.publishedTile}>
+  const PublishedPostTile = ({ post, onPress, onLike, onComments, landscape = false }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void; landscape?: boolean }) => (
+    <View style={[s.publishedTile, landscape && s.publishedTileLandscape]}>
       <Pressable disabled={!!post.media.unavailable} onPress={onPress}>
         {post.media.unavailable
-          ? <View style={[s.publishedVideo, { backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }]}>
+          ? <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape, { backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }]}>
               <Ionicons name="alert-circle-outline" size={28} color={C.muted}/>
               <Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text>
             </View>
           : post.media.type === 'image'
-            ? <Image source={{ uri: post.media.uri }} style={s.publishedImage} />
-            : <View style={s.publishedVideo}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
+            ? <Image source={{ uri: post.media.uri }} style={[s.publishedImage, landscape && s.publishedImageLandscape]} />
+            : <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape]}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
       </Pressable>
       {!!post.caption && <Text style={s.publishedCaption} numberOfLines={2}>{post.caption}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2722,7 +2722,7 @@ export default function App() {
       postsCount={ownPublishedPosts.length}
       contentTab={profileContentTab}
       onContentTabChange={setProfileContentTab}
-      videosContent={ownPublishedPosts.some(post => post.post_type === 'video') ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
+      videosContent={ownPublishedPosts.some(post => post.post_type === 'video') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
       longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
       vipActive={vipProfileActive}
       blueTickApproved={vipBlueTickApproved}
@@ -2736,7 +2736,7 @@ export default function App() {
       onCloseMarqueeEditor={() => setVipMarqueeEditorVisible(false)}
       onSaveMarquee={() => void saveVipMarquee()}
       onToggleMarquee={() => void toggleVipMarquee()}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      postsContent={ownPublishedPosts.length ? <View style={s.profilePostsGrid}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
       topRightAction={undefined}
       identityActions={<>        <View style={s.actions}>
@@ -2800,7 +2800,7 @@ export default function App() {
         postsCount={otherPublishedPosts.length}
         contentTab={profileContentTab}
         onContentTabChange={setProfileContentTab}
-        videosContent={otherPublishedPosts.some(post => post.post_type === 'video') ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
+        videosContent={otherPublishedPosts.some(post => post.post_type === 'video') ? <View style={s.profileVideosList}>{otherPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
         longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
         vipActive={!!otherVipProfile?.vip_profile_active}
         blueTickApproved={!!otherVipProfile?.vip_blue_tick_approved}
@@ -2808,7 +2808,7 @@ export default function App() {
         marqueeEnabled={!!otherVipProfile?.vip_marquee_enabled}
         canEditMarquee={false}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <View style={s.profilePostsGrid}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
