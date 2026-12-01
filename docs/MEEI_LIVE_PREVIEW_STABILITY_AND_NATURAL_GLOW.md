@@ -137,3 +137,36 @@ Implemented on PR #17 in `LiveBroadcastModal.tsx`:
 - Premium close/status controls are layered at the top; Live title, home-country information and Go Live action are layered at the bottom with Android safe-area insets.
 - The preview uses aspect-ratio-preserving `objectFit="cover"`; this fills the portrait display without geometrically stretching the face, but it may crop image edges. Device-level face placement and preview-to-viewer parity still require physical QA.
 - This UI change does **not** claim to fix camera shake, face drift, sensor/orientation instability, camera hardware stabilization, or frame pacing. Those require capture-path diagnosis and real-device testing.
+
+
+## Exact React Native WebRTC Android capture-path inspection (2026-12-02)
+
+The app's current declared dependency is `@livekit/react-native-webrtc: ^150.2.0`. The published 150.2.0 release source was inspected at LiveKit's signed release commit `dd84524980c6bb6253095f1b64cc16ddad85449c` (release commit message: `release: 150.2.0`).
+
+### Verified source findings
+
+- The package's Android `GetUserMediaImpl.getCameraEnumerator()` selects `Camera2Enumerator` when `Camera2Enumerator.isSupported(reactContext)` returns true; otherwise it selects `Camera1Enumerator(false)`.
+- `CameraCaptureController` creates the selected camera capturer through the enumerator and starts it using only target width, height and frame rate.
+- The React Native Android capture controller does not expose a JS/native option for Android `CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE`, `LENS_OPTICAL_STABILIZATION_MODE`, or a readout of the active `CaptureResult` stabilization mode.
+- The package's Android Gradle file depends on `io.github.webrtc-sdk:android-prefixed:150.7871.04`. This is a precompiled WebRTC Android artifact; the checked package repository does not contain the matching Camera2Session implementation source. Do not infer the internal Camera2Session defaults from the React Native wrapper alone.
+- Consequently, the app's 1280×720@30fps `createLocalVideoTrack()` request does not enable or prove EIS/OIS. It only requests a capture format/cadence. The exact native Camera2 session behavior still needs inspection or runtime evidence.
+
+### Stabilization implementation gate
+
+1. Obtain and inspect the exact `android-prefixed:150.7871.04` source/build provenance (or a source-matched WebRTC SDK revision) before changing Camera2 internals.
+2. Determine whether the WebRTC Camera2 capturer's actual output surface path supports the device's `ON` or `PREVIEW_STABILIZATION` mode. Android's documented guaranteed 1080p30 stabilization case is specifically for MediaRecorder/MediaCodec output targets; it must not be assumed for WebRTC's SurfaceTexture path.
+3. If a native fork is required, add capability detection and configure a supported mode before capture-session creation. Do not blindly enable EIS and OIS together; Android warns they can interact undesirably.
+4. Read actual capture-result metadata where the native pipeline allows it. Treat a requested mode as unverified until the device reports it active.
+5. Keep Camera1 fallback and unsupported-device behavior safe. Never crash or prevent Live if stabilization is unavailable.
+6. Test preview and remote viewer output on the Samsung Galaxy A14 5G first, then a representative device matrix. The A14's front-camera support must be measured, not assumed.
+
+### Source references
+
+- LiveKit React Native WebRTC 150.2.0 release: https://github.com/livekit/react-native-webrtc/commit/dd84524980c6bb6253095f1b64cc16ddad85449c
+- Android wrapper source: https://github.com/livekit/react-native-webrtc/blob/dd84524980c6bb6253095f1b64cc16ddad85449c/android/src/main/java/io/livekit/reactnative/webrtc/GetUserMediaImpl.java
+- Android camera controller: https://github.com/livekit/react-native-webrtc/blob/dd84524980c6bb6253095f1b64cc16ddad85449c/android/src/main/java/io/livekit/reactnative/webrtc/CameraCaptureController.java
+- Android native dependency declaration: https://github.com/livekit/react-native-webrtc/blob/dd84524980c6bb6253095f1b64cc16ddad85449c/android/build.gradle
+- Android stabilization mode and output-target limitations: https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#CONTROL_VIDEO_STABILIZATION_MODE
+- Android reported active stabilization mode: https://developer.android.com/reference/android/hardware/camera2/CaptureResult#CONTROL_VIDEO_STABILIZATION_MODE
+
+**Current decision:** no stabilization toggle or native patch has been committed yet. The verified React Native bridge does not expose the required control, and the exact WebRTC AAR internals plus target-device capabilities are not yet verified. A speculative patch here could destabilize camera capture across Android devices.
