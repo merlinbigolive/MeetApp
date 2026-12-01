@@ -50,7 +50,7 @@ After those base and feature foundations, apply the shared rate-limit scripts in
 8. `supabase_meei_live_pk_rate_limits.sql` — reasserts the public wrapper's supported action limits.
 9. `supabase_meei_rate_limit_action_allowlist_fix.sql` — **must be last**; synchronizes the private table CHECK constraint and private helper with every supported wrapper action.
 
-Several intermediate scripts intentionally redefine `private.consume_user_rate_limit(text, integer, integer)`, the public rate-limit wrapper, and/or `private.meei_user_rate_limits_action_key_check` with different action sets. Never apply one of those older definitions after step 8. If any such migration must be rerun later, rerun step 9 last and repeat the validation. If the Live PK core was already installed during an earlier deployment, do not apply it twice unnecessarily; still preserve the final allowlist synchronization as the last migration whenever an earlier helper/constraint definition is rerun.
+Several intermediate scripts intentionally redefine `private.consume_user_rate_limit(text, integer, integer)`, the public rate-limit wrapper, and/or `private.meei_user_rate_limits_action_key_check` with different action sets. Never apply one of those older definitions after step 9. If any such migration must be rerun later, rerun step 9 last and repeat the validation. If the Live PK core was already installed during an earlier deployment, do not apply it twice unnecessarily; still preserve the final allowlist synchronization as the last migration whenever an earlier helper/constraint definition is rerun.
 
 ## Validation gates before production
 
