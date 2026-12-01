@@ -119,3 +119,10 @@ This is a proposed migration and has **not** been applied to production. The cur
 Apply `supabase_meei_privacy_settings_setup.sql` after `schema.sql` has created the base Auth-linked profile foundation. It creates a private, account-scoped row for the 12 Privacy-page preferences and exposes only two authenticated RPCs that derive the account from `auth.uid()`. Direct `anon` and `authenticated` table access is revoked; the mobile client must use the RPCs rather than query or update the table directly.
 
 This migration provides cross-device preference storage only. It does **not** enforce visibility, stranger-message routing, Live PK rejection, recording permissions, or screenshot restrictions. Those controls remain incomplete until their respective server/API paths consume the preferences and receive feature-specific tests. The app must not describe them as enforced until then. Validate the RPCs with two separate staging accounts, including unauthenticated calls, unknown JSON keys, non-boolean values, partial updates, and cross-account isolation. Do not apply to production without explicit owner approval.
+
+
+## Public profile social links
+
+Apply `supabase_meei_profile_social_links_setup.sql` after `schema.sql` has created `public.profiles`. It adds optional public Facebook, Instagram, Snapchat, YouTube and X URLs. The existing profile SELECT/RLS rules continue to determine who can read a profile; authenticated clients receive column-level UPDATE only for these social URL fields, with owner-only access still enforced by the existing profile RLS policy. URLs are length-limited and must use HTTP(S).
+
+If `supabase_profile_access_privilege_hardening.sql` is re-applied after this migration, its conditional grant block preserves the five owner-editable social URL columns. This is repository-only work: do not apply it to production without explicit owner approval. Validate that an owner can add/change/clear each link, a visitor can read only profiles permitted by existing RLS, a different account cannot update another user's links, and malformed/oversized URLs are rejected.
