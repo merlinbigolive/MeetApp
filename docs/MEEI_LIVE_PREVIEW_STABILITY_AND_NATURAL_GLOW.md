@@ -1,6 +1,6 @@
 # MEEi Live — Pre-Live Camera Preview, Stability and Natural Glow
 
-Status: approved product requirement; implementation and device validation pending.
+Status: approved product requirement; pre-Live preview and same-track publication code implemented on PR #17; Android build and physical-device validation pending.
 
 ## User-facing behavior
 
@@ -21,9 +21,10 @@ Status: approved product requirement; implementation and device validation pendi
 
 ## Current verified app baseline
 
-- LiveBroadcastModal.tsx currently renders the creator's Go Live form before credentials exist; it does not render a camera preview at that stage.
-- The camera is first published after the creator presses Start Live and the app obtains LiveKit credentials.
-- The primary LiveKitRoom uses audio={isCreator} and video={isCreator}. RoomTracks displays the local camera track and activates the Live session after it detects that track.
+- LiveBroadcastModal.tsx renders a creator camera preview before credentials exist; this preview is created before Start Live is tapped.
+- The preview is captured with LiveKit's `createLocalVideoTrack()` and the exact same `LocalVideoTrack` is manually published after the room connects.
+- `LiveKitRoom video={false}` prevents the room from creating a second camera capture; the room still publishes creator audio as before.
+- RoomTracks displays the local published camera track and activates the Live session only after it detects that track; the existing server independently verifies the creator's published video.
 - No face-follow or auto-pan logic was found in the current LiveBroadcastModal.tsx.
 - Current app uses Expo SDK 54, React Native 0.81, @livekit/react-native 3.2.x and @livekit/react-native-webrtc 150.x.
 - Existing Live camera-effects design document requires a verified native frame-processing spike before face filters or background processing are integrated. Do not use browser-only LiveKit track processors in React Native.
@@ -104,4 +105,18 @@ The exact app source and LiveKit SDK surface have now been checked for a no-seco
 - Add regression tests for permission denial, Start Live request failure, room-connect failure, publish failure, double-tap protection, closing during an in-flight request, disconnect during countdown, retry after activation failure, and cleanup after Live ends.
 - Do not add a camera/effects package, native camera bridge, face tracking, or Natural Glow processing as part of this preview integration. Those remain separate gated work.
 - No Supabase schema, Edge Function, deployed backend, or production Live session behavior was changed by this API verification.
+
+## Pre-Live preview implementation status (2026-12-01)
+
+Implemented on PR #17 in `LiveBroadcastModal.tsx`:
+
+- Start Go Live opens a camera capture preview before the user taps Start Live.
+- Camera readiness gates the Start Live button; capture/permission errors expose a retry action.
+- The preview is captured through `createLocalVideoTrack()` from LiveKit's client SDK and rendered through the React Native WebRTC `RTCView` primitive used by LiveKit's own `VideoTrack` component.
+- On room connection, the exact preview track is manually published through `room.localParticipant.publishTrack(previewTrack)`.
+- The room is configured with `video={false}` so LiveKit does not automatically open another camera capturer.
+- Existing countdown logic still waits for the published local camera track and room connection before running 3 → 2 → 1; the server independently verifies the published creator video track before creating the discoverable Live session.
+- Camera capture is stopped when the creator closes the Go Live flow or ends the broadcast. A pending camera capture request is discarded if the modal lifecycle changes.
+
+**Not yet verified:** TypeScript/Expo CI, Android standalone APK build, physical Samsung Android camera preview, single-camera ownership, same-track continuity through connect/publish, actual viewer framing, and teardown under interruptions. Source-level checks are not substitutes for device QA.
 
