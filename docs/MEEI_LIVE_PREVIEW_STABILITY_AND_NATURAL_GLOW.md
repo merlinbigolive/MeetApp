@@ -72,3 +72,36 @@ Status: approved product requirement; implementation and device validation pendi
 - No artificial skin whitening, face reshaping or identity-changing beauty effects.
 - No third-party upload of raw camera frames.
 - No changes to LiveKit token security, Supabase production schema, Live discovery activation, PK or existing creator controls without separately verified tests.
+
+## Pre-Live preview — verified same-track architecture (2026-12-01)
+
+The exact app source and LiveKit SDK surface have now been checked for a no-second-camera preview path.
+
+### Verified facts
+
+- The app calls `registerGlobals()` from `@livekit/react-native` at startup in `index.js`, before rendering the app.
+- The app's previously captured Android dependency resolution was `@livekit/react-native 3.2.0`, `@livekit/react-native-webrtc 150.2.0`, and `livekit-client 2.26.0`. The branch still does not commit a lockfile, so every release build must preserve its generated lockfile/artifact to make this reproducible.
+- LiveKit JS client 2.26.0 exports `createLocalVideoTrack()`, which creates a `LocalVideoTrack` through the registered WebRTC `getUserMedia` path.
+- `LocalVideoTrack.mediaStream` is available to the React Native renderer. LiveKit's own React Native `VideoTrack` implementation renders that stream through `RTCView` from `@livekit/react-native-webrtc` using `mediaStream.toURL()`.
+- The React Native SDK exports `useRoomContext()`; the underlying LiveKit `LocalParticipant.publishTrack(track)` API is available.
+- The server's existing `livekit-control` `start` action creates a temporary LiveKit room and publish token but does **not** insert a `live_sessions` row. The existing `activate` action inserts the discoverable Live session only after it independently verifies that the creator has published a video track.
+- The current app's `index.js` already registers LiveKit globals; no new camera package or second camera SDK is needed.
+
+### Preferred implementation sequence
+
+1. When the creator opens Go Live, create one front-camera `LocalVideoTrack` with the verified LiveKit client API and render its `mediaStream.toURL()` through the SDK's supported React Native `RTCView`. Keep the title/country controls visible alongside the preview.
+2. Do not call the server `start` action merely to show the preview. This avoids creating an unused room while the creator is still checking framing.
+3. When the creator taps **Start Live**, call the existing `livekit-control` `start` action and connect `LiveKitRoom` with `video={false}`. This is essential: the room must not auto-create a second camera track.
+4. After the room connects, publish the already-previewed `LocalVideoTrack` through `room.localParticipant.publishTrack(previewTrack)`. Set/verify its source as `Track.Source.Camera` before publishing so the existing server camera-publication check recognizes it.
+5. Keep that exact track alive and rendered during the transition. Do not stop/recreate it between preview and publishing. The existing centered 3–2–1 countdown begins only after the same track is confirmed in the connected room; server activation remains the final gate.
+6. Stop the preview track on cancel, modal close, camera permission failure, failed room setup, or final Live teardown. If Start Live fails before activation, preserve a usable preview and provide a safe retry; if the user closes during an in-flight request, cancel any room returned by the server.
+7. Keep microphone capture separate from the preview: request/publish microphone only after Start Live. A microphone failure must be shown clearly and must not cause a second camera capture.
+
+### Implementation and release gates
+
+- The API surface is verified from LiveKit's React Native 3.2.0 source and LiveKit JS client 2.26.0 source, but the full lifecycle has **not** yet been implemented or tested on a physical Android device.
+- Before calling the feature complete, prove on a real Android phone that the camera opens once, preview is smooth, the same track is published without a camera restart/flash/rotation/crop jump, the preview is stopped on every exit path, and a viewer receives the same framing.
+- Add regression tests for permission denial, Start Live request failure, room-connect failure, publish failure, double-tap protection, closing during an in-flight request, disconnect during countdown, retry after activation failure, and cleanup after Live ends.
+- Do not add a camera/effects package, native camera bridge, face tracking, or Natural Glow processing as part of this preview integration. Those remain separate gated work.
+- No Supabase schema, Edge Function, deployed backend, or production Live session behavior was changed by this API verification.
+
