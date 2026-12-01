@@ -1334,13 +1334,14 @@ function RoomTracks({
     ]).start();
   }, [countdown, countdownOpacity, countdownScale]);
   const activationStarted = useRef(false);
+  const activationRequestStarted = useRef(false);
   const onActivatedRef = useRef(onActivated);
   onActivatedRef.current = onActivated;
 
   useEffect(() => {
     if (!creator || !connected || !hasLocalVideo || !supabase) {
       setCountdown(null);
-      if (!connected || !hasLocalVideo) activationStarted.current = false;
+      if ((!connected || !hasLocalVideo) && !activationRequestStarted.current) activationStarted.current = false;
       return;
     }
     if (activationStarted.current) return;
@@ -1359,6 +1360,7 @@ function RoomTracks({
       schedule(() => {
         if (cancelled) return;
         setCountdown(null);
+        activationRequestStarted.current = true;
         void supabase!.functions.invoke("livekit-control", {
           body: {
             action: "activate",
@@ -1369,6 +1371,7 @@ function RoomTracks({
           },
         }).then(({ data, error }) => {
           if (error || !data?.session_id) {
+            activationRequestStarted.current = false;
             activationStarted.current = false;
             if (!cancelled) Alert.alert("Live is not listed yet", data?.error || error?.message || "Camera publishing could not be verified. Please try again.");
             return;
@@ -1377,6 +1380,8 @@ function RoomTracks({
             void supabase!.functions.invoke("livekit-control", {
               body: { action: "end", session_id: data.session_id },
             });
+            activationRequestStarted.current = false;
+            activationStarted.current = false;
             return;
           }
           onActivatedRef.current(data.session_id);
@@ -1388,6 +1393,7 @@ function RoomTracks({
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      if (!activationRequestStarted.current) activationStarted.current = false;
       setCountdown(null);
     };
   }, [creator, connected, hasLocalVideo, roomName, title, countryCode, countryName]);
