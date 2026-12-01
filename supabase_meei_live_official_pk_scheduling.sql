@@ -254,6 +254,13 @@ begin
   end if;
   if accept_request then
     if exists (
+      select 1 from public.user_blocks
+      where (blocker_id=req.sender_id and blocked_id=req.recipient_id)
+         or (blocker_id=req.recipient_id and blocked_id=req.sender_id)
+    ) then
+      raise exception 'This Official PK request can no longer be accepted because one creator has blocked the other.' using errcode='42501';
+    end if;
+    if exists (
       select 1 from public.user_privacy_settings
       where user_id=actor and receive_official_pk_requests=false
     ) then
