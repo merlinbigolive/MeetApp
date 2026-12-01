@@ -2395,7 +2395,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, topLeftAction, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     bio?: string | null;
@@ -2408,6 +2408,7 @@ export default function App() {
     businessDescription?: string | null;
     onScroll: (event: any) => void;
     identityActions?: React.ReactNode;
+    topLeftAction?: React.ReactNode;
     statsFollowing: number;
     statsFans: number;
     postsCount: number;
@@ -2419,7 +2420,10 @@ export default function App() {
     children: React.ReactNode;
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
-      <ProfileEdgeGallery media={media} onOpen={setViewer} />
+      <View style={{ position: 'relative' }}>
+        <ProfileEdgeGallery media={media} onOpen={setViewer} />
+        {topLeftAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, left: 14, zIndex: 20 }}>{topLeftAction}</View> : null}
+      </View>
       <View style={[s.identity, { paddingTop: 16 }]}>
         {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>}
         {identityActions}
@@ -2480,16 +2484,10 @@ export default function App() {
       onContentTabChange={setProfileContentTab}
       videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
       postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable
-              style={[s.secondary, { width: 46, minWidth: 46, height: 44, paddingHorizontal: 0, justifyContent: 'center' }]}
-              onPress={() => setSettingsVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Open settings"
-              hitSlop={8}
-            ><Ionicons name="settings-outline" color={C.text} size={21}/></Pressable>
           </> : <>
             <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
@@ -3101,7 +3099,7 @@ export default function App() {
               </Pressable>
               <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Public or private account and profile controls</Text></View>
+                <View style={{ flex: 1 }}><Text style={s.infoText}>Account privacy</Text><Text style={s.hint}>Choose public or private profile and follow approval</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
@@ -3139,9 +3137,18 @@ export default function App() {
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
-            <Pressable onPress={() => { setSettingsVisible(false); if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message)); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
+            <Pressable onPress={() => Alert.alert('Log out of MEEi?', 'Are you sure you want to log out of this account on this device?', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Log out', style: 'destructive', onPress: () => {
+                if (!supabase) { Alert.alert('Sign out unavailable', 'MEEi account service is not configured.'); return; }
+                void supabase.auth.signOut().then(({ error }) => {
+                  if (error) Alert.alert('Sign out failed', error.message);
+                  else setSettingsVisible(false);
+                }).catch(error => Alert.alert('Sign out failed', error?.message || 'Please try again.'));
+              } },
+            ])} accessibilityRole="button" style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
               <Ionicons name="log-out-outline" size={22} color="#DC4444"/>
-              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Sign out</Text>
+              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Log out</Text>
             </Pressable>
           </ScrollView>
         </View>
