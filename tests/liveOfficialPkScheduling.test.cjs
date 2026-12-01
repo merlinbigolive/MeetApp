@@ -64,6 +64,24 @@ test("LiveKit endpoint checks publishing before create, accept and scheduled sta
   assert.match(edge, /official_pk_create.*official_pk_respond.*official_pk_start.*official_pk_inbox/);
 });
 
+test("Official PK creator UI keeps separate tabs, host/date/time/duration and explicit start", () => {
+  const modal = read("LiveBroadcastModal.tsx");
+  assert.match(modal, /setPkMode\("one_v_one"\)/);
+  assert.match(modal, /setPkMode\("official"\)/);
+  assert.match(modal, /Select Host/);
+  assert.match(modal, /Select Date/);
+  assert.match(modal, /Select Time/);
+  assert.match(modal, /Select PK Duration/);
+  assert.match(modal, /\(\[5,10,15,30\] as const\)/);
+  assert.match(modal, /scheduled_local_time: scheduledLocalTime/);
+  assert.match(modal, /sender_timezone: getDeviceTimezone\(\)/);
+  assert.match(modal, /Start Official PK/);
+  assert.match(modal, /official_pk_respond/);
+  assert.match(modal, /official_pk_start/);
+  assert.match(modal, /Accept/);
+  assert.match(modal, /Reject/);
+});
+
 test("Official PK rate limits are synchronized across wrapper, private table and function", () => {
   for (const key of [
     "livekit_official_pk_create",
