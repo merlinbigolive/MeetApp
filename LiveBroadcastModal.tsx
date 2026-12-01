@@ -12,7 +12,7 @@ const NativeRTCView = RTCView as unknown as React.ComponentType<any>;
 import * as Localization from "expo-localization";
 import { MEEI_COUNTRY_CODES, getCountryDisplayName } from "./countryCatalog";
 import { supabase } from "./supabase";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 type RoomCredentials = { url: string; token: string; room_name: string; role: "creator" | "viewer" };
 type LiveChatMessage = { id: string; user_id: string; username: string; body: string; created_at: string; avatar_path: string | null; origin_session_id?: string; side_label?: string };
@@ -59,6 +59,7 @@ type Props = {
 };
 
 export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false, onOpenGames, onOpenInbox }: Props) {
+  const safeAreaInsets = useSafeAreaInsets();
   const [title, setTitle] = useState("Come say hello!");
   const [countryCode, setCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
   const [countryName, setCountryName] = useState(() => {
@@ -1015,7 +1016,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
             </View> : <Pressable accessibilityRole="button" accessibilityLabel="Show live comments" onPress={() => setShowLiveComments(true)} style={styles.liveChatToggle}><Text style={styles.liveChatToggleText}>Comments  ↗</Text></Pressable>}
-            <View style={styles.creatorLiveDock}>
+            <View style={[styles.creatorLiveDock, { bottom: Math.max(18, safeAreaInsets.bottom + 10) }]}>
               <View style={styles.liveMessagePill}>
                 <TextInput
                   value={chatDraft}
