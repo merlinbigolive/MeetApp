@@ -63,6 +63,13 @@ Status: approved product requirement; immersive full-screen pre-Live creator pre
 - Therefore the first prototype must prove a supported extension point in the exact RN WebRTC fork. If no supported hook exists, the work requires a carefully scoped native integration rather than a JS-only track processor. Any proposal must account for camera ownership (one active camera capturer), preview rendering, outgoing publication, lifecycle cleanup and Android/iOS parity.
 - Do not integrate a separate camera/effects SDK that opens the camera independently while LiveKit's capturer is active; that can create camera-device contention. Prefer a single camera owner and one well-defined processed track path.
 - Additional reference: LiveKit video track API-level comparison: https://docs.livekit.io/robotics/media/video/video-tracks/
+## Conservative camera capture baseline (PR #17)
+
+- The creator preview now requests a 1280×720 source at 30 fps from the front camera through LiveKit `VideoCaptureOptions`; the exact same track is still published to the room.
+- This is a capture request, not a guarantee: Android camera hardware/driver may negotiate a different format or frame cadence. It does not itself provide optical/electronic stabilization and does not prove that face drift is fixed.
+- The 30 fps target is intentionally conservative for sustained real-time streaming on mid-range Android hardware. Verify actual negotiated dimensions/frame cadence, device temperature, frame drops and viewer parity on the target Samsung phone before considering this stable.
+- If the device produces a worse image or unstable cadence, revert to its native default capture format rather than forcing unsupported constraints.
+
 ## Next engineering action
 
 - Obtain a reproducible install/build result from the exact PR head and preserve the generated lockfile plus dependency tree as CI artifacts. Record resolved versions for @livekit/react-native, @livekit/react-native-webrtc, livekit-client, React Native WebRTC native artifacts, and Expo config plugins.
