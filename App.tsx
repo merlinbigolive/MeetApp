@@ -2623,8 +2623,8 @@ export default function App() {
 
   const openWebsite = () => {
     const raw = String(website || '').trim();
-    const url = /^https?:\\/\\//i.test(raw) ? raw : `https://${raw}`;
-    if (!/^https?:\\/\\/[^\\s]+$/i.test(url)) {
+    const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
       Alert.alert('Website unavailable', 'This profile website is not a valid web address.');
       return;
     }
