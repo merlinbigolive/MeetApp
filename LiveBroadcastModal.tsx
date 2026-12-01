@@ -882,7 +882,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
               {isCreator && <>
                 <Text style={styles.label}>Camera Preview</Text>
                 <View style={styles.previewFrame}>
-                  {previewTrack ? <NativeRTCView streamURL={previewTrack.mediaStream?.toURL?.() ?? ""} objectFit="cover" style={styles.previewVideo} /> : (
+                  {previewTrack ? <NativeRTCView streamURL={(previewTrack.mediaStream as unknown as { toURL?: () => string } | undefined)?.toURL?.() ?? ""} objectFit="cover" style={styles.previewVideo} /> : (
                     <View style={styles.cameraPlaceholder}>
                       <ActivityIndicator color="#FFFFFF" />
                       <Text style={styles.cameraText}>{previewStatus === "error" ? "Camera preview unavailable" : "Preparing your camera…"}</Text>
