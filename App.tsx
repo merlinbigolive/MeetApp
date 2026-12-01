@@ -2714,11 +2714,11 @@ export default function App() {
       onContentTabChange={setProfileContentTab}
       videosContent={ownPublishedPosts.some(post => post.post_type === 'video') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
       longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
-      vipActive={vipProfileActive}
+      vipActive={vipProfileActive && vipBlueTickApproved}
       blueTickApproved={vipBlueTickApproved}
       marqueeText={vipMarqueeText}
       marqueeEnabled={vipMarqueeEnabled}
-      canEditMarquee={isOwnProfile && vipProfileActive}
+      canEditMarquee={isOwnProfile && vipProfileActive && vipBlueTickApproved}
       marqueeEditorVisible={vipMarqueeEditorVisible}
       marqueeDraft={vipMarqueeDraft}
       onMarqueeDraftChange={setVipMarqueeDraft}
@@ -2792,7 +2792,7 @@ export default function App() {
         onContentTabChange={setProfileContentTab}
         videosContent={otherPublishedPosts.some(post => post.post_type === 'video') ? <View style={s.profileVideosList}>{otherPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
         longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
-        vipActive={!!otherVipProfile?.vip_profile_active}
+        vipActive={!!otherVipProfile?.vip_profile_active && !!otherVipProfile?.vip_blue_tick_approved}
         blueTickApproved={!!otherVipProfile?.vip_blue_tick_approved}
         marqueeText={otherVipProfile?.vip_marquee_text || ''}
         marqueeEnabled={!!otherVipProfile?.vip_marquee_enabled}
