@@ -2622,7 +2622,12 @@ export default function App() {
   };
 
   const openWebsite = () => {
-    const url = website.startsWith('http') ? website : `https://${website}`;
+    const raw = String(website || '').trim();
+    const url = /^https?:\\/\\//i.test(raw) ? raw : `https://${raw}`;
+    if (!/^https?:\\/\\/[^\\s]+$/i.test(url)) {
+      Alert.alert('Website unavailable', 'This profile website is not a valid web address.');
+      return;
+    }
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
   };
 
