@@ -135,3 +135,14 @@ test("profile post engagement returns privacy-filtered unique view totals", () =
   assert.ok(sql.includes("not public.is_blocked_for_current_user(p.user_id)"));
   assert.ok(sql.includes("on conflict (post_id, viewer_id) do update"));
 });
+
+
+test("public long-video cards expose creator identity, unique views, likes and comments", () => {
+  assert.ok(app.includes("creator_username?: string"));
+  assert.ok(app.includes("fetchPostCommentCounts(rows.map(row => row.id))"));
+  assert.ok(app.includes(".eq('user_id', viewerId).in('post_id', rows.map(row => row.id))"), "Video like state must belong to the signed-in viewer only");
+  assert.ok(app.includes("{video.view_count.toLocaleString()} views"));
+  assert.ok(app.includes("{video.like_count.toLocaleString()}"));
+  assert.ok(app.includes("{video.comment_count.toLocaleString()}"));
+  assert.ok(app.includes("openPostComments({ ...video, post_type:'video', visibility:'public'"));
+});
