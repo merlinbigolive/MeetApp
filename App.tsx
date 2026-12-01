@@ -124,7 +124,7 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const galleryRef = useRef<ScrollView | null>(null);
-  const available = media.filter(item => !!item.uri && !item.unavailable);
+  const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, PROFILE_MEDIA_GALLERY_LIMIT);
   const height = Math.min(520, Math.max(420, Math.round(width * 1.18)));
   const archOpeningWidth = Math.round(width * 0.56);
   useEffect(() => {
@@ -177,6 +177,9 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
           </View>
         ))}
       </ScrollView>
+      {available.length > 1 ? <View pointerEvents="none" style={{ position: 'absolute', right: 18, bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 20, backgroundColor: '#071426B8', borderWidth: 1, borderColor: '#FFFFFF35' }}>
+        {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 18 : 6, height: 6, borderRadius: 4, backgroundColor: index === activeIndex ? '#FFFFFF' : '#FFFFFF88' }} />)}
+      </View> : null}
     </View>
   );
 }
