@@ -25,15 +25,7 @@ alter table public.live_pk_battles
   add constraint live_pk_battles_duration_minutes_check
     check (duration_minutes in (3, 5, 10, 15, 30)),
   add constraint live_pk_battles_pk_type_check
-    check (pk_type in ('one_v_one', 'official')),
-  add constraint live_pk_battles_official_request_fk
-    foreign key (official_request_id)
-    references public.live_official_pk_requests(id)
-    on delete restrict;
-
-create unique index if not exists live_pk_battles_official_request_unique
-  on public.live_pk_battles(official_request_id)
-  where official_request_id is not null;
+    check (pk_type in ('one_v_one', 'official'));
 
 create table if not exists public.live_official_pk_requests (
   id uuid primary key default gen_random_uuid(),
@@ -54,6 +46,26 @@ create table if not exists public.live_official_pk_requests (
   check (sender_id <> recipient_id),
   check (sender_session_id <> recipient_session_id)
 );
+
+do $official_fk$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.live_pk_battles'::regclass
+      and conname='live_pk_battles_official_request_fk'
+  ) then
+    alter table public.live_pk_battles
+      add constraint live_pk_battles_official_request_fk
+      foreign key (official_request_id)
+      references public.live_official_pk_requests(id)
+      on delete restrict;
+  end if;
+end;
+$official_fk$;
+
+create unique index if not exists live_pk_battles_official_request_unique
+  on public.live_pk_battles(official_request_id)
+  where official_request_id is not null;
 
 create index if not exists live_official_pk_requests_recipient_inbox
   on public.live_official_pk_requests(recipient_id, status, scheduled_at);
@@ -239,7 +251,7 @@ declare
   req public.live_official_pk_requests%rowtype;
   sender_session public.live_sessions%rowtype;
   recipient_session public.live_sessions%rowtype;
-  battle_id uuid;
+  created_battle_id uuid;
 begin
   if actor is null then raise exception 'Sign in required.' using errcode='42501'; end if;
   select * into req from public.live_official_pk_requests
@@ -283,13 +295,13 @@ begin
     sender_session.id,recipient_session.id,req.sender_id,req.recipient_id,req.sender_id,
     req.duration_minutes,'active',now(),now(),
     now()+make_interval(mins=>req.duration_minutes),'official',req.id
-  ) returning id into battle_id;
+  ) returning id into created_battle_id;
 
   update public.live_official_pk_requests
-  set status='started',started_at=now(),battle_id=battle_id
+  set status='started',started_at=now(),battle_id=created_battle_id
   where id=req.id;
 
-  return battle_id;
+  return created_battle_id;
 end;
 $function$;
 
