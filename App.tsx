@@ -172,8 +172,8 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
               bottom: 0,
               width: archOpeningWidth,
               backgroundColor: C.bg,
-              borderTopLeftRadius: 30,
-              borderTopRightRadius: 30,
+              borderTopLeftRadius: Math.round(archOpeningWidth / 2),
+              borderTopRightRadius: Math.round(archOpeningWidth / 2),
             }} />
           </View>
         ))}
