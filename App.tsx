@@ -2637,8 +2637,21 @@ export default function App() {
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} selectedTab={contentTab} onSelectTab={onContentTabChange}>{postsContent}</SharedProfilePosts>}
+      {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} longVideosContent={longVideosContent} selectedTab={contentTab} onSelectTab={onContentTabChange} vipActive={vipActive}>{postsContent}</SharedProfilePosts>}
       {children}
+      <Modal visible={marqueeEditorVisible} transparent animationType="fade" onRequestClose={onCloseMarqueeEditor}>
+        <View style={{ flex: 1, backgroundColor: '#0009', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.border, gap: 14 }}>
+            <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>VIP Marquee Text</Text>
+            <TextInput value={marqueeDraft} onChangeText={value => onMarqueeDraftChange?.(value.slice(0, 25))} maxLength={25} placeholder="Write up to 25 characters" placeholderTextColor={C.muted} style={{ color: C.text, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14 }} />
+            <Text style={{ color: C.muted, fontSize: 11, textAlign: 'right' }}>{marqueeDraft.length}/25</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <Pressable onPress={onCloseMarqueeEditor} style={{ paddingHorizontal: 14, paddingVertical: 10 }}><Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text></Pressable>
+              <Pressable onPress={onSaveMarquee} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 11, backgroundColor: C.cyan }}><Text style={{ color: '#07111A', fontWeight: '900' }}>Save</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 
@@ -2651,15 +2664,19 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void }) => (
-    <View style={s.profileContentSection}>
-      <View style={s.profileContentTabs} accessibilityRole="tablist">
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, selectedTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, selectedTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+  const SharedProfilePosts = ({ count, children, videosContent, longVideosContent, selectedTab, onSelectTab, vipActive = false }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; longVideosContent?: React.ReactNode; selectedTab: 'posts' | 'videos' | 'longVideos'; onSelectTab: (tab: 'posts' | 'videos' | 'longVideos') => void; vipActive?: boolean }) => {
+    const safeTab = vipActive ? selectedTab : selectedTab === 'longVideos' ? 'posts' : selectedTab;
+    return (
+      <View style={s.profileContentSection}>
+        <View style={s.profileContentTabs} accessibilityRole="tablist">
+          <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, safeTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
+          <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, safeTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+          {vipActive ? <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'longVideos' }} onPress={() => onSelectTab('longVideos')} style={[s.profileContentTab, safeTab === 'longVideos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'longVideos' && s.profileContentTabTextActive]}>LONG VIDEOS</Text></Pressable> : null}
+        </View>
+        <View style={s.profileContentBody}>{safeTab === 'posts' ? <><View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts & Reels</Text><Text style={s.coverCount}>{count}</Text></View>{children}</> : safeTab === 'videos' ? videosContent : longVideosContent}</View>
       </View>
-      <View style={s.profileContentBody}>{selectedTab === 'posts' ? <><View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts & Reels</Text><Text style={s.coverCount}>{count}</Text></View>{children}</> : videosContent}</View>
-    </View>
-  );
+    );
+  };
 
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
