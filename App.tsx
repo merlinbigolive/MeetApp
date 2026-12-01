@@ -3267,24 +3267,30 @@ export default function App() {
       </View>
       <View style={[s.nav, { height: 78 + Math.max(18, safeAreaInsets.bottom), paddingBottom: Math.max(20, safeAreaInsets.bottom + 10) }]}>
         {([
-          { tab: 'Home' as const, label: 'PUBLIC FEED', icon: 'home-outline' as const },
+          { tab: 'Home' as const, label: 'FEED', icon: 'home-outline' as const },
           { tab: 'Search' as const, label: 'SEARCH', icon: 'search-outline' as const },
-          { tab: 'Live' as const, label: 'MEEi LIVE', icon: 'radio-outline' as const },
-        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
-          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
-          <Text style={s.navLabel}>{item.label}</Text>
-        </Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
-          <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
+          { tab: 'Live' as const, label: 'LIVE', icon: 'radio-outline' as const },
+        ]).map(item => {
+          const active = tab === item.tab && !selectedProfile;
+          return <Pressable key={item.tab} accessibilityRole="button" accessibilityState={{ selected: active }} style={[s.navItem, active && s.navItemActive]} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+            <Ionicons name={item.icon} size={22} color={active ? '#55C8FF' : '#D5E2F0'}/>
+            <Text style={[s.navLabel, active && s.navLabelActive]}>{item.label}</Text>
+          </Pressable>;
+        })}
+        <Pressable accessibilityRole="button" accessibilityLabel="Create post or go live" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
+          <View style={s.navCreateButton}><Ionicons name="add" size={32} color="#FFFFFF"/></View>
         </Pressable>
         {([
           { tab: 'Games' as const, label: 'GAMES', icon: 'game-controller-outline' as const },
-          { tab: 'Inbox' as const, label: 'MESSAGE', icon: 'mail-outline' as const },
+          { tab: 'Inbox' as const, label: 'MESSAGES', icon: 'mail-outline' as const },
           { tab: 'Profile' as const, label: 'PROFILE', icon: 'person-outline' as const },
-        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
-          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
-          <Text style={s.navLabel}>{item.label}</Text>
-        </Pressable>)}
+        ]).map(item => {
+          const active = tab === item.tab && !selectedProfile;
+          return <Pressable key={item.tab} accessibilityRole="button" accessibilityState={{ selected: active }} style={[s.navItem, active && s.navItemActive]} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+            <Ionicons name={item.icon} size={22} color={active ? '#55C8FF' : '#D5E2F0'}/>
+            <Text style={[s.navLabel, active && s.navLabelActive]}>{item.label}</Text>
+          </Pressable>;
+        })}
       </View>
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
@@ -3992,8 +3998,8 @@ const createStyles = (palette: typeof LIGHT_C) => {
   actions:{flexDirection:'row',gap:10},primary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,shadowColor:C.pink,shadowOpacity:0.18,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
   primaryText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},
   secondaryText:{color:C.text,fontSize:13,fontWeight:'800'},infoLine:{flexDirection:'row',alignItems:'center',gap:10},infoText:{color:C.subtleText,fontSize:12},
-  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#05070D',borderTopWidth:1,borderColor:'#26334A',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
-  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:'#171D2B',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:'#FFFFFF',shadowOpacity:0.48,shadowRadius:9,elevation:5},navLabel:{fontSize:8,color:'#FFFFFF',fontWeight:'900',letterSpacing:0.35,textShadowColor:'#FFFFFF',textShadowOffset:{width:0,height:0},textShadowRadius:5},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
+  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#071426',borderTopWidth:1,borderColor:'#1C3856',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:4,paddingBottom:4},
+  navItem:{flex:1,minWidth:0,minHeight:56,alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:1,paddingBottom:2,borderRadius:13},navItemActive:{backgroundColor:'#102A43'},navCreateItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',paddingBottom:2},navCreateButton:{width:52,height:52,borderRadius:26,backgroundColor:'#168FE5',borderWidth:2,borderColor:'#DDF4FF',alignItems:'center',justifyContent:'center',marginTop:-17,shadowColor:'#36B8FF',shadowOpacity:0.55,shadowRadius:12,elevation:8},navLabel:{fontSize:9,color:'#D5E2F0',fontWeight:'800',letterSpacing:0.2},navLabelActive:{color:'#55C8FF'},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
   simple:{flex:1,backgroundColor:C.bg,padding:20,paddingTop:55,gap:18},modalShade:{flex:1,backgroundColor:'#000B',justifyContent:'flex-end'},
   editSheet:{maxHeight:'90%',backgroundColor:C.panel,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20},
   modalTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:16},
