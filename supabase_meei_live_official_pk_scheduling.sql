@@ -335,6 +335,29 @@ create trigger mark_official_pk_unavailable_when_live_ends
 after update of status on public.live_sessions
 for each row execute function public.mark_official_pk_unavailable_when_live_ends();
 
+create or replace function public.sync_official_pk_request_after_battle()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+begin
+  if old.status is distinct from new.status
+     and new.status in ('ended','expired','cancelled')
+     and new.official_request_id is not null then
+    update public.live_official_pk_requests
+    set status='completed',ended_at=coalesce(ended_at,now())
+    where id=new.official_request_id and status='started';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists sync_official_pk_request_after_battle on public.live_pk_battles;
+create trigger sync_official_pk_request_after_battle
+after update of status on public.live_pk_battles
+for each row execute function public.sync_official_pk_request_after_battle();
+
 revoke all on function public.create_live_official_pk_request_server(uuid,uuid,timestamp without time zone,text,integer) from public,anon,authenticated;
 revoke all on function public.respond_live_official_pk_request_server(uuid,uuid,boolean) from public,anon,authenticated;
 revoke all on function public.start_live_official_pk_server(uuid,uuid) from public,anon,authenticated;
