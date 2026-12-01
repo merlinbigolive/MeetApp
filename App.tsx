@@ -3242,8 +3242,8 @@ export default function App() {
           </Pressable>
           <View style={{flex:1,gap:5,paddingTop:10}}>
             <Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text>
-            <Text style={s.personUsername}>@{video.creator_username} · {new Date(video.created_at).toLocaleDateString()}</Text>
-            <View style={{flexDirection:'row',alignItems:'center',gap:18,marginTop:4}}>
+            <Text style={s.personBio} numberOfLines={1}>{video.creator_display_name} · @{video.creator_username}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:14,rowGap:8,flexWrap:'wrap',marginTop:4}}>
               <Text style={s.personUsername}><Ionicons name="eye-outline" size={14} color={C.muted}/> {video.view_count.toLocaleString()} views</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={'Like video, ' + video.like_count + ' likes'} disabled={likeBusyIds.includes(video.id)} onPress={()=>void toggleVideoLike(video)} style={{flexDirection:'row',alignItems:'center',gap:5}}>
                 <Ionicons name={likedVideoIds.includes(video.id) ? 'heart' : 'heart-outline'} size={16} color={likedVideoIds.includes(video.id) ? C.pink : C.muted}/>
