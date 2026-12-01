@@ -112,3 +112,23 @@ test("approved VIP profile separates landscape Videos without hiding photo posts
   assert.ok(app.includes("!(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')"), "Normal profiles must retain their single mixed Posts feed");
   assert.ok(app.includes("!(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || !(post.post_type === 'video' && post.content_category === 'videos')"), "Unverified visitor profiles must retain their single mixed Posts feed");
 });
+
+test("video view counts are loaded and shown on profile cards and the public feed", () => {
+  assert.ok(app.includes("view_count: number"));
+  assert.ok(app.includes("view_count: Number(engagement?.view_count || 0)"));
+  assert.ok(app.includes("view_count: Number(item?.view_count || 0)"));
+  assert.ok(app.includes("post.view_count.toLocaleString()"));
+  assert.ok(app.includes("post.post_type === 'video' && <View"));
+  assert.ok(app.includes("onView={() => void recordPostView(post.id)}"));
+  assert.ok(app.includes("visibilityRatio >= 0.25"));
+});
+
+test("profile post engagement returns privacy-filtered unique view totals", () => {
+  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase_profile_post_view_counts_setup.sql"), "utf8");
+  assert.ok(sql.includes("drop function if exists public.get_profile_post_engagement(uuid[])"));
+  assert.ok(sql.includes("view_count bigint"));
+  assert.ok(sql.includes("from public.post_views pv"));
+  assert.ok(sql.includes("not public.is_blocked_for_current_user(p.user_id)"));
+  assert.ok(sql.includes("p.visibility = 'public'"));
+  assert.ok(sql.includes("p.visibility = 'followers'"));
+});
