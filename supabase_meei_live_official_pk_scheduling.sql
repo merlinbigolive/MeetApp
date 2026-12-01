@@ -75,6 +75,23 @@ begin
 end;
 $official_fk$;
 
+do $pk_type_link_constraint$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.live_pk_battles'::regclass
+      and conname='live_pk_battles_pk_type_link_check'
+  ) then
+    alter table public.live_pk_battles
+      add constraint live_pk_battles_pk_type_link_check
+      check (
+        (pk_type='one_v_one' and official_request_id is null)
+        or (pk_type='official' and official_request_id is not null)
+      );
+  end if;
+end;
+$pk_type_link_constraint$;
+
 create unique index if not exists live_pk_battles_official_request_unique
   on public.live_pk_battles(official_request_id)
   where official_request_id is not null;
