@@ -152,7 +152,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     const requestId = ++previewRequestIdRef.current;
     let cancelled = false;
     setPreviewStatus("loading");
-    void createLocalVideoTrack({ facingMode: "user" }).then(track => {
+    void createLocalVideoTrack({ facingMode: "user", resolution: { width: 1280, height: 720, frameRate: 30 }, frameRate: 30 }).then(track => {
       if (cancelled || requestId !== previewRequestIdRef.current) { track.stop(); return; }
       previewTrackRef.current = track;
       setPreviewTrack(track);
