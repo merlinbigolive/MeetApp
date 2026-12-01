@@ -2564,7 +2564,7 @@ export default function App() {
             : <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape]}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
       </Pressable>
       {!!post.caption && <Text style={s.publishedCaption} numberOfLines={2}>{post.caption}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={s.inboxHeader}>
         <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
           <Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text>
@@ -3116,9 +3116,12 @@ export default function App() {
   };
 
     const CreateScreen = () => (
-    <ScrollView contentContainerStyle={s.discoverScroll} keyboardShouldPersistTaps="handled">
-      <Text style={s.pageTitle}>Create</Text>
-      <Text style={s.hint}>Share a photo or video with your MEEi community.</Text>
+    <ScrollView contentContainerStyle={s.createScroll} keyboardShouldPersistTaps="handled">
+      <View style={s.createHero}>
+        <Text style={s.createKicker}>YOUR MOMENT, YOUR STORY</Text>
+        <Text style={s.pageTitle}>Create</Text>
+        <Text style={s.hint}>Share a photo or video with your MEEi community.</Text>
+      </View>
       <Pressable onPress={() => void chooseCreateMedia()} style={s.createPicker}>
         {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} contentFit="cover" /> :
           createMedia?.type === 'video' ? <View style={s.createVideoPreview}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><Text style={s.primaryText}>VIDEO SELECTED</Text></View> :
@@ -3156,7 +3159,7 @@ export default function App() {
   );
 
   const InboxScreen = () => (
-    <View style={[s.simple, activeChat && { backgroundColor: '#F4F7FA', paddingHorizontal: 12, paddingTop: 8 }]}>
+    <View style={[s.inboxRoot, activeChat && s.inboxChatRoot]}>
       {activeChat ? <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable onPress={() => { setActiveChat(null); setChatMessages([]); void loadInbox(); }} style={{ padding: 6 }}>
@@ -3183,7 +3186,7 @@ export default function App() {
             })}
         </ScrollView>
         {emojiPickerVisible && <ChatEmojiPicker onSelect={emoji => setChatDraft(old => old + emoji)}/>}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 10, borderTopWidth: 1, borderColor: '#E5EBF0', backgroundColor: '#F4F7FA' }}>
+        <View style={s.inboxComposer}>
           <Pressable onPress={() => setEmojiPickerVisible(old => !old)} accessibilityRole="button" accessibilityLabel={emojiPickerVisible ? 'Close emoji picker' : 'Open emoji picker'} style={{ width: 42, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: emojiPickerVisible ? '#E7F4FF' : '#FFFFFF', borderWidth: 1, borderColor: '#E2E9EF' }}>
             <Ionicons name={emojiPickerVisible ? 'close' : 'happy-outline'} size={22} color={C.cyan}/>
           </Pressable>
@@ -3195,7 +3198,7 @@ export default function App() {
         </View>
         {(voiceRecording || voiceStopPending || voiceSending) && <Text style={[s.hint, { paddingTop: 6 }]}>{voiceRecording ? 'Recording… ' + (voiceTranscript || 'Speak now') : voiceSending ? 'Sending voice message…' : 'Finishing recording…'}</Text>}
       </> : <>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={s.inboxHeader}>
           <Text style={s.pageTitle}>Inbox</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Pressable onPress={toggleContactDiscoverability} accessibilityRole="button" accessibilityLabel={contactDiscoverable ? 'Turn off phone discoverability' : 'Let contacts find me'}>
@@ -4027,6 +4030,13 @@ const createStyles = (palette: typeof LIGHT_C) => {
   viewerClose:{position:'absolute',top:48,right:20,zIndex:2,width:42,height:42,borderRadius:22,backgroundColor:C.panel,alignItems:'center',justifyContent:'center'},
   videoPreview:{alignItems:'center',gap:12,padding:25},
   createPicker:{minHeight:220,borderWidth:1,borderColor:C.border,borderStyle:'dashed',borderRadius:18,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',gap:9,overflow:'hidden'},
+  createScroll:{paddingHorizontal:18,paddingTop:28,paddingBottom:34,gap:18},
+  createHero:{padding:19,borderRadius:25,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,gap:7,shadowColor:'#123B67',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
+  createKicker:{color:C.cyan,fontSize:10,fontWeight:'900',letterSpacing:2},
+  inboxRoot:{flex:1,backgroundColor:C.bg,paddingHorizontal:17,paddingTop:26,paddingBottom:16,gap:14},
+  inboxChatRoot:{paddingHorizontal:12,paddingTop:10,backgroundColor:C.bg},
+  inboxHeader:{minHeight:62,flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:'#123B67',shadowOpacity:0.07,shadowRadius:13,shadowOffset:{width:0,height:4},elevation:2},
+  inboxComposer:{flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,shadowColor:'#123B67',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:3},elevation:2},
   createPreview:{width:'100%',height:260},createVideoPreview:{width:'100%',height:220,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:8},
   createRemove:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-end'}, 
   });
