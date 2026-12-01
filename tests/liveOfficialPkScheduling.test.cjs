@@ -16,6 +16,9 @@ test("Official PK has a separate scheduled-request model and exact duration set"
   assert.match(sql, /create table if not exists public\.live_official_pk_requests/i);
   assert.match(sql, /duration_minutes integer not null check \(duration_minutes in \(5, 10, 15, 30\)\)/i);
   assert.match(sql, /scheduled_at timestamptz not null/i);
+  assert.match(sql, /selected_local_time timestamp without time zone/i);
+  assert.match(sql, /canonical_scheduled_at := selected_local_time at time zone selected_sender_timezone/i);
+  assert.match(sql, /daylight-saving transition/i);
   assert.match(sql, /sender_timezone text not null/i);
   assert.match(sql, /pg_timezone_names/);
   assert.match(sql, /pk_type in \('one_v_one', 'official'\)/);
@@ -43,6 +46,7 @@ test("Official PK start is scheduled, atomic, session-locked and reuses the Live
   assert.match(sql, /official_request_id/);
   assert.match(sql, /for update/);
   assert.match(sql, /mark_official_pk_unavailable_when_live_ends/);
+  assert.match(sql, /sync_official_pk_request_after_battle/);
   assert.match(sql, /revoke all on function public\.start_live_official_pk_server\(uuid,uuid\) from public,anon,authenticated/i);
   assert.match(sql, /grant execute on function public\.start_live_official_pk_server\(uuid,uuid\) to service_role/i);
 });
