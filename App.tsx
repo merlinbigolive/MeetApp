@@ -2564,7 +2564,7 @@ export default function App() {
             : <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape]}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
       </Pressable>
       {!!post.caption && <Text style={s.publishedCaption} numberOfLines={2}>{post.caption}</Text>}
-      <View style={s.inboxHeader}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
           <Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text>
@@ -3161,7 +3161,7 @@ export default function App() {
   const InboxScreen = () => (
     <View style={[s.inboxRoot, activeChat && s.inboxChatRoot]}>
       {activeChat ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={s.inboxHeader}>
           <Pressable onPress={() => { setActiveChat(null); setChatMessages([]); void loadInbox(); }} style={{ padding: 6 }}>
             <Ionicons name="arrow-back" size={23} color={C.text}/>
           </Pressable>
