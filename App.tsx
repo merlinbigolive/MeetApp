@@ -943,6 +943,7 @@ export default function App() {
     setProfileLoadStatus('loading');
     setProfileLoadError('');
     setLoadedProfileUserId('');
+    setPublicUserId(null);
     const loadCloudProfile = async () => {
       if (!supabase) {
         setProfileLoadError('Cloud profile service is not configured. Please check the app setup.');
@@ -1393,6 +1394,7 @@ export default function App() {
     if (!selectedProfile || !supabase) return;
     let active = true;
     setOtherVipProfile(null);
+    setOtherPublicUserId(null);
     const loadOtherProfile = async () => {
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
