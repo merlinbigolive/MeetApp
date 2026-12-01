@@ -728,6 +728,22 @@ export default function App() {
     try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
     catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
   };
+  const manageNotificationPermission = async () => {
+    try {
+      let permission = await Notifications.getPermissionsAsync();
+      if (!permission.granted && permission.status !== 'denied') permission = await Notifications.requestPermissionsAsync();
+      if (permission.granted) {
+        Alert.alert('Notifications enabled', 'MEEi is allowed to send notifications on this device. Individual notification types may still depend on your in-app settings.');
+        return;
+      }
+      Alert.alert('Notifications are off', 'Allow MEEi notifications in Android settings to receive alerts on this device.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => { void Linking.openSettings().catch(() => Alert.alert('Could not open settings', 'Please open Android Settings and allow notifications for MEEi.')); } },
+      ]);
+    } catch (error: any) {
+      Alert.alert('Could not check notifications', error?.message || 'Please try again.');
+    }
+  };
   const shareSupportDiagnostics = async () => {
     const details = [
       'MEEi support request',
@@ -3201,6 +3217,11 @@ export default function App() {
                   <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
                 </Pressable>
               </View>
+              <Pressable onPress={() => { void manageNotificationPermission(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="phone-portrait-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800', lineHeight: 21 }]}>Device notification permission</Text><Text style={[s.hint, { fontSize: 13, lineHeight: 19 }]}>Check or enable MEEi notifications in Android settings</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
             </View>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Appearance</Text>
