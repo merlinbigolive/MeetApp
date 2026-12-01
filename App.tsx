@@ -699,19 +699,23 @@ export default function App() {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
   const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
+  const privacySettingsRef = useRef<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem('@meei/privacy-settings-v1').then(raw => {
       if (!active || !raw) return;
       try {
         const saved = JSON.parse(raw) as Partial<Record<PrivacySettingKey, boolean>>;
-        setPrivacySettings({ ...DEFAULT_PRIVACY_SETTINGS, ...saved });
+        const restored = { ...DEFAULT_PRIVACY_SETTINGS, ...saved };
+        privacySettingsRef.current = restored;
+        setPrivacySettings(restored);
       } catch { /* Keep safe defaults when saved settings cannot be read. */ }
     }).catch(error => console.warn('Privacy settings could not be loaded:', error));
     return () => { active = false; };
   }, []);
   const togglePrivacySetting = async (key: PrivacySettingKey) => {
-    const next = { ...privacySettings, [key]: !privacySettings[key] };
+    const next = { ...privacySettingsRef.current, [key]: !privacySettingsRef.current[key] };
+    privacySettingsRef.current = next;
     setPrivacySettings(next);
     try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
     catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
