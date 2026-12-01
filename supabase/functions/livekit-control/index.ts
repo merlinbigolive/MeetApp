@@ -62,7 +62,8 @@ Deno.serve(async (request) => {
   // Keep operational protections on viewer, chat, moderation, heartbeat and PK actions.
   const livekitRateLimitActions = new Set([
     "join", "moderate", "heartbeat",
-    "pk_invite", "pk_respond", "pk_join", "pk_moderate", "pk_end", "pk_inbox", "chat_join",
+    "pk_invite", "pk_respond", "pk_join", "pk_moderate", "pk_end", "pk_inbox",
+    "official_pk_create", "official_pk_respond", "official_pk_start", "official_pk_inbox", "chat_join",
   ]);
   if (livekitRateLimitActions.has(action)) {
     const { data: rateAllowed, error: rateLimitError } = await authClient.rpc(
