@@ -1012,24 +1012,41 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   : chatMessages.length === 0 && <Text style={styles.liveChatHint}>Be the first to say hello!</Text>}
               </ScrollView>
             </View> : <Pressable accessibilityRole="button" accessibilityLabel="Show live comments" onPress={() => setShowLiveComments(true)} style={styles.liveChatToggle}><Text style={styles.liveChatToggleText}>Comments  ↗</Text></Pressable>}
-            {isCreator && <View style={styles.creatorLiveDock}>
-              <Pressable accessibilityRole="button" accessibilityLabel={showLiveComments ? "Hide comments" : "Show comments"} onPress={() => setShowLiveComments(value => !value)} style={styles.creatorDockButton}>
-                <Text style={styles.creatorDockIcon}>☷</Text><Text style={styles.creatorDockLabel}>Chat</Text>
+            <View style={styles.creatorLiveDock}>
+              <View style={styles.liveMessagePill}>
+                <TextInput
+                  value={chatDraft}
+                  onChangeText={setChatDraft}
+                  placeholder={isCreator ? "Write a Message" : "Write a Comment"}
+                  placeholderTextColor="#D1DCE8"
+                  maxLength={500}
+                  accessibilityLabel={isCreator ? "Write a Message" : "Write a Comment"}
+                  style={styles.liveMessageInput}
+                  returnKeyType="send"
+                  onSubmitEditing={sendLiveMessage}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Send live chat message"
+                  onPress={sendLiveMessage}
+                  disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)}
+                  style={styles.liveMessageSend}
+                >
+                  <Ionicons name="send" size={16} color="#FFFFFF" />
+                </Pressable>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open live menu" onPress={() => isCreator ? setShowCreatorTools(true) : Alert.alert("Live Menu", "Games, Filters and Main Inbox will be connected here as their in-Live routes are completed.")} style={styles.creatorDockButton}>
+                <Ionicons name="menu" size={25} color="#FFFFFF" />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open creator tools" onPress={() => setShowCreatorTools(true)} style={styles.creatorDockButton}>
-                <Text style={styles.creatorDockIcon}>✦</Text><Text style={styles.creatorDockLabel}>Tools</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Guest Live" onPress={() => Alert.alert("Guest Live", "Audio Guest and Video Guest invitations are not connected yet. No guest session will be started.")} style={styles.creatorDockButton}>
+                <Ionicons name="people-outline" size={24} color="#FFFFFF" />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open Live PK" disabled={!activeSessionId || pkBusy} onPress={() => void openPkPanel()} style={[styles.creatorDockButton, (!activeSessionId || pkBusy) && { opacity: 0.45 }]}>
-                <Text style={styles.creatorDockIcon}>PK</Text><Text style={styles.creatorDockLabel}>Battle</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open Live PK" disabled={!isCreator || !activeSessionId || pkBusy} onPress={() => isCreator && void openPkPanel()} style={[styles.creatorDockButton, (!isCreator || !activeSessionId || pkBusy) && { opacity: 0.45 }]}>
+                <View style={styles.pkMark}><Text style={styles.pkMarkBlue}>P</Text><Text style={styles.pkMarkPink}>K</Text></View>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Gifts unavailable" onPress={() => Alert.alert("Gifts are not active yet", "No Diamonds will be charged and no Beans will be credited until the verified ledger is ready.")} style={styles.creatorDockButton}>
-                <Text style={styles.creatorDockIcon}>🎁</Text><Text style={styles.creatorDockLabel}>Gift</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gifts unavailable" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.creatorDockButton}>
+                <Text style={styles.creatorDockGift}>🎁</Text>
               </Pressable>
-            </View>}
-            <View style={styles.liveChatComposer}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open gifts" onPress={() => Alert.alert("Gifts are not active yet", "MEEi Live gifts are not connected to a verified server-side Diamonds and Beans ledger yet. No balance will be charged.")} style={styles.giftButton}><Text style={styles.giftButtonText}>🎁</Text></Pressable>
-              <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Say something…" placeholderTextColor="#AFC0CF" maxLength={500} style={styles.liveChatInput} returnKeyType="send" onSubmitEditing={sendLiveMessage}/>
-              <Pressable onPress={sendLiveMessage} disabled={!chatDraft.trim() || chatBusy || (!isCreator && !chatMembershipId)} style={styles.liveChatSend}><Text style={styles.liveChatSendText}>{chatBusy ? "…" : "Send"}</Text></Pressable>
             </View>
             {isCreator && !activeSessionId && <Text style={styles.waiting}>Publishing camera… preparing Live discovery</Text>}
             {isCreator && !!activeSessionId && <Text style={styles.waiting}>Your broadcast is visible on MEEi Live.</Text>}
@@ -1635,14 +1652,15 @@ const styles = StyleSheet.create({
   liveChatHint: { color: "#FFFFFF", fontSize: 12, paddingVertical: 8 },
   liveGuidelinesNotice: { position: "absolute", left: 14, right: 14, zIndex: 55, backgroundColor: "#101820B8", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: "#FFFFFF30" },
   liveGuidelinesNoticeText: { color: "#FFFFFF", fontSize: 12, lineHeight: 17, fontWeight: "500" },
-  creatorLiveDock: { position: "absolute", left: 12, right: 12, bottom: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#071B31E8", borderRadius: 24, paddingHorizontal: 5, paddingVertical: 10, borderWidth: 1, borderColor: "#58B9FF88", shadowColor: "#168BE8", shadowOpacity: 0.24, shadowRadius: 18, shadowOffset: { width: 0, height: 5 }, elevation: 8 },
-  creatorDockButton: { flex: 1, minWidth: 0, minHeight: 48, alignItems: "center", justifyContent: "center", gap: 5, borderRadius: 16 },
-  creatorDockIcon: { color: "#A9DEFF", fontSize: 21, fontWeight: "900" },
-  creatorDockLabel: { color: "#F3F9FF", fontSize: 9, fontWeight: "900", letterSpacing: 0.25 },
-  liveChatComposer: { position: "absolute", left: 12, right: 12, bottom: 18, flexDirection: "row", alignItems: "center", gap: 7 },
-  liveChatInput: { flex: 1, minHeight: 40, maxHeight: 70, borderRadius: 20, paddingHorizontal: 14, color: "#FFFFFF", backgroundColor: "#FFFFFF22", borderWidth: 1, borderColor: "#FFFFFF44" },
-  liveChatSend: { backgroundColor: "#168BE8", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 11 },
-  liveChatSendText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  creatorLiveDock: { position: "absolute", left: 10, right: 10, bottom: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#101E2FEF", borderRadius: 22, paddingHorizontal: 7, paddingVertical: 8, borderWidth: 1, borderColor: "#D6B45D88", shadowColor: "#000000", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 10, gap: 4 },
+  liveMessagePill: { flex: 1.8, minWidth: 0, height: 38, flexDirection: "row", alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: "#D7E2EE88", backgroundColor: "#FFFFFF18", paddingLeft: 10, paddingRight: 5 },
+  liveMessageInput: { flex: 1, minWidth: 0, color: "#FFFFFF", fontSize: 11, fontWeight: "600", paddingVertical: 0 },
+  liveMessageSend: { width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: "#168BE8" },
+  creatorDockButton: { flex: 0.62, minWidth: 0, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 13 },
+  pkMark: { flexDirection: "row", alignItems: "center" },
+  pkMarkBlue: { color: "#32B9FF", fontSize: 22, fontWeight: "900", letterSpacing: -1 },
+  pkMarkPink: { color: "#FF4D91", fontSize: 22, fontWeight: "900", letterSpacing: -1 },
+  creatorDockGift: { fontSize: 23 },
   profileBackdrop: { flex: 1, backgroundColor: "#0009", justifyContent: "center", padding: 22 },
   profileCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, gap: 14, borderWidth: 1, borderColor: "#DCE7F5" },
   profileCardTop: { flexDirection: "row", alignItems: "center", gap: 11 },
