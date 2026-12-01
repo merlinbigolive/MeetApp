@@ -709,7 +709,7 @@ export default function App() {
   const shareSettingsPage = async (slug: string, title: string) => {
     const url = `meetapp://settings/${slug}`;
     try {
-      await Share.share({ message: `${title} on MEEi\\n${url}`, title: `Share ${title}` });
+      await Share.share({ message: `${title} on MEEi\n${url}`, title: `Share ${title}` });
     } catch (error: any) {
       Alert.alert('Could not share page', error?.message || 'Please try again.');
     }
@@ -720,7 +720,7 @@ export default function App() {
       const match = url.match(/^meetapp:\/\/settings\/([a-z-]+)\/?$/i);
       if (!match) return;
       const page = match[1].toLowerCase();
-      setSettingsVisible(false);
+      setSettingsVisible(page === 'settings');
       setPrivacyVisible(page === 'privacy');
       setHelpVisible(page === 'help-support');
       setCacheVisible(page === 'storage-cache');
@@ -3219,7 +3219,7 @@ export default function App() {
               <Ionicons name="settings-outline" size={23} color={C.text}/>
               <Text style={s.pageTitle}>Settings</Text>
             </View>
-            <Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable onPress={() => { void shareSettingsPage('settings', 'Settings'); }} accessibilityRole="button" accessibilityLabel="Share Settings page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 7 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
             <View style={{ gap: 10 }}>
