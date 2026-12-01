@@ -33,7 +33,7 @@ type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create'
 type PrivacySettingKey = 'hideLocation' | 'hideOnlineStatus' | 'hideDeviceModel' | 'hideRecentActiveTime' | 'hideRealmatch' | 'hideTestingGameplay' | 'hideStreamTime' | 'doNotDisturbStrangers' | 'collapseStrangerMessages' | 'rejectStrangerPk' | 'allowLiveRecording' | 'closeProfileScreenshots';
 const DEFAULT_PRIVACY_SETTINGS: Record<PrivacySettingKey, boolean> = { hideLocation: false, hideOnlineStatus: false, hideDeviceModel: false, hideRecentActiveTime: false, hideRealmatch: false, hideTestingGameplay: false, hideStreamTime: false, doNotDisturbStrangers: false, collapseStrangerMessages: false, rejectStrangerPk: false, allowLiveRecording: false, closeProfileScreenshots: false };
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
-type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
+type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number; comment_count: number; creator_username?: string; creator_display_name?: string };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
 type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; view_count: number; viewer_liked: boolean; comment_count: number; media: Media };
 
@@ -1262,20 +1262,30 @@ export default function App() {
         return;
       }
       const rows = (data || []) as SearchVideo[];
-      setPublicVideos(rows);
-      if (rows.length) {
-        const { data: likedRows, error: likedError } = await supabase!.from('post_likes')
-          .select('post_id').in('post_id', rows.map(row => row.id));
-        if (!active) return;
-        if (likedError) {
-          Alert.alert('Could not load likes', likedError.message);
-          setLikedVideoIds([]);
-        } else {
-          setLikedVideoIds((likedRows || []).map(row => row.post_id));
-        }
-      } else {
-        setLikedVideoIds([]);
-      }
+      const viewerSession = await supabase!.auth.getSession();
+      if (!active) return;
+      const viewerId = viewerSession.data.session?.user.id;
+      const [likedResult, commentCounts, creatorResult] = await Promise.all([
+        rows.length && viewerId
+          ? supabase!.from('post_likes').select('post_id').eq('user_id', viewerId).in('post_id', rows.map(row => row.id))
+          : Promise.resolve({ data: [], error: null }),
+        fetchPostCommentCounts(rows.map(row => row.id)),
+        rows.length
+          ? supabase!.from('profiles').select('id, username, display_name').in('id', [...new Set(rows.map(row => row.user_id))])
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!active) return;
+      if (likedResult.error) Alert.alert('Could not load likes', likedResult.error.message);
+      const likedIds = (likedResult.data || []).map((row: any) => row.post_id);
+      setLikedVideoIds(likedIds);
+      const creatorsById = new Map<string, any>((creatorResult.data || []).map((profile: any) => [profile.id, profile]));
+      const enrichedRows = rows.map(row => ({
+        ...row,
+        comment_count: commentCounts[row.id] || 0,
+        creator_username: creatorsById.get(row.user_id)?.username || 'creator',
+        creator_display_name: creatorsById.get(row.user_id)?.display_name || 'MEEi Creator',
+      }));
+      setPublicVideos(enrichedRows);
       const entries = await Promise.all(rows.map(async row => {
         const { data: signed, error: signedError } = await supabase!.storage.from('usay-media').createSignedUrl(row.media_path, 60 * 60);
         return signedError || !signed?.signedUrl ? null : [row.id, signed.signedUrl] as const;
@@ -1790,6 +1800,7 @@ export default function App() {
     if (error) { Alert.alert('Could not add comment', error.message); return; }
     setCommentDraft('');
     setFeedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
+    setPublicVideos(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     setOwnPublishedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     setOtherPublishedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     void loadPostComments(post.id);
@@ -3221,14 +3232,30 @@ export default function App() {
 
   const LongVideosScreen = () => {
     const videos = publicVideos.filter(video => video.content_category === 'videos' || video.content_category === 'cinema');
-    return <ScrollView contentContainerStyle={s.longVideosScroll}>
+    return <ScrollView contentContainerStyle={s.longVideosScroll} showsVerticalScrollIndicator={false}>
       <View style={s.feedHeader}><View><Text style={s.pageTitle}>Videos</Text><Text style={s.searchSubtitle}>Long-form videos from MEEi creators</Text></View><View style={s.searchHeaderIcon}><Ionicons name="play" size={20} color={C.cyan}/></View></View>
       <View style={s.searchBox}><Ionicons name="search" size={19} color={C.muted}/><TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder="Search long videos, topics or creators" placeholderTextColor={C.muted} style={s.searchInput}/>{!!profileSearch && <Pressable onPress={()=>setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}</View>
       {loadingVideos ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos…</Text></View> : videos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="film-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>No long videos yet</Text><Text style={s.hint}>Public long-form videos will appear here.</Text></View> :
-        videos.map(video=><Pressable key={video.id} onPress={()=>{const uri=videoUrls[video.id];if(uri){void supabase?.rpc('record_public_post_view',{target_post_id:video.id});setViewer({uri,type:'video',storagePath:video.media_path});}}} style={s.longVideoCard}>
-          {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
-          <View style={{flex:1,gap:5}}><Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text><Text style={s.personUsername}>{video.view_count.toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</Text><Text style={s.personBio}>MEEi creator video</Text></View>
-        </Pressable>)}
+        videos.map(video=><View key={video.id} style={s.longVideoCard}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Play video by @' + video.creator_username} onPress={()=>{const uri=videoUrls[video.id];if(uri){void recordPostView(video.id);setViewer({uri,type:'video',storagePath:video.media_path});}}>
+            {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
+          </Pressable>
+          <View style={{flex:1,gap:5,paddingTop:10}}>
+            <Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text>
+            <Text style={s.personUsername}>@{video.creator_username} · {new Date(video.created_at).toLocaleDateString()}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:18,marginTop:4}}>
+              <Text style={s.personUsername}><Ionicons name="eye-outline" size={14} color={C.muted}/> {video.view_count.toLocaleString()} views</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Like video, ' + video.like_count + ' likes'} disabled={likeBusyIds.includes(video.id)} onPress={()=>void toggleVideoLike(video)} style={{flexDirection:'row',alignItems:'center',gap:5}}>
+                <Ionicons name={likedVideoIds.includes(video.id) ? 'heart' : 'heart-outline'} size={16} color={likedVideoIds.includes(video.id) ? C.pink : C.muted}/>
+                <Text style={s.personUsername}>{video.like_count.toLocaleString()}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={'View comments, ' + video.comment_count + ' comments'} onPress={()=>openPostComments({ ...video, post_type:'video', visibility:'public', viewer_liked:likedVideoIds.includes(video.id), media:{uri:videoUrls[video.id] || '',type:'video',storagePath:video.media_path} } as PublishedPost)} style={{flexDirection:'row',alignItems:'center',gap:5}}>
+                <Ionicons name="chatbubble-outline" size={15} color={C.muted}/>
+                <Text style={s.personUsername}>{video.comment_count.toLocaleString()}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>)}
     </ScrollView>;
   };
 
