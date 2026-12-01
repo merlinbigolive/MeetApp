@@ -4,6 +4,8 @@ Status: approved product requirement; implementation and device validation pendi
 
 ## User-facing behavior
 
+- When the creator taps **Start Live**, first connect the camera to LiveKit and verify that the room is connected and the creator's local camera track is published. Only then show a centered, smoothly scaling and fading **3 → 2 → 1** countdown (one second per number). Activate Live discovery only after the countdown completes. If the room disconnects or the local camera track disappears before completion, cancel the countdown and do not activate the broadcast. The server independently verifies the creator's published video track when activation is requested.
+
 - Before the creator taps **Start Live**, show a real-time front-camera preview with title/country controls and a clear Start Live action.
 - The preview must use the same camera, orientation, crop, mirror behavior and visual processing intended for the outgoing Live stream. Avoid a preview that looks different from what viewers receive.
 - Camera framing must remain fixed. Do not implement face-follow, auto-pan, auto-reframe, subject tracking that moves the frame, or any automatic camera movement.
