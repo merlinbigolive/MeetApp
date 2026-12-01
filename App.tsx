@@ -1632,7 +1632,7 @@ export default function App() {
       mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 0.85,
-      videoMaxDuration: 900,
+      videoMaxDuration: createCategory === 'videos' ? 900 : 60,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
