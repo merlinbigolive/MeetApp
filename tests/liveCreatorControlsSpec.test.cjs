@@ -7,10 +7,21 @@ const spec = fs.readFileSync(
   path.join(__dirname, "..", "docs", "MEEI_LIVE_CREATOR_CONTROLS_AND_OFFICIAL_PK.md"),
   "utf8",
 );
+const liveSource = fs.readFileSync(path.join(__dirname, "..", "LiveBroadcastModal.tsx"), "utf8");
 
-test("creator live toolbar and guest modes remain specified", () => {
-  for (const item of ["Message", "Three-line Menu", "Music List", "Filters", "Guest Live", "Audio Guest", "Video Guest", "Gift Box"]) {
-    assert.ok(spec.includes(item), `Missing approved creator control: ${item}`);
+test("shared creator/viewer Live navigation and composer labels remain specified", () => {
+  for (const item of ["Write a Message", "Write a Comment", "Three-line Menu", "GAMES", "FILTERS", "MAIN INBOX", "Guest Live", "Audio Guest", "Video Guest", "Gift Box"]) {
+    assert.ok(spec.includes(item), `Missing approved Live control: ${item}`);
+  }
+  assert.match(liveSource, /<View style={styles\.creatorLiveDock}>/);
+  assert.match(liveSource, /placeholder={isCreator \? "Write a Message" : "Write a Comment"}/);
+  assert.match(liveSource, /<Text style={styles\.pkMarkBlue}>P<\/Text><Text style={styles\.pkMarkPink}>K<\/Text>/);
+  assert.doesNotMatch(liveSource, /creatorDockLabel/);
+});
+
+test("Live comment replies remain public, threaded, and moderation-aware", () => {
+  for (const item of ["@username", "public Live chat", "block, mute, kick, deletion, and moderation restrictions", "server-authoritative"]) {
+    assert.ok(spec.includes(item), `Missing Live reply safety requirement: ${item}`);
   }
 });
 
