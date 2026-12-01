@@ -22,6 +22,7 @@ test("Official PK has a separate scheduled-request model and exact duration set"
   assert.match(sql, /sender_timezone text not null/i);
   assert.match(sql, /pg_timezone_names/);
   assert.match(sql, /pk_type in \('one_v_one', 'official'\)/);
+  assert.match(sql, /pk_type='official' and official_request_id is not null/);
   assert.match(sql, /duration_minutes in \(3, 5, 10, 15, 30\)/);
   assert.match(core, /selected_duration_minutes not in \(3,5,10,15\)/);
 });
