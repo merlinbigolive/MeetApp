@@ -18,19 +18,19 @@ test("creator countdown waits for LiveKit connection and a local camera track", 
 test("server independently verifies the creator's published camera at activation", () => {
   const activate = control.indexOf('if (action === "activate")');
   assert.ok(activate >= 0, "activation action must exist");
-  assert.match(control.slice(activate, activate + 1100), /rooms\\.listParticipants\\(roomName\\)/);
-  assert.match(control.slice(activate, activate + 1100), /hasVideoTrack\\(creator\\)/);
+  assert.match(control.slice(activate, activate + 1100), /rooms\.listParticipants\(roomName\)/);
+  assert.match(control.slice(activate, activate + 1100), /hasVideoTrack\(creator\)/);
   assert.doesNotMatch(control, /action === "ready"/);
 });
 
-test("countdown is centered and Live activation is delayed until after 3-2-1", () => {
+test("countdown is centered, animated and delays Live activation until after 3-2-1", () => {
   assert.match(live, /setCountdown\(3\)/);
   assert.match(live, /setCountdown\(2\)/);
   assert.match(live, /setCountdown\(1\)/);
   assert.match(live, /\}, 3000\)/);
   assert.match(live, /countdownOverlay/);
   assert.match(live, /countdownNumber/);
-  assert.match(live, /Animated\\.spring/);
-  assert.match(live, /Animated\\.parallel/);
-  assert.match(design, /centered, smooth \*\*3 → 2 → 1\*\* countdown/);
+  assert.match(live, /Animated\.spring/);
+  assert.match(live, /Animated\.parallel/);
+  assert.match(design, /centered, smoothly scaling and fading \*\*3 → 2 → 1\*\* countdown/);
 });
