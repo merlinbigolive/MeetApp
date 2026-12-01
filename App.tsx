@@ -126,6 +126,9 @@ function ProfileEdgeGallery({ media, onOpen, emptyMessage = 'No profile media ye
   const [activeIndex, setActiveIndex] = useState(0);
   const galleryRef = useRef<ScrollView | null>(null);
   const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, PROFILE_MEDIA_GALLERY_LIMIT);
+  useEffect(() => {
+    setActiveIndex(current => available.length ? Math.min(Math.max(current, 0), available.length - 1) : 0);
+  }, [available.length]);
   const height = Math.min(520, Math.max(420, Math.round(width * 1.18)));
   const archOpeningWidth = Math.round(width * 0.56);
   useEffect(() => {
