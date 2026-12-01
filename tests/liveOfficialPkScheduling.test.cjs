@@ -63,6 +63,7 @@ test("LiveKit endpoint checks publishing before create, accept and scheduled sta
   assert.match(edge, /start_live_official_pk_server/);
   assert.match(edge, /hasVideoTrack\(creator\)/);
   assert.match(edge, /status: "unavailable"/);
+  assert.match(edge, /status: "expired"[\\s\\S]*?scheduled_at/);
   assert.match(edge, /official_pk_create.*official_pk_respond.*official_pk_start.*official_pk_inbox/);
 });
 
