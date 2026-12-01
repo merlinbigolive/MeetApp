@@ -44,7 +44,7 @@ test("Official PK start is scheduled, atomic, session-locked and reuses the Live
   assert.match(sql, /req\.status<>'accepted'/);
   assert.match(sql, /req\.scheduled_at>now\(\)/);
   assert.match(sql, /live_pk_session_locks/);
-  assert.match(sql, /'active'[\\s\\S]*'official'/);
+  assert.match(sql, /'active'[\s\S]*'official'/);
   assert.match(sql, /official_request_id/);
   assert.match(sql, /for update/);
   assert.match(sql, /mark_official_pk_unavailable_when_live_ends/);
