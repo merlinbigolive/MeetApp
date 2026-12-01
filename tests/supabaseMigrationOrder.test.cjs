@@ -41,7 +41,7 @@ test('rate-limit runbook keeps the allowlist synchronization migration last', ()
     'supabase_meei_rate_limit_action_allowlist_fix.sql'
   ], 'Rate-limit order');
   assert.match(runbook, /\*\*must be last\*\*/i);
-  assert.match(runbook, /Never apply one of those older definitions after step 8/i);
+  assert.match(runbook, /Never apply one of those older definitions after step 9/i);
   assert.match(runbook, /do not apply it twice unnecessarily/i);
 });
 
