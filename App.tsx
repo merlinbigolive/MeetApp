@@ -41,7 +41,8 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
+type ProfileSocialLinks = { facebook: string; instagram: string; snapchat: string; youtube: string; x: string };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; facebook_url?: string | null; instagram_url?: string | null; snapchat_url?: string | null; youtube_url?: string | null; x_url?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -548,6 +549,9 @@ export default function App() {
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
+  const [socialLinks, setSocialLinks] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+  const [socialLinksDraft, setSocialLinksDraft] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+  const [socialLinksVisible, setSocialLinksVisible] = useState(false);
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -987,6 +991,19 @@ export default function App() {
         setUsername(profileForm.username);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
+        const { data: socialData, error: socialError } = await supabase.from('profiles')
+          .select('facebook_url, instagram_url, snapchat_url, youtube_url, x_url')
+          .eq('id', userId).maybeSingle();
+        if (!active) return;
+        const loadedSocialLinks = {
+          facebook: String(socialData?.facebook_url || ''),
+          instagram: String(socialData?.instagram_url || ''),
+          snapchat: String(socialData?.snapchat_url || ''),
+          youtube: String(socialData?.youtube_url || ''),
+          x: String(socialData?.x_url || ''),
+        };
+        setSocialLinks(loadedSocialLinks);
+        if (socialError) console.warn('Social profile links are unavailable until the social links migration is applied:', socialError.message);
         setOccupation(profileForm.occupation);
         setAccountType(profileForm.accountType);
         setBusinessName(profileForm.businessName);
@@ -2585,6 +2602,55 @@ export default function App() {
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
   };
 
+  const openProfileSocialLink = (raw: string) => {
+    const value = String(raw || '').trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(value)) {
+      Alert.alert('Social link unavailable', 'This profile link is not a valid web address.');
+      return;
+    }
+    import('react-native').then(({ Linking }) => Linking.openURL(value).catch(() => Alert.alert('Social link', 'This social link could not be opened.')));
+  };
+
+  const saveSocialLinks = async () => {
+    const client = supabase;
+    if (!client || !currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+      Alert.alert('Cannot save links', 'Your signed-in profile could not be verified. Please reopen your profile and try again.');
+      return;
+    }
+    const normalized: ProfileSocialLinks = { facebook: '', instagram: '', snapchat: '', youtube: '', x: '' };
+    for (const key of Object.keys(normalized) as (keyof ProfileSocialLinks)[]) {
+      const raw = socialLinksDraft[key].trim();
+      if (!raw) continue;
+      const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      if (url.length > 2048 || !/^https?:\/\/[^\s]+$/i.test(url)) {
+        Alert.alert('Invalid social link', `Please enter a valid ${key === 'x' ? 'X' : key} URL or leave it blank.`);
+        return;
+      }
+      normalized[key] = url;
+    }
+    const { data, error } = await client.from('profiles').update({
+      facebook_url: normalized.facebook || null,
+      instagram_url: normalized.instagram || null,
+      snapchat_url: normalized.snapchat || null,
+      youtube_url: normalized.youtube || null,
+      x_url: normalized.x || null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', currentUserId).select('id').maybeSingle();
+    if (error) {
+      Alert.alert('Social links not saved', error.message);
+      return;
+    }
+    if (!data) {
+      Alert.alert('Social links not saved', 'Your profile could not be verified for this update.');
+      return;
+    }
+    setSocialLinks(normalized);
+    setSocialLinksVisible(false);
+    Alert.alert('Social links saved', 'Your public social links have been updated.');
+  };
+
+
+
   const MediaTile = ({ media, onPress, onRemove, label, uploading = false }: {
     media?: Media; onPress: () => void; onRemove?: () => void; label: string; uploading?: boolean;
   }) => (
@@ -2648,7 +2714,7 @@ export default function App() {
     setVipMarqueeEnabled(nextEnabled);
   };
 
-  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, username: profileUsername, publicUserId: profilePublicUserId, isOwnProfile: profileIsOwn = false, onChangePublicId, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, socialLinks: profileSocialLinks, onManageSocialLinks, onOpenSocialLink, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, username: profileUsername, publicUserId: profilePublicUserId, isOwnProfile: profileIsOwn = false, onChangePublicId, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username?: string;
@@ -2658,6 +2724,9 @@ export default function App() {
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
+    socialLinks?: ProfileSocialLinks;
+    onManageSocialLinks?: () => void;
+    onOpenSocialLink?: (url: string) => void;
     accountLabel?: string;
     privateLabel?: string;
     businessName?: string | null;
@@ -2706,6 +2775,19 @@ export default function App() {
         {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
+        {(profileSocialLinks && Object.values(profileSocialLinks).some(Boolean)) || onManageSocialLinks ? <View style={{ width: '100%', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1.2 }}>SOCIAL LINKS</Text>
+            {onManageSocialLinks ? <Pressable onPress={onManageSocialLinks} accessibilityRole="button" accessibilityLabel="Manage social links" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: C.accentSoft }}><Ionicons name="create-outline" size={13} color={C.cyan}/><Text style={{ color: C.cyan, fontSize: 10, fontWeight: '900' }}>EDIT</Text></Pressable> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 11 }}>
+            {!!profileSocialLinks?.facebook && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.facebook)} accessibilityRole="link" accessibilityLabel="Facebook" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-facebook" size={20} color="#1877F2"/></Pressable>}
+            {!!profileSocialLinks?.instagram && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.instagram)} accessibilityRole="link" accessibilityLabel="Instagram" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-instagram" size={20} color="#D94B91"/></Pressable>}
+            {!!profileSocialLinks?.snapchat && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.snapchat)} accessibilityRole="link" accessibilityLabel="Snapchat" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-snapchat" size={20} color="#D6B900"/></Pressable>}
+            {!!profileSocialLinks?.youtube && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.youtube)} accessibilityRole="link" accessibilityLabel="YouTube" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-youtube" size={20} color="#FF3333"/></Pressable>}
+            {!!profileSocialLinks?.x && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.x)} accessibilityRole="link" accessibilityLabel="X Link" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>𝕏</Text></Pressable>}
+          </View>
+        </View> : null}
         {vipActive && (marqueeEnabled || canEditMarquee) ? <View style={{ marginTop: 12, marginBottom: 2, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#B78BFF66', backgroundColor: '#B78BFF12' }}>
           {marqueeEnabled && !!marqueeText ? <VipMarqueeText text={marqueeText} /> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
           {canEditMarquee ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}>
@@ -2775,6 +2857,9 @@ export default function App() {
       bio={bio}
       website={website}
       onWebsitePress={openWebsite}
+      socialLinks={socialLinks}
+      onManageSocialLinks={() => { setSocialLinksDraft(socialLinks); setSocialLinksVisible(true); }}
+      onOpenSocialLink={openProfileSocialLink}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
       businessName={accountType === 'business' ? businessName : undefined}
       businessCategory={businessCategory}
@@ -2853,6 +2938,8 @@ export default function App() {
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         onWebsitePress={openOtherWebsite}
+        socialLinks={{ facebook: selectedProfile.facebook_url || '', instagram: selectedProfile.instagram_url || '', snapchat: selectedProfile.snapchat_url || '', youtube: selectedProfile.youtube_url || '', x: selectedProfile.x_url || '' }}
+        onOpenSocialLink={openProfileSocialLink}
         accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
         businessName={selectedProfile.business_name}
@@ -3841,6 +3928,29 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
               <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }, { marginTop: 18 }]} disabled={savingProfile} onPress={saveProfile}>
                 <Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save Profile'}</Text>
               </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={socialLinksVisible} transparent animationType="slide" onRequestClose={() => setSocialLinksVisible(false)}>
+        <View style={s.modalShade}>
+          <View style={[s.editSheet, { maxHeight: '88%' }]}>
+            <View style={s.modalTop}>
+              <View><Text style={s.sectionTitle}>Social Links</Text><Text style={s.hint}>Only links you add will appear on your public profile.</Text></View>
+              <Pressable onPress={() => setSocialLinksVisible(false)} accessibilityRole="button" accessibilityLabel="Close Social Links"><Ionicons name="close" size={24} color={C.text}/></Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              {([
+                ['facebook', 'Facebook URL', 'https://facebook.com/yourprofile'],
+                ['instagram', 'Instagram URL', 'https://instagram.com/yourprofile'],
+                ['snapchat', 'Snapchat URL', 'https://snapchat.com/add/username'],
+                ['youtube', 'YouTube URL', 'https://youtube.com/@yourchannel'],
+                ['x', 'X Link', 'https://x.com/username'],
+              ] as const).map(([key, label, placeholder]) => <View key={key} style={s.field}>
+                <Text style={s.fieldLabel}>{label}</Text>
+                <TextInput value={socialLinksDraft[key]} onChangeText={value => setSocialLinksDraft(previous => ({ ...previous, [key]: value }))} autoCapitalize="none" keyboardType="url" placeholder={placeholder} placeholderTextColor={C.muted} style={s.input}/>
+              </View>)}
+              <Pressable style={[s.primary, { marginTop: 10 }]} onPress={() => void saveSocialLinks()}><Text style={s.primaryText}>Save Social Links</Text></Pressable>
             </ScrollView>
           </View>
         </View>
