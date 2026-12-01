@@ -177,19 +177,6 @@ Deno.serve(async (request) => {
       });
     }
 
-    if (action === "ready") {
-      const roomName = String(body.room_name || "");
-      if (!roomName.startsWith(`meei-${user.id}-`)) {
-        return json({ error: "Invalid Live room." }, 403);
-      }
-      const participants = await rooms.listParticipants(roomName);
-      const creator = participants.find((participant: any) => participant.identity === user.id);
-      if (!creator || !hasVideoTrack(creator)) {
-        return json({ ready: false, error: "Camera video or Live connection is not ready yet." }, 409);
-      }
-      return json({ ready: true });
-    }
-
     if (action === "activate") {
       const roomName = String(body.room_name || "");
       const title = String(body.title || "").trim().slice(0, 120);
