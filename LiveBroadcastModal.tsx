@@ -876,38 +876,78 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
           </ScrollView>
         </SafeAreaView>
       ) : (
-      <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
-        <StatusBar barStyle="light-content" backgroundColor="#071522" />
-        {!credentials && <View style={styles.header}>
-          <Text style={styles.headerTitle}>{isCreator ? "Go Live" : "Joining Live"}</Text>
-          <Pressable onPress={finishLive} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
-        </View>}
+      <SafeAreaView edges={[]} style={styles.root}>
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         {!credentials ? (
-          <ScrollView contentContainerStyle={styles.form}>
-            {busy ? <ActivityIndicator size="large" color="#168BE8" /> : <>
-              <View style={styles.hero}><Text style={styles.heroIcon}>●</Text><Text style={styles.heroTitle}>{isCreator ? "Start a live video" : "Connecting to creator…"}</Text><Text style={styles.heroText}>Broadcast to your MEEi audience in real time.</Text></View>
-              {isCreator && <>
-                <Text style={styles.label}>Camera Preview</Text>
-                <View style={styles.previewFrame}>
-                  {previewTrack ? <NativeRTCView streamURL={(previewTrack.mediaStream as unknown as { toURL?: () => string } | undefined)?.toURL?.() ?? ""} objectFit="cover" style={styles.previewVideo} /> : (
-                    <View style={styles.cameraPlaceholder}>
-                      <ActivityIndicator color="#FFFFFF" />
-                      <Text style={styles.cameraText}>{previewStatus === "error" ? "Camera preview unavailable" : "Preparing your camera…"}</Text>
-                    </View>
-                  )}
-                  <View style={styles.previewStatusPill}><Text style={styles.previewStatusText}>{previewStatus === "ready" ? "CAMERA READY" : previewStatus === "error" ? "CAMERA ERROR" : "CHECKING CAMERA"}</Text></View>
+          isCreator ? (
+            <View style={styles.previewFullScreenRoot}>
+              {previewTrack ? (
+                <NativeRTCView
+                  streamURL={(previewTrack.mediaStream as unknown as { toURL?: () => string } | undefined)?.toURL?.() ?? ""}
+                  objectFit="cover"
+                  style={styles.previewFullScreenVideo}
+                />
+              ) : (
+                <View style={styles.previewFullScreenPlaceholder}>
+                  <ActivityIndicator size="large" color="#D6B45D" />
+                  <Text style={styles.cameraText}>{previewStatus === "error" ? "Camera preview unavailable" : "Preparing your camera…"}</Text>
+                  {previewStatus === "error" && <Pressable onPress={() => setPreviewRetryKey(value => value + 1)} style={styles.previewRetry}><Text style={styles.previewRetryText}>Retry Camera</Text></Pressable>}
                 </View>
-                {previewStatus === "error" && <Pressable onPress={() => setPreviewRetryKey(value => value + 1)} style={styles.previewRetry}><Text style={styles.previewRetryText}>Retry Camera</Text></Pressable>}
-                <Text style={styles.note}>Check your framing before going Live. Your preview camera will be reused for the broadcast.</Text>
-                <Text style={styles.label}>Live title</Text>
-                <TextInput value={title} onChangeText={setTitle} maxLength={120} placeholder="What are you going live about?" style={styles.input} />
-                <Text style={styles.label}>Your home country</Text>
-                <Text style={styles.note}>{countryName} ({countryCode}) · Set in your MEEi profile and used for Live discovery.</Text>
-                <Pressable onPress={startLive} disabled={busy || previewStatus !== "ready"} style={[styles.primary, (busy || previewStatus !== "ready") && styles.primaryDisabled]}><Text style={styles.primaryText}>{busy ? "Preparing Live…" : "Start Live"}</Text></Pressable>
-                <Text style={styles.note}>Camera access is checked before Live. Microphone access is requested when you start the broadcast.</Text>
-              </>}
-            </>}
-          </ScrollView>
+              )}
+              <View pointerEvents="none" style={styles.previewFullScreenScrim} />
+              <View style={[styles.previewTopBar, { paddingTop: Math.max(14, safeAreaInsets.top + 8) }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close Go Live" onPress={finishLive} style={styles.previewCloseButton}>
+                  <Ionicons name="close" size={24} color="#FFFFFF" />
+                </Pressable>
+                <View style={styles.previewTopTitle}>
+                  <Text style={styles.previewEyebrow}>MEEi CREATOR STUDIO</Text>
+                  <Text style={styles.previewHeading}>Camera Preview</Text>
+                </View>
+                <View style={styles.previewStatusPill}>
+                  <View style={[styles.previewStatusDot, previewStatus === "ready" ? styles.previewStatusDotReady : null]} />
+                  <Text style={styles.previewStatusText}>{previewStatus === "ready" ? "READY" : previewStatus === "error" ? "ERROR" : "CHECKING"}</Text>
+                </View>
+              </View>
+              <View style={[styles.previewBottomPanel, { paddingBottom: Math.max(18, safeAreaInsets.bottom + 12) }]}>
+                <Text style={styles.previewPanelLabel}>LIVE TITLE</Text>
+                <TextInput
+                  value={title}
+                  onChangeText={setTitle}
+                  maxLength={120}
+                  placeholder="What are you going live about?"
+                  placeholderTextColor="#AAB7C5"
+                  returnKeyType="done"
+                  style={styles.previewTitleInput}
+                />
+                <View style={styles.previewCountryPill}>
+                  <Ionicons name="location-outline" size={16} color="#D6B45D" />
+                  <Text style={styles.previewCountryText}>{countryName} ({countryCode})</Text>
+                  <Text style={styles.previewCountryHint}>HOME COUNTRY</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={startLive}
+                  disabled={busy || previewStatus !== "ready"}
+                  style={[styles.previewStartButton, (busy || previewStatus !== "ready") && styles.primaryDisabled]}
+                >
+                  {busy ? <ActivityIndicator color="#101E2F" /> : <Ionicons name="radio-outline" size={19} color="#101E2F" />}
+                  <Text style={styles.previewStartText}>{busy ? "PREPARING LIVE…" : "GO LIVE"}</Text>
+                </Pressable>
+                <Text style={styles.previewPrivacyNote}>Your preview camera will be reused for the broadcast. Microphone access starts when you go Live.</Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.root}>
+              <View style={styles.header}>
+                <Text style={styles.headerTitle}>Joining Live</Text>
+                <Pressable onPress={finishLive} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+              </View>
+              <View style={styles.cameraPlaceholder}>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.cameraText}>Connecting to creator…</Text>
+              </View>
+            </View>
+          )
         ) : (
           <View style={styles.room}>
             <View style={pkOpponentCredentials ? styles.pkVideoRow : styles.videoStageSingle}>
@@ -1600,6 +1640,27 @@ const styles = StyleSheet.create({
   primaryDisabled: { opacity: 0.45 },
   previewFrame: { height: 330, width: "100%", overflow: "hidden", borderRadius: 18, backgroundColor: "#000000", borderWidth: 1, borderColor: "#294358", position: "relative" },
   previewVideo: { flex: 1, width: "100%" },
+  previewFullScreenRoot: { flex: 1, backgroundColor: "#050B12", overflow: "hidden" },
+  previewFullScreenVideo: { ...StyleSheet.absoluteFillObject },
+  previewFullScreenPlaceholder: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 14, backgroundColor: "#071522" },
+  previewFullScreenScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: "#00000022" },
+  previewTopBar: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 12 },
+  previewCloseButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#071522B8", borderWidth: 1, borderColor: "#FFFFFF38", alignItems: "center", justifyContent: "center" },
+  previewTopTitle: { flex: 1, gap: 2 },
+  previewEyebrow: { color: "#D6B45D", fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
+  previewHeading: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
+  previewStatusPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: "#071522C9", borderWidth: 1, borderColor: "#FFFFFF38" },
+  previewStatusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#E3A24B" },
+  previewStatusDotReady: { backgroundColor: "#43D39E" },
+  previewBottomPanel: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 34, backgroundColor: "#071522E8", borderTopWidth: 1, borderTopColor: "#D6B45D66", gap: 11 },
+  previewPanelLabel: { color: "#D6B45D", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 },
+  previewTitleInput: { color: "#FFFFFF", fontSize: 16, fontWeight: "700", backgroundColor: "#FFFFFF12", borderWidth: 1, borderColor: "#FFFFFF35", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 13 },
+  previewCountryPill: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: 13, backgroundColor: "#FFFFFF10", borderWidth: 1, borderColor: "#FFFFFF24" },
+  previewCountryText: { flex: 1, color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  previewCountryHint: { color: "#AAB7C5", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  previewStartButton: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 17, backgroundColor: "#D6B45D", marginTop: 3 },
+  previewStartText: { color: "#101E2F", fontSize: 15, fontWeight: "900", letterSpacing: 1 },
+  previewPrivacyNote: { color: "#B8C5D2", fontSize: 10, lineHeight: 15, textAlign: "center" },
   previewStatusPill: { position: "absolute", left: 10, bottom: 10, backgroundColor: "#071522DD", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
   previewStatusText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
   previewRetry: { alignSelf: "center", backgroundColor: "#203447", borderRadius: 18, paddingHorizontal: 18, paddingVertical: 10 },
