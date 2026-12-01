@@ -1,0 +1,37 @@
+name: MEEi Profile UI validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meei-profile-ui-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile-ui:
+    name: Profile UI and migration regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run focused profile tests
+        run: >-
+          node --test
+          tests/profilePremiumUi.test.cjs
+          tests/profileSocialLinksMigration.test.cjs
+          tests/profileMediaGallery.test.cjs
+          tests/profilePersistence.test.cjs
+          tests/profileValidation.test.cjs
+          tests/publicUserIdMigration.test.cjs
+          tests/profilePrivilegeMigration.test.cjs
