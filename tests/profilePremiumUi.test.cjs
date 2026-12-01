@@ -85,3 +85,9 @@ test("private visitor profiles do not expose social links or bio before follow a
   assert.ok(app.includes("website={!selectedProfile.is_private || following ? selectedProfile.website_url : null}"));
   assert.ok(app.includes("socialLinks={!selectedProfile.is_private || following ?"));
 });
+
+
+test("profile gallery uses the correct premium empty state for owner, visitor and private profiles", () => {
+  assert.ok(app.includes("emptyMessage={privateLabel && !profileIsOwn ? 'This profile is private'"));
+  assert.ok(app.includes("emptyMessage={privateLabel && !profileIsOwn ? 'This profile is private' : profileIsOwn ? 'Add profile photos or videos' : 'No profile media yet'}"));
+});
