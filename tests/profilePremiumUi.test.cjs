@@ -32,3 +32,34 @@ test("Edit Profile keeps the approved concise field set", () => {
     assert.ok(app.includes(">" + label + "</Text>"), "Missing Edit Profile field: " + label);
   }
 });
+
+test("profile media remains a four-slot Reels-style inverted-U gallery with autoplay", () => {
+  assert.ok(app.includes("PROFILE_MEDIA_GALLERY_LIMIT"));
+  assert.ok(app.includes("const archOpeningWidth = Math.round(width * 0.56)"));
+  assert.ok(app.includes("borderTopLeftRadius: 30"));
+  assert.ok(app.includes("borderTopRightRadius: 30"));
+  assert.ok(app.includes("if (active) player.play();"));
+  assert.ok(app.includes("p.loop = true; p.muted = true;"));
+});
+
+test("visitor Follow and Message actions use existing backend flows", () => {
+  assert.ok(app.includes("onPress={() => toggleFollow(selectedProfile)}"));
+  assert.ok(app.includes("onPress={() => void openChat(selectedProfile)}"));
+  assert.ok(app.includes("request_profile_follow"));
+  assert.ok(app.includes("Following"));
+  assert.ok(app.includes("Requested · Cancel"));
+});
+
+test("profile stats expose Fans, Following, Beans and Diamonds without fabricated balances", () => {
+  for (const label of ["Fans", "Following", "Beans", "Diamonds"]) {
+    assert.ok(app.includes(">{label}</Text>") || app.includes(">{label}"));
+  }
+  assert.ok(app.includes("<Text style={s.statNum}>—</Text>"));
+});
+
+test("normal profiles show one POSTS section while only approved VIP profiles get tabs", () => {
+  assert.ok(app.includes("{vipActive ? ("));
+  assert.ok(app.includes("<Text style={s.sectionTitle}>POSTS</Text>"));
+  assert.ok(app.includes("vipActive={vipProfileActive && vipBlueTickApproved}"));
+  assert.ok(app.includes("vipActive={!!otherVipProfile?.vip_profile_active && !!otherVipProfile?.vip_blue_tick_approved}"));
+});
