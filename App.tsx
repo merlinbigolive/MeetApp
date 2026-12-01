@@ -109,7 +109,13 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable);
-  if (!available.length) return null;
+  if (!available.length) return (
+    <View style={{ width, height: 300, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+      <Ionicons name="images-outline" size={34} color="#94A3B8" />
+      <Text style={{ color: '#475569', fontSize: 13, fontWeight: '700' }}>Add your profile photos or videos</Text>
+      <Text style={{ color: '#94A3B8', fontSize: 11 }}>Your media gallery will appear here</Text>
+    </View>
+  );
   return (
     <View style={{ width }}>
       <ScrollView
@@ -2633,6 +2639,11 @@ export default function App() {
       <View style={[s.identity, { paddingTop: 16 }]}>
         {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive ? <Text style={{ color: '#B78BFF', fontSize: 10, fontWeight: '900', marginLeft: 7 }}>VIP</Text> : null}{vipActive && blueTickApproved ? <Ionicons name="checkmark-circle" size={18} color="#1D9BF0" style={{ marginLeft: 5 }} /> : null}</View>}
         {identityActions}
+        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
+        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
+        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
+        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
+        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
         {vipActive && (marqueeEnabled || canEditMarquee) ? <View style={{ marginTop: 12, marginBottom: 2, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#B78BFF66', backgroundColor: '#B78BFF12' }}>
           {marqueeEnabled && !!marqueeText ? <VipMarqueeText text={marqueeText} /> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
           {canEditMarquee ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}>
@@ -2640,11 +2651,6 @@ export default function App() {
             <Pressable onPress={onToggleMarquee} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: marqueeEnabled ? '#1E8E5A22' : C.panel2 }}><Text style={{ color: marqueeEnabled ? '#1E9B68' : C.text, fontSize: 11, fontWeight: '800' }}>{marqueeEnabled ? 'ON' : 'OFF'}</Text></Pressable>
           </View> : null}
         </View> : null}
-        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
-        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
       {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} longVideosContent={longVideosContent} selectedTab={contentTab} onSelectTab={onContentTabChange} vipActive={vipActive}>{postsContent}</SharedProfilePosts>}
@@ -2674,16 +2680,17 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children, videosContent, longVideosContent, selectedTab, onSelectTab, vipActive = false }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; longVideosContent?: React.ReactNode; selectedTab: 'posts' | 'videos' | 'longVideos'; onSelectTab: (tab: 'posts' | 'videos' | 'longVideos') => void; vipActive?: boolean }) => {
-    const safeTab = vipActive ? selectedTab : selectedTab === 'longVideos' ? 'posts' : selectedTab;
+  const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab, vipActive = false }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; longVideosContent?: React.ReactNode; selectedTab: 'posts' | 'videos' | 'longVideos'; onSelectTab: (tab: 'posts' | 'videos' | 'longVideos') => void; vipActive?: boolean }) => {
+    const safeTab = vipActive && selectedTab === 'videos' ? 'videos' : 'posts';
     return (
       <View style={s.profileContentSection}>
-        <View style={s.profileContentTabs} accessibilityRole="tablist">
-          <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, safeTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
-          <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, safeTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
-          {vipActive ? <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'longVideos' }} onPress={() => onSelectTab('longVideos')} style={[s.profileContentTab, safeTab === 'longVideos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'longVideos' && s.profileContentTabTextActive]}>LONG VIDEOS</Text></Pressable> : null}
-        </View>
-        <View style={s.profileContentBody}>{safeTab === 'posts' ? <><View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts & Reels</Text><Text style={s.coverCount}>{count}</Text></View>{children}</> : safeTab === 'videos' ? videosContent : longVideosContent}</View>
+        {vipActive ? (
+          <View style={s.profileContentTabs} accessibilityRole="tablist">
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, safeTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, safeTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+          </View>
+        ) : <View style={s.sectionHeading}><Text style={s.sectionTitle}>POSTS</Text><Text style={s.coverCount}>{count}</Text></View>}
+        <View style={s.profileContentBody}>{safeTab === 'posts' ? children : videosContent}</View>
       </View>
     );
   };
@@ -2728,7 +2735,7 @@ export default function App() {
       onToggleMarquee={() => void toggleVipMarquee()}
       postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
-      topRightAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open profile settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
+      topRightAction={undefined}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2737,9 +2744,9 @@ export default function App() {
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 16, borderWidth: 1, borderColor: C.accentBorder, backgroundColor: C.accentSoft, paddingVertical: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          {isOwnProfile && !vipProfileActive && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 18, borderWidth: 1, borderColor: '#B78BFF88', backgroundColor: '#F5F0FF', paddingVertical: 15, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <Ionicons name="diamond-outline" size={18} color={C.cyan}/>
-            <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
+            <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>Get Verified Account</Text>
           </Pressable>}
         </>}
     >
@@ -3347,12 +3354,7 @@ export default function App() {
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
             <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Account</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Edit profile</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Name, username, bio and profile information</Text></View>
-                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-              </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+remove edit settings item              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Privacy</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Control your visibility, messages and live privacy</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
