@@ -1386,10 +1386,7 @@ function RoomTracks({
   const hasLocalVideo = !!localVideo;
   const publishedPreviewTrackIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!creator || !connected || !previewTrack) {
-      if (!connected) publishedPreviewTrackIdRef.current = null;
-      return;
-    }
+    if (!creator || !connected || !previewTrack) return;
     if (publishedPreviewTrackIdRef.current === previewTrack.id) return;
     publishedPreviewTrackIdRef.current = previewTrack.id;
     let cancelled = false;
