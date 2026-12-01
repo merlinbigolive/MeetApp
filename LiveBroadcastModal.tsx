@@ -54,9 +54,11 @@ type Props = {
   onClose: () => void;
   onFollow?: () => void;
   isFollowing?: boolean;
+  onOpenGames?: () => void;
+  onOpenInbox?: () => void;
 };
 
-export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false }: Props) {
+export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false, onOpenGames, onOpenInbox }: Props) {
   const [title, setTitle] = useState("Come say hello!");
   const [countryCode, setCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
   const [countryName, setCountryName] = useState(() => {
@@ -1036,10 +1038,14 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   <Ionicons name="send" size={16} color="#FFFFFF" />
                 </Pressable>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open live menu" onPress={() => isCreator ? setShowCreatorTools(true) : Alert.alert("Live Menu", "Games, Filters and Main Inbox will be connected here as their in-Live routes are completed.")} style={styles.creatorDockButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open live menu" onPress={() => setShowCreatorTools(true)} style={styles.creatorDockButton}>
                 <Ionicons name="menu" size={25} color="#FFFFFF" />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Guest Live" onPress={() => Alert.alert("Guest Live", "Audio Guest and Video Guest invitations are not connected yet. No guest session will be started.")} style={styles.creatorDockButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Guest Live" onPress={() => Alert.alert("Guest Live", "Choose a guest mode.", [
+                  { text: "Audio Guest", onPress: () => Alert.alert("Audio Guest", "Guest invitations are not connected yet. No guest session will be started.") },
+                  { text: "Video Guest", onPress: () => Alert.alert("Video Guest", "Guest invitations are not connected yet. No guest session will be started.") },
+                  { text: "Cancel", style: "cancel" },
+                ])} style={styles.creatorDockButton}>
                 <Ionicons name="people-outline" size={24} color="#FFFFFF" />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Open Live PK" disabled={!isCreator || !activeSessionId || pkBusy} onPress={() => isCreator && void openPkPanel()} style={[styles.creatorDockButton, (!isCreator || !activeSessionId || pkBusy) && { opacity: 0.45 }]}>
@@ -1056,41 +1062,26 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 <Pressable style={styles.creatorToolsCard} onPress={() => {}}>
                   <View style={styles.pkPanelHeader}>
                     <View>
-                      <Text style={styles.creatorToolsTitle}>Creator Studio</Text>
-                      <Text style={styles.creatorToolsSubtitle}>Live controls and creator tools</Text>
+                      <Text style={styles.creatorToolsTitle}>LIVE MENU</Text>
+                      <Text style={styles.creatorToolsSubtitle}>Quick access while you are watching or hosting</Text>
                     </View>
                     <Pressable onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
                   </View>
-                  <Pressable disabled={!activeSessionId || pkBusy} onPress={() => { setShowCreatorTools(false); void openPkPanel(); }} style={[styles.creatorToolsRow, (!activeSessionId || pkBusy) && { opacity: 0.5 }]}>
-                    <Text style={styles.creatorToolsIcon}>⚔️</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.creatorToolsRowTitle}>Live PK battle</Text>
-                      <Text style={styles.creatorToolsRowHint}>{activeSessionId ? "Invite another creator to a PK battle" : "Available after your broadcast is live"}</Text>
-                    </View>
+                  <Pressable onPress={() => { setShowCreatorTools(false); onOpenGames ? onOpenGames() : Alert.alert("Games", "Games navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>🎮</Text>
+                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>GAMES</Text><Text style={styles.creatorToolsRowHint}>Open MEEi games</Text></View>
                     <Text style={styles.creatorToolsArrow}>›</Text>
                   </Pressable>
-                  <View style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>🛡️</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.creatorToolsRowTitle}>Viewer moderation</Text>
-                      <Text style={styles.creatorToolsRowHint}>Tap a viewer's name in chat to open mute, kick and block controls.</Text>
-                    </View>
-                  </View>
-                  <Pressable onPress={() => Alert.alert("Gifts are not active yet", "Gift sending, Diamonds debits and Beans creator earnings will remain unavailable until the secure server-side ledger and approved rules are implemented.")} style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>🎁</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.creatorToolsRowTitle}>Gift box</Text>
-                      <Text style={styles.creatorToolsRowHint}>Not activated — no Diamonds or Beans are charged.</Text>
-                    </View>
+                  <Pressable onPress={() => { setShowCreatorTools(false); Alert.alert("FILTERS", "Live filters are not connected yet. No visual filter has been applied."); }} style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>✨</Text>
+                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>FILTERS</Text><Text style={styles.creatorToolsRowHint}>Live appearance controls</Text></View>
                     <Text style={styles.creatorToolsArrow}>›</Text>
                   </Pressable>
-                  <View style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>💎</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.creatorToolsRowTitle}>Wallet & creator earnings</Text>
-                      <Text style={styles.creatorToolsRowHint}>Unavailable until the verified wallet ledger and payout rules are ready.</Text>
-                    </View>
-                  </View>
+                  <Pressable onPress={() => { setShowCreatorTools(false); onOpenInbox ? onOpenInbox() : Alert.alert("Main Inbox", "Inbox navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
+                    <Text style={styles.creatorToolsIcon}>✉️</Text>
+                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>MAIN INBOX</Text><Text style={styles.creatorToolsRowHint}>Open your messages</Text></View>
+                    <Text style={styles.creatorToolsArrow}>›</Text>
+                  </Pressable>
                 </Pressable>
               </Pressable>
             </Modal>
