@@ -88,6 +88,12 @@ The migration also blocks direct client-side edits to either Public User ID colu
 Validate backfill uniqueness, concurrent profile creation, permanent reservation after account deletion, and rejection of direct ID-column updates in a disposable Supabase project. This repository migration has not been applied to any live Supabase project; production application requires explicit owner approval.
 
 
+## Independent Live PK request preferences
+
+Apply `supabase_meei_live_pk_request_preferences.sql` after `supabase_meei_privacy_settings_setup.sql`. It adds separate account-scoped ON/OFF fields for incoming 1V1 and Official PK requests. Both default to ON to preserve existing incoming 1V1 behaviour. The LiveKit control Edge Function checks the recipient's 1V1 preference before creating an invitation and checks the accepting creator's preference before accepting. Outgoing requests are not blocked by either preference.
+
+The Official PK preference is stored and editable independently, but Official PK scheduling/request delivery is not implemented yet; it must be enforced in that server workflow before Official PK requests are launched. This migration has not been applied to production. Validate with two staging accounts that disabling 1V1 prevents new incoming requests and acceptance, while outgoing requests remain available; also verify the Official PK field remains independent. Do not apply to production without explicit owner approval.
+
 ## Account privacy preferences
 
 Apply `supabase_meei_privacy_settings_setup.sql` after `schema.sql` has created the base Auth-linked profile foundation. It creates a private, account-scoped row for the 12 Privacy-page preferences and exposes only two authenticated RPCs that derive the account from `auth.uid()`. Direct `anon` and `authenticated` table access is revoked; the mobile client must use the RPCs rather than query or update the table directly.
