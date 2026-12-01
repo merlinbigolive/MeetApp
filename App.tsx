@@ -726,7 +726,6 @@ export default function App() {
       setCacheVisible(page === 'storage-cache');
       setAboutVisible(page === 'about');
       setLegalVisible(page === 'policies-terms');
-      setBlockedAccountsVisible(page === 'blocked-accounts');
     };
     let active = true;
     Linking.getInitialURL().then(url => { if (active) openSharedPage(url); }).catch(() => {});
@@ -3165,7 +3164,6 @@ export default function App() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <Pressable onPress={() => setBlockedAccountsVisible(false)} style={{ padding: 6 }}><Ionicons name="arrow-back" size={24} color={C.text}/></Pressable>
             <Text style={s.pageTitle}>Blocked Accounts</Text>
-            <Pressable onPress={() => { void shareSettingsPage('blocked-accounts', 'Blocked Accounts'); }} accessibilityRole="button" accessibilityLabel="Share Blocked Accounts page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
             <Text style={s.hint}>Blocked accounts cannot see your profile or posts, follow you, message you, or appear in your Live discovery. Unblocking does not automatically restore previous follows.</Text>
