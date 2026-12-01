@@ -1348,6 +1348,7 @@ export default function App() {
   useEffect(() => {
     if (!selectedProfile || !supabase) return;
     let active = true;
+    setOtherVipProfile(null);
     const loadOtherProfile = async () => {
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
@@ -2627,7 +2628,7 @@ export default function App() {
     postsContent: React.ReactNode;
     videosContent: React.ReactNode;
     contentTab: 'posts' | 'videos' | 'longVideos';
-    onContentTabChange: (tab: 'posts' | 'videos') => void;
+    onContentTabChange: (tab: 'posts' | 'videos' | 'longVideos') => void;
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
