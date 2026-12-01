@@ -469,16 +469,27 @@ Deno.serve(async (request) => {
         .select("id,user_id,status,provider_room_name,last_heartbeat_at")
         .in("id", [requestRow.sender_session_id, requestRow.recipient_session_id]);
       if (sessionsError) throw sessionsError;
-      if (!sessions || sessions.length !== 2) return json({ error: "Both creators must be Live at the scheduled time." }, 409);
+      if (!sessions || sessions.length !== 2) {
+        await admin.from("live_official_pk_requests")
+          .update({ status: "unavailable", ended_at: new Date().toISOString() })
+          .eq("id", requestId).eq("status", "accepted");
+        return json({ error: "Both creators must be Live at the scheduled time. Please reschedule." }, 409);
+      }
       for (const session of sessions) {
         if (session.status !== "live" || !session.provider_room_name ||
             Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
+          await admin.from("live_official_pk_requests")
+            .update({ status: "unavailable", ended_at: new Date().toISOString() })
+            .eq("id", requestId).eq("status", "accepted");
           return json({ error: "A creator's Live session is no longer available. This Official PK cannot start." }, 409);
         }
         const participants = await rooms.listParticipants(session.provider_room_name);
         const creator = participants.find((p: any) => p.identity === session.user_id);
         if (!creator || !hasVideoTrack(creator)) {
-          return json({ error: "Both creators must be publishing video at the scheduled time." }, 409);
+          await admin.from("live_official_pk_requests")
+            .update({ status: "unavailable", ended_at: new Date().toISOString() })
+            .eq("id", requestId).eq("status", "accepted");
+          return json({ error: "Both creators must be publishing video at the scheduled time. Please reschedule." }, 409);
         }
       }
       const { data: battleId, error } = await admin.rpc("start_live_official_pk_server", {
