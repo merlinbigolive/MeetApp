@@ -15,12 +15,12 @@ test("creator countdown waits for LiveKit connection and a local camera track", 
   assert.match(live, /if \(!creator \|\| !connected \|\| !hasLocalVideo \|\| !supabase\)/);
 });
 
-test("server confirms the creator's published camera before countdown", () => {
-  const ready = control.indexOf('if (action === "ready")');
+test("server independently verifies the creator's published camera at activation", () => {
   const activate = control.indexOf('if (action === "activate")');
-  assert.ok(ready >= 0 && activate > ready, "readiness action must be checked before activation");
-  assert.match(control.slice(ready, activate), /rooms\.listParticipants\(roomName\)/);
-  assert.match(control.slice(ready, activate), /hasVideoTrack\(creator\)/);
+  assert.ok(activate >= 0, "activation action must exist");
+  assert.match(control.slice(activate, activate + 1100), /rooms\\.listParticipants\\(roomName\\)/);
+  assert.match(control.slice(activate, activate + 1100), /hasVideoTrack\\(creator\\)/);
+  assert.doesNotMatch(control, /action === "ready"/);
 });
 
 test("countdown is centered and Live activation is delayed until after 3-2-1", () => {
