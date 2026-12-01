@@ -31,6 +31,7 @@ test("Official PK create and response enforce identity, preferences, blocks and 
   assert.match(sql, /create_live_official_pk_request_server/);
   assert.match(sql, /receive_official_pk_requests=false/);
   assert.match(sql, /public\.user_blocks/);
+  assert.match(sql, /if accept_request then[\s\S]*?user_blocks[\s\S]*?receive_official_pk_requests=false/);
   assert.match(sql, /already has an overlapping Official PK request/i);
   assert.match(sql, /respond_live_official_pk_request_server/);
   assert.match(sql, /req\.recipient_id<>actor/);
@@ -63,7 +64,7 @@ test("LiveKit endpoint checks publishing before create, accept and scheduled sta
   assert.match(edge, /start_live_official_pk_server/);
   assert.match(edge, /hasVideoTrack\(creator\)/);
   assert.match(edge, /status: "unavailable"/);
-  assert.match(edge, /status: "expired"[\\s\\S]*?scheduled_at/);
+  assert.match(edge, /status: "expired"[\s\S]*?scheduled_at/);
   assert.match(edge, /official_pk_create.*official_pk_respond.*official_pk_start.*official_pk_inbox/);
 });
 
