@@ -3,19 +3,32 @@
 Status: product specification approved by the founder; implementation is in progress. The branch now contains an initial scheduled-request backend and creator UI flow, but these changes are not yet CI-verified, staging-tested, deployed, or production-ready.
 Scope: creator-side controls inside an active MEEi Live broadcast. This document records the approved layout and rules; it does not claim that the controls or Official PK scheduling are implemented.
 
-## Creator live toolbar
+## Shared Live navigation
 
-Keep the creator-only bottom dock inside the Live broadcast. It contains these five primary actions in this order:
+Use the same five-position bottom navigation for both the creator and viewer inside an active Live broadcast. Keep the same order, icon treatment, spacing, and premium dark card surface on both sides. Do not add text labels beneath the icons.
 
-1. Message — opens/focuses the Live chat composer.
-2. Three-line Menu — opens creator tools, including Music List and Filters, plus existing related live controls.
+1. Message/Comment field — a long, thin, wide rectangular composer embedded as the first navigation item. Creator placeholder: **Write a Message**. Viewer placeholder: **Write a Comment**. Submitting sends to the existing public Live chat.
+2. Three-line Menu — opens a menu with exactly **GAMES**, **FILTERS**, and **MAIN INBOX**. Do not add Music List or unrelated menu entries unless separately approved.
 3. Guest Live — opens two distinct choices:
    - Audio Guest: invited guest joins by microphone/audio only.
    - Video Guest: invited guest joins with camera and microphone.
-4. PK — opens the PK hub with the two tabs below.
-5. Gift Box — opens the Live gift catalogue/box.
+4. PK — displays bold **PK** lettering with P and K in two different colours; opens the PK hub where the viewer/creator role permits.
+5. Gift Box — gift icon only. Sending remains disabled until the secure server-side Diamonds/Beans ledger is ready; never debit or credit a balance before then.
 
-Do not show creator-only controls to ordinary viewers. Keep touch targets usable on small Android screens and do not cover chat or video.
+The Message/Comment composer is the only text-bearing item in the navigation. Do not add labels below any icon. Preserve Android safe-area clearance and keep the dock from obscuring the comment list, video, or keyboard.
+
+## Live comment replies
+
+- Any permitted Live participant, including the creator, may tap another user's comment and reply to that exact comment.
+- Replies visibly tag the original author using their @username and remain linked/threaded beneath the parent comment.
+- Replying does not create a private message. It remains in the public Live chat.
+- Apply existing block, mute, kick, deletion, and moderation restrictions to both parent comments and replies.
+- Do not allow replies to deleted or otherwise unavailable parent comments.
+- Keep the author identity and reply relationship server-authoritative; do not trust client-supplied usernames or parent ownership.
+
+## Implementation status
+
+The shared five-position visual dock and role-specific composer placeholders have been added to the app source. The Menu destinations, Audio/Video Guest invitation flow, viewer PK request flow, and threaded reply/tag backend are not yet implemented or verified. The Menu/Guest placeholders must not be described as functional until their routes and secure backend actions exist. Gift sending remains inactive pending the verified ledger.
 
 ## PK hub
 
