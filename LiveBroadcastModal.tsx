@@ -1141,6 +1141,79 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 </Pressable>
               </Pressable>
             </Modal>
+            <Modal visible={officialPkDatePickerVisible} transparent animationType="slide" onRequestClose={() => setOfficialPkDatePickerVisible(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setOfficialPkDatePickerVisible(false)}>
+                <Pressable style={styles.pkPanelCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <Text style={styles.pkPanelTitle}>Select Date</Text>
+                    <Pressable onPress={() => setOfficialPkDatePickerVisible(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                  </View>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Pressable onPress={() => setOfficialPkCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() - 1, 1))} disabled={officialPkCalendarMonth.getFullYear() === new Date().getFullYear() && officialPkCalendarMonth.getMonth() === new Date().getMonth()} style={{ padding: 10, opacity: officialPkCalendarMonth.getFullYear() === new Date().getFullYear() && officialPkCalendarMonth.getMonth() === new Date().getMonth() ? 0.3 : 1 }}>
+                      <Text style={styles.pkCountrySelectAction}>‹</Text>
+                    </Pressable>
+                    <Text style={styles.pkCreatorName}>{officialPkCalendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</Text>
+                    <Pressable onPress={() => setOfficialPkCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={{ padding: 10 }}>
+                      <Text style={styles.pkCountrySelectAction}>›</Text>
+                    </Pressable>
+                  </View>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => (
+                      <View key={day} style={{ width: "14.28%", alignItems: "center", paddingVertical: 8 }}>
+                        <Text style={styles.pkPanelHint}>{day}</Text>
+                      </View>
+                    ))}
+                    {getCalendarGrid(officialPkCalendarMonth).map((date, index) => {
+                      if (!date) return <View key={`blank-${index}`} style={{ width: "14.28%", aspectRatio: 1 }} />;
+                      const dateValue = formatLocalDate(date);
+                      const isPast = dateValue < formatLocalDate(new Date());
+                      const selected = officialPkDate === dateValue;
+                      return (
+                        <Pressable key={dateValue} disabled={isPast} onPress={() => { setOfficialPkDate(dateValue); setOfficialPkDatePickerVisible(false); }} style={{ width: "14.28%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: selected ? "#168BE8" : "transparent", opacity: isPast ? 0.25 : 1 }}>
+                          <Text style={{ color: selected ? "#FFFFFF" : "#243B4D", fontWeight: selected ? "900" : "600" }}>{date.getDate()}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </Pressable>
+              </Pressable>
+            </Modal>
+            <Modal visible={officialPkTimePickerVisible} transparent animationType="slide" onRequestClose={() => setOfficialPkTimePickerVisible(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setOfficialPkTimePickerVisible(false)}>
+                <Pressable style={styles.pkPanelCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <Text style={styles.pkPanelTitle}>Select Time</Text>
+                    <Pressable onPress={() => setOfficialPkTimePickerVisible(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                  </View>
+                  <Text style={styles.pkPanelHint}>Choose hour and minute in your local time zone</Text>
+                  <View style={{ flexDirection: "row", gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.pkPanelHint, { textAlign: "center", marginBottom: 8 }]}>Hour</Text>
+                      <ScrollView style={{ maxHeight: 250 }}>
+                        {Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0")).map(hour => (
+                          <Pressable key={hour} onPress={() => setOfficialPkHour(hour)} style={{ padding: 10, borderRadius: 8, backgroundColor: officialPkHour === hour ? "#168BE8" : "#F1F5F9", marginBottom: 4, alignItems: "center" }}>
+                            <Text style={{ color: officialPkHour === hour ? "#FFFFFF" : "#243B4D", fontWeight: "800" }}>{hour}</Text>
+                          </Pressable>
+                        ))}
+                      </ScrollView>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.pkPanelHint, { textAlign: "center", marginBottom: 8 }]}>Minute</Text>
+                      <ScrollView style={{ maxHeight: 250 }}>
+                        {Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0")).map(minute => (
+                          <Pressable key={minute} onPress={() => setOfficialPkMinute(minute)} style={{ padding: 10, borderRadius: 8, backgroundColor: officialPkMinute === minute ? "#168BE8" : "#F1F5F9", marginBottom: 4, alignItems: "center" }}>
+                            <Text style={{ color: officialPkMinute === minute ? "#FFFFFF" : "#243B4D", fontWeight: "800" }}>{minute}</Text>
+                          </Pressable>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  </View>
+                  <Pressable onPress={() => setOfficialPkTimePickerVisible(false)} style={{ backgroundColor: "#168BE8", borderRadius: 12, paddingVertical: 12, alignItems: "center", marginTop: 12 }}>
+                    <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>Done · {officialPkHour}:{officialPkMinute}</Text>
+                  </Pressable>
+                </Pressable>
+              </Pressable>
+            </Modal>
             <Modal visible={pkInvites.length > 0} transparent animationType="fade" onRequestClose={() => setPkInvites([])}>
               <View style={styles.profileBackdrop}>
                 <View style={styles.pkPanelCard}>
