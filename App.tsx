@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
-  ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
+  ActivityIndicator, Alert, AppState, Image, Linking, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -698,6 +698,9 @@ export default function App() {
   const [selectedCustomVipPlan, setSelectedCustomVipPlan] = useState<'6-month' | '12-month'>('6-month');
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
+  const [versionCheckBusy, setVersionCheckBusy] = useState(false);
+  const [latestRelease, setLatestRelease] = useState<{ version: string; url: string } | null>(null);
   const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
   const privacySettingsRef = useRef<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
   useEffect(() => {
@@ -719,6 +722,31 @@ export default function App() {
     setPrivacySettings(next);
     try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
     catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
+  };
+  const checkLatestAppVersion = async () => {
+    if (versionCheckBusy) return;
+    setVersionCheckBusy(true);
+    try {
+      const response = await fetch('https://api.github.com/repos/merlinbigolive/MeetApp/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (response.status === 404) {
+        setLatestRelease(null);
+        Alert.alert('No public release yet', 'MEEi has no published public release to compare against yet. Version checking will work after the first release is published.');
+        return;
+      }
+      if (!response.ok) throw new Error(`Version service returned ${response.status}.`);
+      const release = await response.json();
+      const version = String(release?.tag_name || '').trim();
+      const url = String(release?.html_url || '').trim();
+      if (!version || !url) throw new Error('The latest release information is incomplete.');
+      setLatestRelease({ version, url });
+      Alert.alert('Latest MEEi release', `Installed version: ${Constants.expoConfig?.version || 'Unknown'}\nLatest published version: ${version}`);
+    } catch (error: any) {
+      Alert.alert('Version check failed', error?.message || 'Please try again later.');
+    } finally {
+      setVersionCheckBusy(false);
+    }
   };
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
@@ -3150,6 +3178,14 @@ export default function App() {
               </View>
             </View>
             <View style={{ gap: 10 }}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>App</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setAboutVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="information-circle-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>About MEEi & Check Version</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>App version, build number and published updates</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Safety & Legal</Text>
               <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="ban-outline" size={22} color={C.cyan}/>
@@ -3214,6 +3250,36 @@ export default function App() {
                 </Pressable>
               </View>
             ))}
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={aboutVisible} animationType="slide" onRequestClose={() => setAboutVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setAboutVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>About MEEi</Text>
+            <Pressable onPress={() => setAboutVisible(false)} accessibilityRole="button" accessibilityLabel="Close About MEEi" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 26, gap: 8 }]}>
+              <View style={{ width: 74, height: 74, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="people" size={38} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 25, fontWeight: '900', letterSpacing: 2 }}>MEEi</Text>
+              <Text style={s.hint}>Meet people. Share moments.</Text>
+            </View>
+            <View style={s.card}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800' }]}>Installed version</Text><Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{Constants.expoConfig?.version || 'Unknown'}</Text></View>
+              <View style={{ height: 1, backgroundColor: C.border }}/>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800' }]}>Build number</Text><Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{Constants.nativeBuildVersion || 'Not available'}</Text></View>
+              <Text style={s.hint}>Version details are read from the installed app. They do not change until a newer APK is installed.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Check for Updates</Text>
+              <Text style={s.hint}>Checks the latest public GitHub release. A public release must be published before an update can be detected.</Text>
+              {latestRelease && <Pressable onPress={() => { void Linking.openURL(latestRelease.url).catch(() => Alert.alert('Could not open release', 'Please try again later.')); }} style={{ paddingVertical: 9 }}><Text style={{ color: C.cyan, fontSize: 13, fontWeight: '800' }}>Latest published release: {latestRelease.version} · Open release page</Text></Pressable>}
+              <Pressable disabled={versionCheckBusy} onPress={() => { void checkLatestAppVersion(); }} style={{ minHeight: 46, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center', opacity: versionCheckBusy ? 0.65 : 1 }}>
+                {versionCheckBusy ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Check Version Now</Text>}
+              </Pressable>
+            </View>
           </ScrollView>
         </View>
       </Modal>
