@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const appSource = fs.readFileSync(path.join(__dirname, '..', 'App.tsx'), 'utf8');
 const {
   PROFILE_MEDIA_GALLERY_LIMIT,
   canAddProfileMedia,
@@ -51,5 +54,5 @@ test('active gallery page safely handles invalid measurements and empty media', 
 
 
 test('profile gallery clamps the active slide when available media count changes', () => {
-  assert.match(app, /setActiveIndex\(current => available\.length \? Math\.min\(Math\.max\(current, 0\), available\.length - 1\) : 0\)/);
+  assert.match(appSource, /setActiveIndex\(current => available\.length \? Math\.min\(Math\.max\(current, 0\), available\.length - 1\) : 0\)/);
 });
