@@ -1066,26 +1066,53 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                 <Pressable style={styles.creatorToolsCard} onPress={() => {}}>
                   <View style={styles.pkPanelHeader}>
                     <View>
-                      <Text style={styles.creatorToolsTitle}>LIVE MENU</Text>
-                      <Text style={styles.creatorToolsSubtitle}>Quick access while you are watching or hosting</Text>
+                      <Text style={styles.creatorToolsTitle}>LIVE CREATOR TOOLS</Text>
+                      <Text style={styles.creatorToolsSubtitle}>Everything here is for your active broadcast</Text>
                     </View>
-                    <Pressable onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Close creator tools" onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
                   </View>
-                  <Pressable onPress={() => { setShowCreatorTools(false); if (onOpenGames) { setIsMinimized(true); onOpenGames(); } else Alert.alert("Games", "Games navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>🎮</Text>
-                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>GAMES</Text><Text style={styles.creatorToolsRowHint}>Open MEEi games</Text></View>
-                    <Text style={styles.creatorToolsArrow}>›</Text>
-                  </Pressable>
-                  <Pressable onPress={() => { setShowCreatorTools(false); Alert.alert("FILTERS", "Live filters are not connected yet. No visual filter has been applied."); }} style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>✨</Text>
-                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>FILTERS</Text><Text style={styles.creatorToolsRowHint}>Live appearance controls</Text></View>
-                    <Text style={styles.creatorToolsArrow}>›</Text>
-                  </Pressable>
-                  <Pressable onPress={() => { setShowCreatorTools(false); if (onOpenInbox) { setIsMinimized(true); onOpenInbox(); } else Alert.alert("Main Inbox", "Inbox navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
-                    <Text style={styles.creatorToolsIcon}>✉️</Text>
-                    <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>MAIN INBOX</Text><Text style={styles.creatorToolsRowHint}>Open your messages</Text></View>
-                    <Text style={styles.creatorToolsArrow}>›</Text>
-                  </Pressable>
+                  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); if (onOpenInbox) { setIsMinimized(true); onOpenInbox(); } else Alert.alert("Inbox unavailable", "Inbox navigation is not connected here yet."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="mail-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>INBOX</Text><Text style={styles.creatorToolsRowHint}>Open messages without ending your Live</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Live Effects", "Live effects are being prepared. Your current camera feed remains unchanged."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="color-wand-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>LIVE EFFECTS</Text><Text style={styles.creatorToolsRowHint}>Filters and on-camera appearance</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Flip Camera", "Camera switching is not connected yet. Your current camera will remain active."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="camera-reverse-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>FLIP CAMERA</Text><Text style={styles.creatorToolsRowHint}>Switch between front and rear camera</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Microphone", "Microphone controls are not connected yet. Your current audio state is unchanged."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="mic-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>MICROPHONE</Text><Text style={styles.creatorToolsRowHint}>Mute or unmute your broadcast audio</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowLiveComments(value => !value); setShowCreatorTools(false); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="chatbubbles-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>COMMENTS · {showLiveComments ? "ON" : "OFF"}</Text><Text style={styles.creatorToolsRowHint}>Show or hide comments on your Live screen</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Share Live", "Live sharing is not connected yet. No link has been copied or shared."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="share-social-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>SHARE LIVE</Text><Text style={styles.creatorToolsRowHint}>Share your active broadcast with others</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Moderation", "Select a viewer or their comment to access the available moderation actions."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="shield-checkmark-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>MODERATION</Text><Text style={styles.creatorToolsRowHint}>Manage viewers and keep your room safe</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => { setShowCreatorTools(false); Alert.alert("Live Settings", "Broadcast settings are not connected yet. Your current Live settings remain unchanged."); }} style={styles.creatorToolsRow}>
+                      <Ionicons name="settings-outline" size={22} color="#D6B45D" />
+                      <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>LIVE SETTINGS</Text><Text style={styles.creatorToolsRowHint}>Preferences for your current broadcast</Text></View>
+                      <Text style={styles.creatorToolsArrow}>›</Text>
+                    </Pressable>
+                  </ScrollView>
                 </Pressable>
               </Pressable>
             </Modal>
