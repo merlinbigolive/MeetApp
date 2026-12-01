@@ -78,3 +78,10 @@ test("profile exposes optional public social links with a separate owner editor"
   assert.ok(app.includes("onManageSocialLinks"));
   assert.ok(app.includes("Social links not saved"));
 });
+
+
+test("private visitor profiles do not expose social links or bio before follow approval", () => {
+  assert.ok(app.includes("bio={!selectedProfile.is_private || following ? selectedProfile.bio : null}"));
+  assert.ok(app.includes("website={!selectedProfile.is_private || following ? selectedProfile.website_url : null}"));
+  assert.ok(app.includes("socialLinks={!selectedProfile.is_private || following ?"));
+});
