@@ -235,18 +235,20 @@ begin
     update public.live_official_pk_requests set status='unavailable',responded_at=now() where id=req.id;
     return false;
   end if;
-  if exists (
-    select 1 from public.user_privacy_settings
-    where user_id=actor and receive_official_pk_requests=false
-  ) then
-    raise exception 'Turn on Official PK requests to accept this invitation.' using errcode='42501';
-  end if;
-  select count(*) into live_count from public.live_sessions
-  where id in (req.sender_session_id,req.recipient_session_id)
-    and status='live' and last_heartbeat_at>now()-interval '90 seconds';
-  if live_count<>2 then
-    update public.live_official_pk_requests set status='unavailable',responded_at=now() where id=req.id;
-    return false;
+  if accept_request then
+    if exists (
+      select 1 from public.user_privacy_settings
+      where user_id=actor and receive_official_pk_requests=false
+    ) then
+      raise exception 'Turn on Official PK requests to accept this invitation.' using errcode='42501';
+    end if;
+    select count(*) into live_count from public.live_sessions
+    where id in (req.sender_session_id,req.recipient_session_id)
+      and status='live' and last_heartbeat_at>now()-interval '90 seconds';
+    if live_count<>2 then
+      update public.live_official_pk_requests set status='unavailable',responded_at=now() where id=req.id;
+      return false;
+    end if;
   end if;
 
   update public.live_official_pk_requests
