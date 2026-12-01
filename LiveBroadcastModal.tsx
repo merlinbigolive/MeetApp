@@ -60,6 +60,8 @@ type Props = {
 
 export default function LiveBroadcastModal({ visible, sessionId, creatorName, onClose, onFollow, isFollowing = false, onOpenGames, onOpenInbox }: Props) {
   const safeAreaInsets = useSafeAreaInsets();
+  const [isMinimized, setIsMinimized] = useState(false);
+  useEffect(() => { if (!visible) setIsMinimized(false); }, [visible]);
   const [title, setTitle] = useState("Come say hello!");
   const [countryCode, setCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
   const [countryName, setCountryName] = useState(() => {
@@ -834,7 +836,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={showLiveSummary ? closeLiveSummary : finishLive}>
+    <Modal visible={visible && !isMinimized} animationType="slide" onRequestClose={showLiveSummary ? closeLiveSummary : finishLive}>
       {showLiveSummary ? (
         <SafeAreaView edges={["top", "bottom"]} style={styles.summaryRoot}>
           <View style={styles.summaryTopBar}>
@@ -1068,7 +1070,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     </View>
                     <Pressable onPress={() => setShowCreatorTools(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
                   </View>
-                  <Pressable onPress={() => { setShowCreatorTools(false); onOpenGames ? onOpenGames() : Alert.alert("Games", "Games navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
+                  <Pressable onPress={() => { setShowCreatorTools(false); if (onOpenGames) { setIsMinimized(true); onOpenGames(); } else Alert.alert("Games", "Games navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
                     <Text style={styles.creatorToolsIcon}>🎮</Text>
                     <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>GAMES</Text><Text style={styles.creatorToolsRowHint}>Open MEEi games</Text></View>
                     <Text style={styles.creatorToolsArrow}>›</Text>
@@ -1078,7 +1080,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>FILTERS</Text><Text style={styles.creatorToolsRowHint}>Live appearance controls</Text></View>
                     <Text style={styles.creatorToolsArrow}>›</Text>
                   </Pressable>
-                  <Pressable onPress={() => { setShowCreatorTools(false); onOpenInbox ? onOpenInbox() : Alert.alert("Main Inbox", "Inbox navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
+                  <Pressable onPress={() => { setShowCreatorTools(false); if (onOpenInbox) { setIsMinimized(true); onOpenInbox(); } else Alert.alert("Main Inbox", "Inbox navigation is not connected in this entry point yet."); }} style={styles.creatorToolsRow}>
                     <Text style={styles.creatorToolsIcon}>✉️</Text>
                     <View style={{ flex: 1 }}><Text style={styles.creatorToolsRowTitle}>MAIN INBOX</Text><Text style={styles.creatorToolsRowHint}>Open your messages</Text></View>
                     <Text style={styles.creatorToolsArrow}>›</Text>
@@ -1381,6 +1383,16 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       </SafeAreaView>
       )}
     </Modal>
+    {visible && isMinimized ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Return to Live"
+        onPress={() => setIsMinimized(false)}
+        style={{ position: "absolute", top: Math.max(18, safeAreaInsets.top + 8), right: 14, zIndex: 9999, backgroundColor: "#10243A", borderColor: "#D6B45D", borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, elevation: 12 }}
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "900" }}>●  RETURN TO LIVE</Text>
+      </Pressable>
+    ) : null}
   );
 }
 
