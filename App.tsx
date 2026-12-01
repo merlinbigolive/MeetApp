@@ -65,43 +65,21 @@ function LongVideoPreview({ uri }: { uri: string }) {
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, active, width, height }: { uri: string; active: boolean; width: number; height: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (active) player.play();
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ width, height }} contentFit="cover" nativeControls={false} />;
 }
 
-function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const height = width;
+function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; width: number; height: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <Image
-        source={{ uri: media.uri }}
-        style={{ width, height }}
-        contentFit="contain"
-      />
+    <Pressable onPress={onPress} style={{ width, height }}>
+      <Image source={{ uri: media.uri }} style={{ width, height }} contentFit="cover" />
     </Pressable>
-  );
-}
-
-function VipMarqueeText({ text }: { text: string }) {
-  const translateX = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    translateX.setValue(0);
-    const animation = Animated.loop(Animated.timing(translateX, { toValue: -260, duration: 9000, useNativeDriver: true }));
-    animation.start();
-    return () => animation.stop();
-  }, [text, translateX]);
-  return (
-    <View style={{ height: 30, overflow: 'hidden', justifyContent: 'center' }}>
-      <Animated.View style={{ flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
-        <Text numberOfLines={1} style={{ color: '#B78BFF', fontSize: 13, fontWeight: '800' }}>{text}　✨　{text}　✨</Text>
-      </Animated.View>
-    </View>
   );
 }
 
@@ -109,15 +87,17 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable);
+  const height = Math.min(520, Math.max(420, Math.round(width * 1.18)));
+  const archOpeningWidth = Math.round(width * 0.56);
   if (!available.length) return (
-    <View style={{ width, height: 300, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
-      <Ionicons name="images-outline" size={34} color="#94A3B8" />
-      <Text style={{ color: '#475569', fontSize: 13, fontWeight: '700' }}>Add your profile photos or videos</Text>
-      <Text style={{ color: '#94A3B8', fontSize: 11 }}>Your media gallery will appear here</Text>
+    <View style={{ width, height, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+      <Ionicons name="images-outline" size={38} color={C.muted} />
+      <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>Add profile photos or videos</Text>
+      <Text style={{ color: C.muted, fontSize: 11 }}>Your Reels-style profile media will appear here</Text>
     </View>
   );
   return (
-    <View style={{ width }}>
+    <View style={{ width, height, backgroundColor: C.bg, overflow: 'hidden' }}>
       <ScrollView
         horizontal
         pagingEnabled
@@ -128,12 +108,22 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         onMomentumScrollEnd={event => setActiveIndex(getActiveProfileMediaIndex(event.nativeEvent.contentOffset.x, width, available.length))}
       >
         {available.map((item, index) => (
-          <View key={item.storagePath || item.uri} style={{ width }}>
+          <View key={item.storagePath || item.uri} style={{ width, height, backgroundColor: C.panel2 }}>
             {item.type === 'image'
-              ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+              ? <ProfileGalleryImage media={item} width={width} height={height} onPress={() => onOpen(item)} />
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height }}>
+                  <ProfileGalleryVideo uri={item.uri} width={width} height={height} active={index === activeIndex} />
                 </Pressable>}
+            <View pointerEvents="none" style={{
+              position: 'absolute',
+              left: Math.round((width - archOpeningWidth) / 2),
+              top: Math.round(height * 0.64),
+              bottom: 0,
+              width: archOpeningWidth,
+              backgroundColor: C.bg,
+              borderTopLeftRadius: 30,
+              borderTopRightRadius: 30,
+            }} />
           </View>
         ))}
       </ScrollView>
