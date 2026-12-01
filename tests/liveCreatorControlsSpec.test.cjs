@@ -9,14 +9,25 @@ const spec = fs.readFileSync(
 );
 const liveSource = fs.readFileSync(path.join(__dirname, "..", "LiveBroadcastModal.tsx"), "utf8");
 
-test("shared creator/viewer Live navigation and composer labels remain specified", () => {
-  for (const item of ["Write a Message", "Write a Comment", "Three-line Menu", "GAMES", "FILTERS", "MAIN INBOX", "Guest Live", "Audio Guest", "Video Guest", "Gift Box"]) {
+test("shared Live dock and creator-only broadcast tools remain specified", () => {
+  for (const item of ["Write a Message", "Write a Comment", "Three-line Creator Tools Menu", "INBOX", "LIVE EFFECTS", "FLIP CAMERA", "MICROPHONE", "COMMENTS", "SHARE LIVE", "MODERATION", "LIVE SETTINGS", "Games remain on the dedicated GAMES page", "Guest Live", "Audio Guest", "Video Guest", "Gift Box"]) {
     assert.ok(spec.includes(item), `Missing approved Live control: ${item}`);
   }
   assert.match(liveSource, /<View style=\{\[styles\.creatorLiveDock, \{ bottom: Math\.max\(18, safeAreaInsets\.bottom \+ 10\) \}\]\}>/);
-  assert.match(liveSource, /placeholder={isCreator \? "Write a Message" : "Write a Comment"}/);
-  assert.match(liveSource, /<Text style={styles\.pkMarkBlue}>P<\/Text><Text style={styles\.pkMarkPink}>K<\/Text>/);
+  assert.match(liveSource, /placeholder=\{isCreator \? "Write a Message" : "Write a Comment"\}/);
+  assert.match(liveSource, /<Text style=\{styles\.pkMarkBlue\}>P<\/Text><Text style=\{styles\.pkMarkPink\}>K<\/Text>/);
   assert.doesNotMatch(liveSource, /creatorDockLabel/);
+});
+
+test("creator menu excludes Games and wires Inbox and comment visibility", () => {
+  for (const item of ["INBOX", "LIVE EFFECTS", "FLIP CAMERA", "MICROPHONE", "SHARE LIVE", "MODERATION", "LIVE SETTINGS"]) {
+    assert.ok(liveSource.includes(`<Text style={styles.creatorToolsRowTitle}>${item}</Text>`), `Missing creator tool: ${item}`);
+  }
+  assert.ok(liveSource.includes("<Text style={styles.creatorToolsRowTitle}>COMMENTS ·"));
+  assert.doesNotMatch(liveSource, /creatorToolsRowTitle}>GAMES</);
+  assert.match(liveSource, /setIsMinimized\(true\); onOpenInbox\(\)/);
+  assert.match(liveSource, /setShowLiveComments\(value => !value\)/);
+  assert.match(liveSource, /visible && !isMinimized/);
 });
 
 test("Live comment replies remain public, threaded, and moderation-aware", () => {
@@ -46,11 +57,7 @@ test("Official PK requires host, date, time, duration, and explicit response", (
   assert.match(spec, /must not silently start a PK/);
 });
 
-test("Live menu opens the approved routes and keeps the stream resumable", () => {
-  for (const item of ["GAMES", "FILTERS", "MAIN INBOX"]) {
-    assert.ok(liveSource.includes(`<Text style={styles.creatorToolsRowTitle}>${item}</Text>`), `Missing Live menu item: ${item}`);
-  }
-  assert.match(liveSource, /setIsMinimized\(true\); onOpenGames\(\)/);
+test("Live menu keeps the stream resumable when opening Inbox", () => {
   assert.match(liveSource, /setIsMinimized\(true\); onOpenInbox\(\)/);
   assert.match(liveSource, /RETURN TO LIVE/);
   assert.match(liveSource, /visible && !isMinimized/);
