@@ -53,11 +53,15 @@ begin
       using errcode = '22001';
   end if;
 
-  if not new.vip_profile_active
-    and (new.vip_marquee_enabled or new.vip_marquee_text <> '')
-  then
-    raise exception 'VIP marquee is available only to active VIP profiles'
-      using errcode = '42501';
+  if not new.vip_profile_active then
+    if coalesce(auth.role(), '') = 'service_role' then
+      -- Expired/cancelled VIP access hides the marquee but preserves its text
+      -- so a later renewal can restore the owner's saved message.
+      new.vip_marquee_enabled := false;
+    elsif new.vip_marquee_enabled or new.vip_marquee_text <> '' then
+      raise exception 'VIP marquee is available only to active VIP profiles'
+        using errcode = '42501';
+    end if;
   end if;
 
   return new;
