@@ -1368,10 +1368,15 @@ function RoomTracks({
             country_name: countryName,
           },
         }).then(({ data, error }) => {
-          if (cancelled) return;
           if (error || !data?.session_id) {
             activationStarted.current = false;
-            Alert.alert("Live is not listed yet", data?.error || error?.message || "Camera publishing could not be verified. Please try again.");
+            if (!cancelled) Alert.alert("Live is not listed yet", data?.error || error?.message || "Camera publishing could not be verified. Please try again.");
+            return;
+          }
+          if (cancelled) {
+            void supabase!.functions.invoke("livekit-control", {
+              body: { action: "end", session_id: data.session_id },
+            });
             return;
           }
           onActivatedRef.current(data.session_id);
