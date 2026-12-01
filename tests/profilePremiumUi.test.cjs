@@ -44,6 +44,13 @@ test("profile media remains a four-slot Reels-style inverted-U gallery with auto
   assert.ok(app.includes("p.loop = true; p.muted = true;"));
 });
 
+test("profile website links are normalized and restricted to HTTP(S)", () => {
+  assert.ok(app.includes("const raw = String(website || '').trim()"));
+  assert.ok(app.includes("/^https?:\\/\\//i.test(raw)"));
+  assert.ok(app.includes("/^https?:\\/\\/[^\\s]+$/i.test(url)"));
+  assert.ok(app.includes("Website unavailable"));
+});
+
 test("visitor Follow and Message actions use existing backend flows", () => {
   assert.ok(app.includes("onPress={() => toggleFollow(selectedProfile)}"));
   assert.ok(app.includes("onPress={() => void openChat(selectedProfile)}"));
