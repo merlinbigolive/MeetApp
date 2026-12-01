@@ -146,3 +146,10 @@ test("public long-video cards expose creator identity, unique views, likes and c
   assert.ok(app.includes("{video.comment_count.toLocaleString()}"));
   assert.ok(app.includes("openPostComments({ ...video, post_type:'video', visibility:'public'"));
 });
+
+
+test("long-form video cards keep landscape 16:9 media and show creator identity", () => {
+  assert.ok(app.includes("longVideoThumb:{width:144,height:81"));
+  assert.ok(app.includes("longVideoThumbFallback:{width:144,height:81"));
+  assert.ok(app.includes("{video.creator_display_name} · @{video.creator_username}"));
+});
