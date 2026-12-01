@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet,
+  ActivityIndicator, Alert, Animated, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
 import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference } from "@livekit/react-native";
@@ -1319,6 +1319,20 @@ function RoomTracks({
   const localVideo = tracks.find((item) => isTrackReference(item) && item.participant.isLocal);
   const hasLocalVideo = !!localVideo;
   const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownScale = useRef(new Animated.Value(0.78)).current;
+  const countdownOpacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (countdown === null) {
+      Animated.timing(countdownOpacity, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+      return;
+    }
+    countdownScale.setValue(0.78);
+    countdownOpacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(countdownScale, { toValue: 1, friction: 5, tension: 110, useNativeDriver: true }),
+      Animated.timing(countdownOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+    ]).start();
+  }, [countdown, countdownOpacity, countdownScale]);
   const activationStarted = useRef(false);
   const onActivatedRef = useRef(onActivated);
   onActivatedRef.current = onActivated;
@@ -1380,12 +1394,12 @@ function RoomTracks({
         <VideoTrack key={trackRef.participant.identity} trackRef={trackRef} style={styles.video} />
       )) : <View style={styles.cameraPlaceholder}><ActivityIndicator color="#FFFFFF" /><Text style={styles.cameraText}>Waiting for camera video…</Text></View>}
       {creator && countdown !== null && (
-        <View pointerEvents="none" style={styles.countdownOverlay}>
-          <View style={styles.countdownCard}>
+        <Animated.View pointerEvents="none" style={[styles.countdownOverlay, { opacity: countdownOpacity }]}>
+          <Animated.View style={[styles.countdownCard, { transform: [{ scale: countdownScale }] }]}>
             <Text style={styles.countdownEyebrow}>MEEi LIVE STARTING</Text>
             <Text style={styles.countdownNumber}>{countdown}</Text>
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
       )}
     </View>
   );
