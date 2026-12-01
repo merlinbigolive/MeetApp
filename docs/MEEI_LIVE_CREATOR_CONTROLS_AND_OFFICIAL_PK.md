@@ -8,7 +8,7 @@ Scope: creator-side controls inside an active MEEi Live broadcast. This document
 Use the same five-position bottom navigation for both the creator and viewer inside an active Live broadcast. Keep the same order, icon treatment, spacing, and premium dark card surface on both sides. Do not add text labels beneath the icons.
 
 1. Message/Comment field — a long, thin, wide rectangular composer embedded as the first navigation item. Creator placeholder: **Write a Message**. Viewer placeholder: **Write a Comment**. Submitting sends to the existing public Live chat.
-2. Three-line Menu — opens a menu with exactly **GAMES**, **FILTERS**, and **MAIN INBOX**. Do not add Music List or unrelated menu entries unless separately approved.
+2. Three-line Creator Tools Menu — contains only tools directly related to the creator's active Live broadcast, in this order: **INBOX**, **LIVE EFFECTS**, **FLIP CAMERA**, **MICROPHONE**, **COMMENTS**, **SHARE LIVE**, **MODERATION**, and **LIVE SETTINGS**. Do not include Games, general app settings, or unrelated destinations. Games remain on the dedicated GAMES page. Keep every item in the premium modern MEEi visual language. A control must not be presented as operational until its real handler and lifecycle are implemented and verified.
 3. Guest Live — opens two distinct choices:
    - Audio Guest: invited guest joins by microphone/audio only.
    - Video Guest: invited guest joins with camera and microphone.
@@ -28,7 +28,7 @@ The Message/Comment composer is the only text-bearing item in the navigation. Do
 
 ## Implementation status
 
-The shared five-position visual dock and role-specific composer placeholders have been added to the app source. The Menu destinations, Audio/Video Guest invitation flow, viewer PK request flow, and threaded reply/tag backend are not yet implemented or verified. The Menu/Guest placeholders must not be described as functional until their routes and secure backend actions exist. Gift sending remains inactive pending the verified ledger.
+The shared five-position visual dock and role-specific composer placeholders have been added to the app source. The creator menu now presents the approved Live-only tool list. Inbox navigation and the Comments visibility toggle are connected; Live Effects, Flip Camera, Microphone, Share Live, Moderation entry point, and Live Settings still require real handlers and verification. Do not describe placeholder actions as functional. Audio/Video Guest invitation flow, viewer PK request flow, and threaded reply/tag backend are not yet implemented or verified. Gift sending remains inactive pending the verified ledger.
 
 ## PK hub
 
