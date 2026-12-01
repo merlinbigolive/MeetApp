@@ -96,7 +96,7 @@ test("approved VIP profile separates landscape Videos without hiding photo posts
   assert.ok(app.includes("post.post_type === 'video' && post.content_category === 'videos'"), "VIDEOS must contain only video posts in the Videos category");
   assert.ok(app.includes("!(post.post_type === 'video' && post.content_category === 'videos')"), "VIP POSTS must exclude only long-form video posts, not photos or Reels");
   assert.ok(app.includes("durationMs: typeof asset.duration === 'number' ? asset.duration : undefined"));
-  assert.ok(app.includes('videoMaxDuration: 900'));
+  assert.ok(app.includes("videoMaxDuration: createCategory === 'videos' ? 900 : 60"));
   assert.ok(app.includes("createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000"));
   assert.ok(app.includes("Videos can be up to 15 minutes long."));
   assert.ok(app.includes("Reels and other short-video categories can be up to 60 seconds long."));
