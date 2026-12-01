@@ -64,6 +64,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     } catch { return code === "IN" ? "India" : code; }
   });
   const [credentials, setCredentials] = useState<RoomCredentials | null>(null);
+  const [creatorRoomConnected, setCreatorRoomConnected] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -693,7 +694,8 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       return;
     }
     setRoomName(data.room_name);
-    setLiveStartedAt(Date.now());
+    setCreatorRoomConnected(false);
+    setLiveStartedAt(null);
     setCredentials({ url: data.url, token: data.token, room_name: data.room_name, role: "creator" });
   };
 
@@ -732,6 +734,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
       setShowLiveSummary(true);
     }
     setCredentials(null);
+    setCreatorRoomConnected(false);
     setRoomName("");
     setActiveSessionId(null);
     setChatMembershipId(null);
@@ -845,7 +848,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   audio={isCreator}
                   video={isCreator}
                   options={{ adaptiveStream: { pixelDensity: "screen" } }}
-                  onConnected={() => { if (!isCreator) { setShowGuidelinesNotice(true); void establishChatMembership(); } }}
+                  onConnected={() => { setCreatorRoomConnected(true); if (!isCreator) { setShowGuidelinesNotice(true); void establishChatMembership(); } }}
+                  onDisconnected={() => setCreatorRoomConnected(false)}
+                  onError={() => setCreatorRoomConnected(false)}
                 >
                   <RoomTracks
                     creator={isCreator}
@@ -853,6 +858,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     title={title}
                     countryCode={countryCode.toUpperCase()}
                     countryName={countryName}
+                    connected={isCreator ? creatorRoomConnected : true}
                     onActivated={handleActivated}
                   />
                 </LiveKitRoom>
@@ -1304,35 +1310,80 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
 }
 
 function RoomTracks({
-  creator, roomName, title, countryCode, countryName, onActivated,
+  creator, roomName, title, countryCode, countryName, connected, onActivated,
 }: {
   creator: boolean; roomName: string; title: string; countryCode: string; countryName: string;
-  onActivated: (id: string) => void;
+  connected: boolean; onActivated: (id: string) => void;
 }) {
   const tracks = useTracks([Track.Source.Camera]);
+  const localVideo = tracks.find((item) => isTrackReference(item) && item.participant.isLocal);
+  const hasLocalVideo = !!localVideo;
+  const [countdown, setCountdown] = useState<number | null>(null);
   const activationStarted = useRef(false);
+  const onActivatedRef = useRef(onActivated);
+  onActivatedRef.current = onActivated;
 
   useEffect(() => {
-    const localVideo = tracks.find((item) => isTrackReference(item) && item.participant.isLocal);
-    if (!creator || !localVideo || activationStarted.current || !supabase) return;
-    activationStarted.current = true;
-    void supabase.functions.invoke("livekit-control", {
-      body: {
-        action: "activate",
-        room_name: roomName,
-        title,
-        country_code: countryCode,
-        country_name: countryName,
-      },
-    }).then(({ data, error }) => {
-      if (error || !data?.session_id) {
-        activationStarted.current = false;
-        Alert.alert("Live is not listed yet", data?.error || error?.message || "Camera publishing could not be verified.");
+    if (!creator || !connected || !hasLocalVideo || !supabase) {
+      setCountdown(null);
+      if (!connected || !hasLocalVideo) activationStarted.current = false;
+      return;
+    }
+    if (activationStarted.current) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const schedule = (callback: () => void, delay: number) => {
+      timers.push(setTimeout(callback, delay));
+    };
+
+    const verifyReadinessAndCountDown = async () => {
+      const { data: readiness, error: readinessError } = await supabase!.functions.invoke("livekit-control", {
+        body: { action: "ready", room_name: roomName },
+      });
+      if (cancelled) return;
+      if (readinessError || readiness?.ready !== true) {
+        setCountdown(null);
+        Alert.alert(
+          "Camera or network not ready",
+          readiness?.error || readinessError?.message || "MEEi could not confirm your camera and Live connection. Please close this screen and try again.",
+        );
         return;
       }
-      onActivated(data.session_id);
-    });
-  }, [tracks, creator, roomName, title, countryCode, countryName, onActivated]);
+
+      setCountdown(3);
+      schedule(() => { if (!cancelled) setCountdown(2); }, 1000);
+      schedule(() => { if (!cancelled) setCountdown(1); }, 2000);
+      schedule(() => {
+        if (cancelled) return;
+        setCountdown(null);
+        activationStarted.current = true;
+        void supabase!.functions.invoke("livekit-control", {
+          body: {
+            action: "activate",
+            room_name: roomName,
+            title,
+            country_code: countryCode,
+            country_name: countryName,
+          },
+        }).then(({ data, error }) => {
+          if (cancelled) return;
+          if (error || !data?.session_id) {
+            activationStarted.current = false;
+            Alert.alert("Live is not listed yet", data?.error || error?.message || "Camera publishing could not be verified. Please try again.");
+            return;
+          }
+          onActivatedRef.current(data.session_id);
+        });
+      }, 3000);
+    };
+
+    void verifyReadinessAndCountDown();
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+      setCountdown(null);
+    };
+  }, [creator, connected, hasLocalVideo, roomName, title, countryCode, countryName]);
 
   const videoTracks = tracks.filter(isTrackReference);
   return (
@@ -1340,6 +1391,14 @@ function RoomTracks({
       {videoTracks.length ? videoTracks.map((trackRef) => (
         <VideoTrack key={trackRef.participant.identity} trackRef={trackRef} style={styles.video} />
       )) : <View style={styles.cameraPlaceholder}><ActivityIndicator color="#FFFFFF" /><Text style={styles.cameraText}>Waiting for camera video…</Text></View>}
+      {creator && countdown !== null && (
+        <View pointerEvents="none" style={styles.countdownOverlay}>
+          <View style={styles.countdownCard}>
+            <Text style={styles.countdownEyebrow}>MEEi LIVE STARTING</Text>
+            <Text style={styles.countdownNumber}>{countdown}</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -1451,6 +1510,10 @@ const styles = StyleSheet.create({
   pkDeclineButton: { flex: 1, backgroundColor: "#F1F5F8", borderRadius: 12, paddingVertical: 12, alignItems: "center" },
   pkDeclineText: { color: "#526B7D", fontWeight: "900" },
   trackStage: { flex: 1, backgroundColor: "#000000", justifyContent: "center" },
+  countdownOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", zIndex: 40 },
+  countdownCard: { minWidth: 176, minHeight: 176, borderRadius: 36, backgroundColor: "#071522E8", borderWidth: 1.5, borderColor: "#168BE8", alignItems: "center", justifyContent: "center", padding: 20 },
+  countdownEyebrow: { color: "#9EDBFF", fontSize: 11, fontWeight: "900", letterSpacing: 1.6 },
+  countdownNumber: { color: "#FFFFFF", fontSize: 88, lineHeight: 100, fontWeight: "900", fontVariant: ["tabular-nums"] },
   video: { flex: 1, width: "100%" },
   cameraPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   cameraText: { color: "#FFFFFF" },
