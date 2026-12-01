@@ -47,6 +47,17 @@ test("creator gets a pre-Live preview and the same camera track is manually publ
   assert.match(live, /if \(isCreator\) stopCameraPreview\(\)/);
 });
 
+test("creator camera preview fills the screen with overlay controls", () => {
+  assert.match(live, /<View style=\{styles\.previewFullScreenRoot\}>/);
+  assert.match(live, /style=\{styles\.previewFullScreenVideo\}/);
+  assert.match(live, /objectFit="cover"/);
+  assert.match(live, /previewTopBar/);
+  assert.match(live, /previewBottomPanel/);
+  assert.match(live, /previewStartButton/);
+  assert.doesNotMatch(live, /<View style=\{styles\.previewFrame\}>/);
+  assert.match(design, /full-screen creator camera preview/);
+});
+
 test("pre-Live camera permission failures can be retried and pending tracks are discarded", () => {
   assert.match(live, /setPreviewRetryKey\(value => value \+ 1\)/);
   assert.match(live, /requestId !== previewRequestIdRef\.current/);
