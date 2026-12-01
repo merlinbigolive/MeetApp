@@ -706,6 +706,33 @@ export default function App() {
   const [cacheClearBusy, setCacheClearBusy] = useState(false);
   const [versionCheckBusy, setVersionCheckBusy] = useState(false);
   const [latestRelease, setLatestRelease] = useState<{ version: string; url: string } | null>(null);
+  const shareSettingsPage = async (slug: string, title: string) => {
+    const url = `meetapp://settings/${slug}`;
+    try {
+      await Share.share({ message: `${title} on MEEi\\n${url}`, title: `Share ${title}` });
+    } catch (error: any) {
+      Alert.alert('Could not share page', error?.message || 'Please try again.');
+    }
+  };
+  useEffect(() => {
+    const openSharedPage = (url: string | null) => {
+      if (!url) return;
+      const match = url.match(/^meetapp:\/\/settings\/([a-z-]+)\/?$/i);
+      if (!match) return;
+      const page = match[1].toLowerCase();
+      setSettingsVisible(false);
+      setPrivacyVisible(page === 'privacy');
+      setHelpVisible(page === 'help-support');
+      setCacheVisible(page === 'storage-cache');
+      setAboutVisible(page === 'about');
+      setLegalVisible(page === 'policies-terms');
+      setBlockedAccountsVisible(page === 'blocked-accounts');
+    };
+    let active = true;
+    Linking.getInitialURL().then(url => { if (active) openSharedPage(url); }).catch(() => {});
+    const subscription = Linking.addEventListener('url', event => openSharedPage(event.url));
+    return () => { active = false; subscription.remove(); };
+  }, []);
   const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
   const privacySettingsRef = useRef<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
   useEffect(() => {
@@ -3138,7 +3165,7 @@ export default function App() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <Pressable onPress={() => setBlockedAccountsVisible(false)} style={{ padding: 6 }}><Ionicons name="arrow-back" size={24} color={C.text}/></Pressable>
             <Text style={s.pageTitle}>Blocked Accounts</Text>
-            <View style={{ width: 36 }}/>
+            <Pressable onPress={() => { void shareSettingsPage('blocked-accounts', 'Blocked Accounts'); }} accessibilityRole="button" accessibilityLabel="Share Blocked Accounts page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
             <Text style={s.hint}>Blocked accounts cannot see your profile or posts, follow you, message you, or appear in your Live discovery. Unblocking does not automatically restore previous follows.</Text>
@@ -3291,9 +3318,7 @@ export default function App() {
               <Ionicons name="chevron-back" size={25} color={C.text}/>
             </Pressable>
             <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Privacy</Text>
-            <Pressable onPress={() => setPrivacyVisible(false)} accessibilityRole="button" accessibilityLabel="Close privacy" style={{ position: 'absolute', right: 14, padding: 8 }}>
-              <Ionicons name="close" size={23} color={C.text}/>
-            </Pressable>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('privacy', 'Privacy'); }} accessibilityRole="button" accessibilityLabel="Share Privacy page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setPrivacyVisible(false)} accessibilityRole="button" accessibilityLabel="Close privacy" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 42, gap: 10 }}>
             {([
@@ -3328,7 +3353,7 @@ export default function App() {
           <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
             <Pressable onPress={() => { setHelpVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
             <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Help & Support</Text>
-            <Pressable onPress={() => setHelpVisible(false)} accessibilityRole="button" accessibilityLabel="Close help" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('help-support', 'Help & Support'); }} accessibilityRole="button" accessibilityLabel="Share Help and Support page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setHelpVisible(false)} accessibilityRole="button" accessibilityLabel="Close help" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
             <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
@@ -3366,7 +3391,7 @@ export default function App() {
           <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
             <Pressable onPress={() => { setCacheVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
             <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Storage & Cache</Text>
-            <Pressable onPress={() => setCacheVisible(false)} accessibilityRole="button" accessibilityLabel="Close storage settings" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('storage-cache', 'Storage & Cache'); }} accessibilityRole="button" accessibilityLabel="Share Storage and Cache page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setCacheVisible(false)} accessibilityRole="button" accessibilityLabel="Close storage settings" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
             <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
@@ -3390,7 +3415,7 @@ export default function App() {
           <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
             <Pressable onPress={() => { setAboutVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
             <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>About MEEi</Text>
-            <Pressable onPress={() => setAboutVisible(false)} accessibilityRole="button" accessibilityLabel="Close About MEEi" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('about', 'About MEEi'); }} accessibilityRole="button" accessibilityLabel="Share About MEEi page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setAboutVisible(false)} accessibilityRole="button" accessibilityLabel="Close About MEEi" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
             <View style={[s.card, { alignItems: 'center', paddingVertical: 26, gap: 8 }]}>
@@ -3419,7 +3444,7 @@ export default function App() {
         <View style={{ flex:  1, backgroundColor: C.bg }}>
           <View style={{ paddingTop: Platform.OS === 'ios' ? 52 : 18, paddingHorizontal: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View><Text style={s.pageTitle}>Policies & Terms</Text><Text style={s.hint}>MEEi community and account rules</Text></View>
-            <Pressable onPress={() => setLegalVisible(false)} style={{ padding: 8 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable onPress={() => { void shareSettingsPage('policies-terms', 'Policies & Terms'); }} accessibilityRole="button" accessibilityLabel="Share Policies and Terms page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setLegalVisible(false)} style={{ padding: 8 }}><Ionicons name="close" size={25} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 18 }}>
             <Text style={s.hint}>Draft for review · Last updated: 25 November 2026 · These terms must be reviewed by qualified legal counsel before public launch.</Text>
