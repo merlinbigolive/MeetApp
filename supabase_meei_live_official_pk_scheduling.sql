@@ -23,9 +23,21 @@ $duration_constraint$;
 
 alter table public.live_pk_battles
   add constraint live_pk_battles_duration_minutes_check
-    check (duration_minutes in (3, 5, 10, 15, 30)),
-  add constraint live_pk_battles_pk_type_check
-    check (pk_type in ('one_v_one', 'official'));
+    check (duration_minutes in (3, 5, 10, 15, 30));
+
+do $pk_type_constraint$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.live_pk_battles'::regclass
+      and conname='live_pk_battles_pk_type_check'
+  ) then
+    alter table public.live_pk_battles
+      add constraint live_pk_battles_pk_type_check
+      check (pk_type in ('one_v_one', 'official'));
+  end if;
+end;
+$pk_type_constraint$;
 
 create table if not exists public.live_official_pk_requests (
   id uuid primary key default gen_random_uuid(),
