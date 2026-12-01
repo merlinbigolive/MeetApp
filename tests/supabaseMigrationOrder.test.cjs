@@ -56,7 +56,10 @@ test('profile video view-count migration is documented after its required founda
   const sectionStart = runbook.indexOf('## Profile and public-feed unique video view counts');
   assert.ok(sectionStart >= 0, 'Profile view-count migration section must exist');
   const section = runbook.slice(sectionStart);
-  assertOrdered(section, [
+  const orderedFoundationsStart = section.indexOf('1. `schema.sql`');
+  assert.ok(orderedFoundationsStart >= 0, 'Profile view-count migration: numbered foundation sequence must exist');
+  const orderedFoundations = section.slice(orderedFoundationsStart);
+  assertOrdered(orderedFoundations, [
     'schema.sql',
     'supabase_private_follow_requests_setup.sql',
     'supabase_global_account_blocking_setup.sql',
