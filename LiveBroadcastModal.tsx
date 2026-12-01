@@ -1336,27 +1336,15 @@ function RoomTracks({
       timers.push(setTimeout(callback, delay));
     };
 
-    const verifyReadinessAndCountDown = async () => {
-      const { data: readiness, error: readinessError } = await supabase!.functions.invoke("livekit-control", {
-        body: { action: "ready", room_name: roomName },
-      });
+    activationStarted.current = true;
+    const startCountdown = () => {
       if (cancelled) return;
-      if (readinessError || readiness?.ready !== true) {
-        setCountdown(null);
-        Alert.alert(
-          "Camera or network not ready",
-          readiness?.error || readinessError?.message || "MEEi could not confirm your camera and Live connection. Please close this screen and try again.",
-        );
-        return;
-      }
-
       setCountdown(3);
       schedule(() => { if (!cancelled) setCountdown(2); }, 1000);
       schedule(() => { if (!cancelled) setCountdown(1); }, 2000);
       schedule(() => {
         if (cancelled) return;
         setCountdown(null);
-        activationStarted.current = true;
         void supabase!.functions.invoke("livekit-control", {
           body: {
             action: "activate",
@@ -1377,7 +1365,7 @@ function RoomTracks({
       }, 3000);
     };
 
-    void verifyReadinessAndCountDown();
+    startCountdown();
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
