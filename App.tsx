@@ -1875,7 +1875,14 @@ export default function App() {
   const recordPostView = async (postId: string) => {
     if (!supabase) return;
     const { error } = await supabase.rpc('record_public_post_view', { target_post_id: postId });
-    if (error) console.warn('Post view could not be recorded:', error.message);
+    if (error) { console.warn('Post view could not be recorded:', error.message); return; }
+    const { data, error: countError } = await supabase.rpc('get_profile_post_engagement', { target_post_ids: [postId] });
+    if (countError) { console.warn('Post view total could not be refreshed:', countError.message); return; }
+    const count = Number((data || []).find((item: any) => item.post_id === postId)?.view_count || 0);
+    setFeedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setOwnPublishedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setOtherPublishedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setPublicVideos(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
   };
 
   const togglePublishedPostLike = async (post: PublishedPost, isOtherProfile: boolean) => {
@@ -3147,7 +3154,7 @@ export default function App() {
         Alert.alert('Video unavailable', 'This video could not be opened right now.');
         return;
       }
-      void supabase?.rpc('record_public_post_view', { target_post_id: video.id });
+      void recordPostView(video.id);
       setViewer({ uri, type: 'video', storagePath: video.media_path });
     };
     const peopleMode = searchCategory === 'People' || searchCategory === 'Creators';
