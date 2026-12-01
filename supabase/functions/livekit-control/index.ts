@@ -368,7 +368,7 @@ Deno.serve(async (request) => {
       const scheduledLocalTime = String(body.scheduled_local_time || "");
       const senderTimezone = String(body.sender_timezone || "");
       const durationMinutes = Number(body.duration_minutes);
-      const localTimeIsValid = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?$/.test(scheduledLocalTime) && Number.isFinite(Date.parse(`${scheduledLocalTime}Z`));
+      const localTimeIsValid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(scheduledLocalTime) && Number.isFinite(Date.parse(`${scheduledLocalTime}Z`));
       if (!/^[0-9a-f-]{36}$/i.test(targetSessionId) ||
           !localTimeIsValid ||
           !senderTimezone || ![5, 10, 15, 30].includes(durationMinutes)) {
