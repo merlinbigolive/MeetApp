@@ -59,6 +59,43 @@ Notifications.setNotificationHandler({
 
 let C = LIGHT_C;
 
+function VipMarqueeText({ text }: { text: string }) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+
+  useEffect(() => {
+    if (!text || viewportWidth <= 0 || textWidth <= 0) return;
+    const distance = textWidth + 36;
+    translateX.setValue(0);
+    const animation = Animated.loop(Animated.timing(translateX, {
+      toValue: -distance,
+      duration: Math.max(4500, distance * 28),
+      easing: value => value,
+      useNativeDriver: true,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [text, textWidth, translateX, viewportWidth]);
+
+  return (
+    <View
+      onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
+      style={{ width: '100%', height: 20, overflow: 'hidden', justifyContent: 'center' }}
+      accessibilityLabel={text}
+    >
+      <Animated.View style={{ flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
+        <Text
+          onLayout={event => setTextWidth(event.nativeEvent.layout.width)}
+          numberOfLines={1}
+          style={{ color: C.text, fontSize: 13, fontWeight: '800' }}
+        >{text}</Text>
+        <Text numberOfLines={1} style={{ color: C.text, fontSize: 13, fontWeight: '800', marginLeft: 36 }}>{text}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 function LongVideoPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
@@ -2650,7 +2687,7 @@ export default function App() {
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
         {vipActive && (marqueeEnabled || canEditMarquee) ? <View style={{ marginTop: 12, marginBottom: 2, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#B78BFF66', backgroundColor: '#B78BFF12' }}>
-          {marqueeEnabled && !!marqueeText ? <Text numberOfLines={1} style={{ color: C.text, fontSize: 13, fontWeight: '800', textAlign: 'center' }}>{marqueeText}</Text> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
+          {marqueeEnabled && !!marqueeText ? <VipMarqueeText text={marqueeText} /> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
           {canEditMarquee ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}>
             <Pressable onPress={onOpenMarqueeEditor} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: C.accentSoft }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>{marqueeText ? 'Edit' : 'Write'}</Text></Pressable>
             <Pressable onPress={onToggleMarquee} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: marqueeEnabled ? '#1E8E5A22' : C.panel2 }}><Text style={{ color: marqueeEnabled ? '#1E9B68' : C.text, fontSize: 11, fontWeight: '800' }}>{marqueeEnabled ? 'ON' : 'OFF'}</Text></Pressable>
