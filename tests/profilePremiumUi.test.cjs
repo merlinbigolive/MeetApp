@@ -7,7 +7,7 @@ const app = fs.readFileSync(path.join(__dirname, "..", "App.tsx"), "utf8");
 
 test("profile keeps the edge-to-edge media gallery and premium identity/content cards", () => {
   assert.ok(app.includes("<ProfileEdgeGallery media={media} onOpen={setViewer} />"));
-  assert.ok(app.includes("marginHorizontal: 14, backgroundColor: C.panel, borderRadius: 24"));
+  assert.ok(app.includes("marginTop: 12, marginHorizontal: 14, backgroundColor: C.panel, borderRadius: 24"));
   assert.ok(app.includes("profileContentSection, { marginHorizontal: 14"));
 });
 
