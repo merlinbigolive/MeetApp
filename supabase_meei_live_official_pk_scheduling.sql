@@ -79,7 +79,7 @@ grant all privileges on table public.live_official_pk_requests to service_role;
 create or replace function public.create_live_official_pk_request_server(
   actor_id uuid,
   target_session_id uuid,
-  selected_scheduled_at timestamptz,
+  selected_local_time timestamp without time zone,
   selected_sender_timezone text,
   selected_duration_minutes integer
 )
@@ -93,18 +93,26 @@ declare
   own_session public.live_sessions%rowtype;
   target_session public.live_sessions%rowtype;
   created_request_id uuid;
+  canonical_scheduled_at timestamptz;
 begin
   if actor is null then raise exception 'Sign in required.' using errcode='42501'; end if;
   if selected_duration_minutes not in (5,10,15,30) then
     raise exception 'Official PK duration must be 5, 10, 15 or 30 minutes.' using errcode='22023';
   end if;
-  if selected_scheduled_at is null or selected_scheduled_at <= now() then
-    raise exception 'Choose a future Official PK date and time.' using errcode='22023';
+  if selected_local_time is null then
+    raise exception 'Choose a valid Official PK date and time.' using errcode='22023';
   end if;
   if selected_sender_timezone is null or not exists (
     select 1 from pg_timezone_names where name=selected_sender_timezone
   ) then
     raise exception 'Choose a valid sender time zone.' using errcode='22023';
+  end if;
+  canonical_scheduled_at := selected_local_time at time zone selected_sender_timezone;
+  if canonical_scheduled_at at time zone selected_sender_timezone <> selected_local_time then
+    raise exception 'This local time does not exist in the selected time zone because of a daylight-saving transition.' using errcode='22023';
+  end if;
+  if canonical_scheduled_at <= now() then
+    raise exception 'Choose a future Official PK date and time.' using errcode='22023';
   end if;
 
   select * into own_session
@@ -152,8 +160,8 @@ begin
     where r.status in ('pending','accepted')
       and (r.sender_id in (actor,target_session.user_id)
         or r.recipient_id in (actor,target_session.user_id))
-      and r.scheduled_at < selected_scheduled_at + make_interval(mins=>selected_duration_minutes)
-      and r.scheduled_at + make_interval(mins=>r.duration_minutes) > selected_scheduled_at
+      and r.scheduled_at < canonical_scheduled_at + make_interval(mins=>selected_duration_minutes)
+      and r.scheduled_at + make_interval(mins=>r.duration_minutes) > canonical_scheduled_at
   ) then
     raise exception 'One of these creators already has an overlapping Official PK request.';
   end if;
@@ -163,7 +171,7 @@ begin
     scheduled_at,sender_timezone,duration_minutes
   ) values (
     actor,target_session.user_id,own_session.id,target_session.id,
-    selected_scheduled_at,selected_sender_timezone,selected_duration_minutes
+    canonical_scheduled_at,selected_sender_timezone,selected_duration_minutes
   ) returning id into created_request_id;
 
   return created_request_id;
@@ -327,7 +335,7 @@ create trigger mark_official_pk_unavailable_when_live_ends
 after update of status on public.live_sessions
 for each row execute function public.mark_official_pk_unavailable_when_live_ends();
 
-revoke all on function public.create_live_official_pk_request_server(uuid,uuid,timestamptz,text,integer) from public,anon,authenticated;
+revoke all on function public.create_live_official_pk_request_server(uuid,uuid,timestamp without time zone,text,integer) from public,anon,authenticated;
 revoke all on function public.respond_live_official_pk_request_server(uuid,uuid,boolean) from public,anon,authenticated;
 revoke all on function public.start_live_official_pk_server(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.create_live_official_pk_request_server(uuid,uuid,timestamptz,text,integer) to service_role;
