@@ -418,6 +418,11 @@ Deno.serve(async (request) => {
     }
 
     if (action === "official_pk_inbox") {
+      const { error: expiryError } = await admin.from("live_official_pk_requests")
+        .update({ status: "expired", ended_at: new Date().toISOString() })
+        .eq("status", "pending")
+        .lte("scheduled_at", new Date().toISOString());
+      if (expiryError) throw expiryError;
       const { data, error } = await authClient.rpc("list_my_live_official_pk_requests");
       if (error) throw error;
       return json({ requests: Array.isArray(data) ? data : [] });
