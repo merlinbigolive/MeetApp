@@ -1659,7 +1659,6 @@ const styles = StyleSheet.create({
   previewStartButton: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 17, backgroundColor: "#D6B45D", marginTop: 3 },
   previewStartText: { color: "#101E2F", fontSize: 15, fontWeight: "900", letterSpacing: 1 },
   previewPrivacyNote: { color: "#B8C5D2", fontSize: 10, lineHeight: 15, textAlign: "center" },
-  previewStatusPill: { position: "absolute", left: 10, bottom: 10, backgroundColor: "#071522DD", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
   previewStatusText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
   previewRetry: { alignSelf: "center", backgroundColor: "#203447", borderRadius: 18, paddingHorizontal: 18, paddingVertical: 10 },
   previewRetryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
