@@ -3191,21 +3191,21 @@ export default function App() {
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 42, gap: 10 }}>
             {([
-              { key: 'hideLocation', title: 'Hide location' },
-              { key: 'hideOnlineStatus', title: 'Hide your online status' },
-              { key: 'hideDeviceModel', title: 'Hide your device model' },
-              { key: 'hideRecentActiveTime', title: 'Hide your recent active time' },
-              { key: 'hideRealmatch', title: 'Hidden Realmatch Feature Module' },
-              { key: 'hideTestingGameplay', title: 'Hide Testing gameplay in profile' },
-              { key: 'hideStreamTime', title: 'Hide my stream time' },
+              { key: 'hideLocation', title: 'Hide location', description: 'Do not show your location on your public profile or to other users.' },
+              { key: 'hideOnlineStatus', title: 'Hide your online status', description: 'Hide the online indicator so other users cannot see when you are online.' },
+              { key: 'hideDeviceModel', title: 'Hide your device model', description: 'Do not display the model of the phone or device you are using.' },
+              { key: 'hideRecentActiveTime', title: 'Hide your recent active time', description: 'Hide when you were last active from other users.' },
+              { key: 'hideRealmatch', title: 'Hidden Realmatch Feature Module', description: 'Hide the Realmatch feature module from your MEEi experience.' },
+              { key: 'hideTestingGameplay', title: 'Hide Testing gameplay in profile', description: 'Hide your game activity on your profile. Players you meet in games can contact you only through Stranger Messages, not direct profile chat.' },
+              { key: 'hideStreamTime', title: 'Hide my stream time', description: 'Hide the amount of time you spend live streaming from your profile.' },
               { key: 'doNotDisturbStrangers', title: 'Do not disturb from strangers', description: "After turning on this feature, you won't be disturbed by any strangers' messages except the official account." },
-              { key: 'collapseStrangerMessages', title: 'Stranger Messages Collapse' },
-              { key: 'rejectStrangerPk', title: 'Do not accept strangers’ PK invitations' },
-              { key: 'allowLiveRecording', title: 'Live Recording', description: 'Allows recording while live' },
-              { key: 'closeProfileScreenshots', title: 'Close screenshots in Profile' },
-            ] as { key: PrivacySettingKey; title: string; description?: string }[]).map(item => (
-              <View key={item.key} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }]}>
-                <View style={{ flex: 1, gap: item.description ? 5 : 0 }}>
+              { key: 'collapseStrangerMessages', title: 'Stranger Messages Collapse', description: 'Keep messages from people you do not follow in the collapsed Stranger Messages area.' },
+              { key: 'rejectStrangerPk', title: 'Do not accept strangers’ PK invitations', description: 'Prevent users who are strangers to you from sending you PK battle invitations.' },
+              { key: 'allowLiveRecording', title: 'Live Recording', description: 'Allows recording and posting of highlights while live.' },
+              { key: 'closeProfileScreenshots', title: 'Close screenshots in Profile', description: 'Prevent screenshots of your profile where the device and operating system support this restriction.' },
+            ] as { key: PrivacySettingKey; title: string; description: string }[]).map(item => (
+              <View key={item.key} style={[s.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 }]}>
+                <View style={{ flex: 1, gap: 5 }}>
                   <Text style={s.infoText}>{item.title}</Text>
                   {item.description ? <Text style={s.hint}>{item.description}</Text> : null}
                 </View>
