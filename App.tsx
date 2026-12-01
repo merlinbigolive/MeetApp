@@ -3119,29 +3119,29 @@ export default function App() {
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Account</Text>
               <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Edit profile</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Name, username, bio and profile information</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
               <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Control your visibility, messages and live privacy</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Privacy</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Control your visibility, messages and live privacy</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Notifications</Text>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Notifications</Text>
               <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Message sound</Text><Text style={s.hint}>Play the MEEi Cuckoo sound for new messages</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Message sound</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Play the MEEi Cuckoo sound for new messages</Text></View>
                 <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
                   <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
                 </Pressable>
               </View>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Appearance</Text>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Appearance</Text>
               <View style={[s.card, { gap: 12 }]}>
-                <Text style={s.hint}>Choose how MEEi looks on this device.</Text>
+                <Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Choose how MEEi looks on this device.</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {(['system','light','dark'] as const).map(mode => <Pressable key={mode} onPress={() => setAppearanceMode(mode)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: themeMode === mode ? C.cyan : C.border, backgroundColor: themeMode === mode ? C.cyan + '18' : C.bg }}>
                     <Text style={{ color: themeMode === mode ? C.cyan : C.text, fontSize: 12, fontWeight: '800' }}>{mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}</Text>
@@ -3150,15 +3150,15 @@ export default function App() {
               </View>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Safety & Legal</Text>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Safety & Legal</Text>
               <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="ban-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Blocked accounts</Text><Text style={s.hint}>Manage accounts you have blocked</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Blocked accounts</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Manage accounts you have blocked</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
               <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Policies & Terms</Text><Text style={s.hint}>Community rules and legal information</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Policies & Terms</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Community rules and legal information</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
