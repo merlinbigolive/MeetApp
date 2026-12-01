@@ -48,7 +48,7 @@ After those base and feature foundations, apply the shared rate-limit scripts in
 6. `supabase_meei_live_pk_battle_core.sql` — creates Live PK schema/RPCs and its public rate-limit wrapper; apply after the Live session foundation and after the private helper exists.
 7. `supabase_meei_live_pk_1v1_duration_update.sql` — expands the 1V1 duration allowlist to 3/5/10/15 in both the table constraint and server-side invitation RPC. Apply after the PK core. It preserves the service-role-only execution boundary.
 8. `supabase_meei_live_pk_rate_limits.sql` — reasserts the public wrapper's supported action limits.
-9. `supabase_meei_rate_limit_action_allowlist_fix.sql` — **must be last**; synchronizes the private table CHECK constraint and private helper with every supported wrapper action.
+9. `supabase_meei_rate_limit_action_allowlist_fix.sql` — **must be last**; synchronizes the private table CHECK constraint and private helper with every supported wrapper action, including Official PK scheduling.
 
 Several intermediate scripts intentionally redefine `private.consume_user_rate_limit(text, integer, integer)`, the public rate-limit wrapper, and/or `private.meei_user_rate_limits_action_key_check` with different action sets. Never apply one of those older definitions after step 9. If any such migration must be rerun later, rerun step 9 last and repeat the validation. If the Live PK core was already installed during an earlier deployment, do not apply it twice unnecessarily; still preserve the final allowlist synchronization as the last migration whenever an earlier helper/constraint definition is rerun.
 
@@ -93,6 +93,26 @@ Validate backfill uniqueness, concurrent profile creation, permanent reservation
 Apply `supabase_meei_live_pk_request_preferences.sql` after `supabase_meei_privacy_settings_setup.sql`. It adds separate account-scoped ON/OFF fields for incoming 1V1 and Official PK requests. Both default to ON to preserve existing incoming 1V1 behaviour. The LiveKit control Edge Function checks the recipient's 1V1 preference before creating an invitation and checks the accepting creator's preference before accepting. Outgoing requests are not blocked by either preference.
 
 The Official PK preference is stored and editable independently, but Official PK scheduling/request delivery is not implemented yet; it must be enforced in that server workflow before Official PK requests are launched. This migration has not been applied to production. Validate with two staging accounts that disabling 1V1 prevents new incoming requests and acceptance, while outgoing requests remain available; also verify the Official PK field remains independent. Do not apply to production without explicit owner approval.
+
+
+## Official PK scheduled requests
+
+Apply `supabase_meei_live_official_pk_scheduling.sql` only after all of these are installed in the target staging project:
+
+1. `schema.sql`
+2. Live session foundations and `supabase_meei_live_pk_battle_core.sql`
+3. `supabase_meei_live_pk_1v1_duration_update.sql`
+4. `supabase_meei_privacy_settings_setup.sql`
+5. `supabase_meei_live_pk_request_preferences.sql`
+6. `supabase_meei_live_official_pk_scheduling.sql`
+7. `supabase_meei_live_pk_rate_limits.sql` (includes the Official PK action limits)
+8. `supabase_meei_rate_limit_action_allowlist_fix.sql` (reapply as the final rate-limit allowlist definition)
+
+The Official PK migration creates a separate scheduled-request record with a canonical `timestamptz`, validated sender IANA time-zone, exact 5/10/15/30-minute duration allowlist, recipient-only Accept/Reject, server-side preference/block checks, overlap checks, and a server-side start transition. Starting creates a normal active Live PK battle tagged as Official, so existing Live PK room joining, chat, moderation and countdown paths can be reused. The shared session-lock table prevents an Official PK from starting on sessions already locked by a 1V1 or another Official PK. Ending either underlying Live marks pending/accepted scheduled requests unavailable.
+
+The LiveKit control Edge Function verifies that both creators are actually publishing video before request creation, acceptance and scheduled start; SQL rechecks account/session ownership, fresh Live heartbeats, preferences and request state. Official PK create/respond/start/inbox actions have independent rate limits. The 1V1 server RPC continues to allow only 3/5/10/15 minutes even though the shared battle table can store 30 minutes for Official PK.
+
+This is a proposed migration and has **not** been applied to production. Test at least two staging accounts across different time zones, including preference OFF, block in either direction, stale/ended Live sessions, camera loss, overlapping requests, concurrent start attempts, 30-minute Official PK, and attempts to use 30 minutes through the 1V1 action. Do not deploy the Edge Function or apply this migration to production without staging validation and explicit owner approval.
 
 ## Account privacy preferences
 
