@@ -1,12 +1,14 @@
 # MEEi Live — Pre-Live Camera Preview, Stability and Natural Glow
 
-Status: approved product requirement; pre-Live preview and same-track publication code implemented on PR #17; Android build and physical-device validation pending.
+Status: approved product requirement; immersive full-screen pre-Live creator preview and same-track publication are implemented on PR #17; camera stability diagnosis, Android build and physical-device validation remain pending.
 
 ## User-facing behavior
 
 - When the creator taps **Start Live**, first connect the camera to LiveKit and verify that the room is connected and the creator's local camera track is published. Only then show a centered, smoothly scaling and fading **3 → 2 → 1** countdown (one second per number). Activate Live discovery only after the countdown completes. If the room disconnects or the local camera track disappears before completion, cancel the countdown and do not activate the broadcast. The server independently verifies the creator's published video track when activation is requested.
 
 - Before the creator taps **Start Live**, show a real-time front-camera preview with title/country controls and a clear Start Live action.
+- The creator preview must be full-screen edge-to-edge in portrait mode, with premium controls layered over the camera image. Do not constrain the camera to a small fixed-height card or rounded preview window. Keep title, home-country, camera status, close and Go Live controls readable without covering the creator's face unnecessarily.
+- Use aspect-ratio-preserving fill for the full-screen preview; never stretch or squash the camera image. Verify crop and face placement on the actual device and compare preview framing with the published stream.
 - The preview must use the same camera, orientation, crop, mirror behavior and visual processing intended for the outgoing Live stream. Avoid a preview that looks different from what viewers receive.
 - Camera framing must remain fixed. Do not implement face-follow, auto-pan, auto-reframe, subject tracking that moves the frame, or any automatic camera movement.
 - Keep the preview level and correctly oriented when the phone is held still. Handle Android sensor/orientation changes without unexpected rotation, sideways drift, jumps or crop shifts.
@@ -120,3 +122,11 @@ Implemented on PR #17 in `LiveBroadcastModal.tsx`:
 
 **Not yet verified:** TypeScript/Expo CI, Android standalone APK build, physical Samsung Android camera preview, single-camera ownership, same-track continuity through connect/publish, actual viewer framing, and teardown under interruptions. Source-level checks are not substitutes for device QA.
 
+
+
+## Full-screen preview implementation update (PR #17)
+
+- The creator's pre-Live camera preview now renders edge-to-edge as the full-screen background rather than the previous fixed 330-pixel rounded preview card.
+- Premium close/status controls are layered at the top; Live title, home-country information and Go Live action are layered at the bottom with Android safe-area insets.
+- The preview uses aspect-ratio-preserving `objectFit="cover"`; this fills the portrait display without geometrically stretching the face, but it may crop image edges. Device-level face placement and preview-to-viewer parity still require physical QA.
+- This UI change does **not** claim to fix camera shake, face drift, sensor/orientation instability, camera hardware stabilization, or frame pacing. Those require capture-path diagnosis and real-device testing.
