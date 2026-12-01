@@ -2935,16 +2935,16 @@ export default function App() {
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherPublicUserId}
-        bio={selectedProfile.bio}
-        website={selectedProfile.website_url}
+        bio={!selectedProfile.is_private || following ? selectedProfile.bio : null}
+        website={!selectedProfile.is_private || following ? selectedProfile.website_url : null}
         onWebsitePress={openOtherWebsite}
-        socialLinks={{ facebook: selectedProfile.facebook_url || '', instagram: selectedProfile.instagram_url || '', snapchat: selectedProfile.snapchat_url || '', youtube: selectedProfile.youtube_url || '', x: selectedProfile.x_url || '' }}
+        socialLinks={!selectedProfile.is_private || following ? { facebook: selectedProfile.facebook_url || '', instagram: selectedProfile.instagram_url || '', snapchat: selectedProfile.snapchat_url || '', youtube: selectedProfile.youtube_url || '', x: selectedProfile.x_url || '' } : undefined}
         onOpenSocialLink={openProfileSocialLink}
-        accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
+        accountLabel={!selectedProfile.is_private || following ? (selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined) : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
-        businessName={selectedProfile.business_name}
-        businessCategory={selectedProfile.business_category}
-        businessDescription={selectedProfile.business_description}
+        businessName={!selectedProfile.is_private || following ? selectedProfile.business_name : undefined}
+        businessCategory={!selectedProfile.is_private || following ? selectedProfile.business_category : undefined}
+        businessDescription={!selectedProfile.is_private || following ? selectedProfile.business_description : undefined}
         onScroll={handleProfileScroll}
         statsFollowing={otherFollowingCount}
         statsFans={otherFollowerCount}
