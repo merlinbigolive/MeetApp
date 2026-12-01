@@ -50,3 +50,22 @@ test('runbook requires staging validation and explicit owner approval before pro
   assert.match(runbook, /explicit owner approval/i);
   assert.match(runbook, /does not apply SQL to any Supabase project/i);
 });
+
+
+test('profile video view-count migration is documented after its required foundations', () => {
+  const sectionStart = runbook.indexOf('## Profile and public-feed unique video view counts');
+  assert.ok(sectionStart >= 0, 'Profile view-count migration section must exist');
+  const section = runbook.slice(sectionStart);
+  assertOrdered(section, [
+    'schema.sql',
+    'supabase_private_follow_requests_setup.sql',
+    'supabase_global_account_blocking_setup.sql',
+    'supabase_search_discovery_setup.sql',
+    'supabase_profile_post_engagement_setup.sql',
+    'supabase_live_viewer_and_post_engagement_privacy_hardening.sql',
+    'supabase_profile_post_view_counts_setup.sql'
+  ], 'Profile view-count migration order');
+  assert.match(section, /one row per signed-in viewer account per video/i);
+  assert.match(section, /has \*\*not\*\* been applied to the live Supabase project/i);
+  assert.match(section, /explicit owner approval/i);
+});
