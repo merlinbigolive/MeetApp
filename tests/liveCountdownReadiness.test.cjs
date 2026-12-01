@@ -39,7 +39,7 @@ test("countdown is centered, animated and delays Live activation until after 3-2
 test("creator gets a pre-Live preview and the same camera track is manually published", () => {
   assert.match(live, /createLocalVideoTrack\(\{ facingMode: "user" \}\)/);
   assert.match(live, /Camera Preview/);
-  assert.match(live, /previewTrack\.mediaStream\?\.toURL/);
+  assert.match(live, /previewTrack\.mediaStream as unknown as \{ toURL\?: \(\) => string \} \| undefined/);
   assert.match(live, /video=\{false\}/);
   assert.match(live, /publishTrack\(previewTrack\)/);
   assert.match(live, /previewTrack=\{isCreator \? previewTrack : null\}/);
