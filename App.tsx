@@ -700,6 +700,8 @@ export default function App() {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
+  const [expandedHelpItem, setExpandedHelpItem] = useState<number | null>(null);
   const [cacheVisible, setCacheVisible] = useState(false);
   const [cacheClearBusy, setCacheClearBusy] = useState(false);
   const [versionCheckBusy, setVersionCheckBusy] = useState(false);
@@ -725,6 +727,18 @@ export default function App() {
     setPrivacySettings(next);
     try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
     catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
+  };
+  const shareSupportDiagnostics = async () => {
+    const details = [
+      'MEEi support request',
+      `App version: ${Constants.expoConfig?.version || 'Unknown'}`,
+      `Build: ${Constants.nativeBuildVersion || 'Not available'}`,
+      `Platform: ${Platform.OS} ${Platform.Version}`,
+      '',
+      'Please describe the issue here:',
+    ].join('\n');
+    try { await Share.share({ message: details, title: 'MEEi support request' }); }
+    catch (error: any) { Alert.alert('Could not open sharing', error?.message || 'Please try again.'); }
   };
   const confirmClearCache = () => {
     Alert.alert(
@@ -3213,6 +3227,14 @@ export default function App() {
               </Pressable>
             </View>
             <View style={{ gap: 10 }}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Help & Support</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setHelpVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="headset-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Help & Support</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Quick answers and a shareable issue report</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
               <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Safety & Legal</Text>
               <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="ban-outline" size={22} color={C.cyan}/>
@@ -3277,6 +3299,44 @@ export default function App() {
                 </Pressable>
               </View>
             ))}
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={helpVisible} animationType="slide" onRequestClose={() => setHelpVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setHelpVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Help & Support</Text>
+            <Pressable onPress={() => setHelpVisible(false)} accessibilityRole="button" accessibilityLabel="Close help" style={{ position: 'absolute', right: 14, padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
+              <View style={{ width: 70, height: 70, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="chatbubbles-outline" size={34} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>How can we help?</Text>
+              <Text style={[s.hint, { textAlign: 'center' }]}>Find quick answers or prepare an issue report to share using an app on your device.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900', marginBottom: 8 }]}>Quick answers</Text>
+              {[
+                { q: 'How do I protect my privacy?', a: 'Open Settings → Privacy. Review each control and switch on the protections you want. Some privacy controls still require server-side enforcement before they can affect other users.' },
+                { q: 'Will Clear Cache delete my photos or chats?', a: 'No. Clear Cache removes temporary cached image copies only. Your original uploads, messages and account data are not intentionally deleted.' },
+                { q: 'Why can’t I see an app update?', a: 'The version checker compares your installed version with the latest public GitHub release. A release must be published before it can detect an update.' },
+                { q: 'How do I report a problem?', a: 'Choose Share issue report below. Your device opens its sharing sheet with basic app version and device platform details. You can add your description and choose where to send it.' },
+              ].map((item, index) => (
+                <View key={item.q} style={{ borderTopWidth: index === 0 ? 0 : 1, borderTopColor: C.border }}>
+                  <Pressable onPress={() => setExpandedHelpItem(expandedHelpItem === index ? null : index)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ flex: 1, color: C.text, fontSize: 14, fontWeight: '800', lineHeight: 20 }}>{item.q}</Text>
+                    <Ionicons name={expandedHelpItem === index ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted}/>
+                  </Pressable>
+                  {expandedHelpItem === index && <Text style={[s.hint, { paddingBottom: 13, lineHeight: 20 }]}>{item.a}</Text>}
+                </View>
+              ))}
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Share an issue report</Text>
+              <Text style={s.hint}>MEEi adds only the installed app version, build number and platform. No password, message content or account token is included.</Text>
+              <Pressable onPress={() => { void shareSupportDiagnostics(); }} style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Share Issue Report</Text></Pressable>
+            </View>
           </ScrollView>
         </View>
       </Modal>
