@@ -35,7 +35,7 @@ const DEFAULT_PRIVACY_SETTINGS: Record<PrivacySettingKey, boolean> = { hideLocat
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
-type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; viewer_liked: boolean; comment_count: number; media: Media };
+type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; view_count: number; viewer_liked: boolean; comment_count: number; media: Media };
 
 type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | null };
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
@@ -188,11 +188,12 @@ function ProfileEdgeGallery({ media, onOpen, emptyMessage = 'No profile media ye
   );
 }
 
-function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, active, onVisibilityChange }: {
-  id: string; uri: string; onPress: () => void; postTop: number; scrollY: number;
+function FeedVideoMedia({ id, uri, onPress, onView, postTop, scrollY, viewportHeight, active, onVisibilityChange }: {
+  id: string; uri: string; onPress: () => void; onView: () => void; postTop: number; scrollY: number;
   viewportHeight: number; active: boolean; onVisibilityChange: (id: string, ratio: number) => void;
 }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  const viewRecorded = useRef(false);
   const [mediaLayout, setMediaLayout] = useState({ y: 0, height: 0 });
   const mediaTop = postTop + mediaLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && postTop >= 0 && mediaLayout.height > 0
@@ -204,10 +205,12 @@ function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, ac
     return () => onVisibilityChange(id, 0);
   }, [id, onVisibilityChange, visibilityRatio]);
   useEffect(() => {
-    if (active && visibilityRatio >= 0.25) player.play();
-    else player.pause();
+    if (active && visibilityRatio >= 0.25) {
+      player.play();
+      if (!viewRecorded.current) { viewRecorded.current = true; onView(); }
+    } else player.pause();
     return () => player.pause();
-  }, [active, player, visibilityRatio]);
+  }, [active, onView, player, visibilityRatio]);
   return <Pressable onLayout={event => setMediaLayout({
     y: event.nativeEvent.layout.y,
     height: event.nativeEvent.layout.height,
@@ -1160,12 +1163,12 @@ export default function App() {
         if (!active) return;
         if (engagementResult.error) {
           Alert.alert('Could not load post likes', 'Your posts loaded, but likes could not be refreshed. Please try again later.');
-          setOwnPublishedPosts(validPosts.map(post => ({ ...post, like_count: 0, viewer_liked: false, comment_count: commentCounts[post.id] || 0 })));
+          setOwnPublishedPosts(validPosts.map(post => ({ ...post, like_count: 0, view_count: 0, viewer_liked: false, comment_count: commentCounts[post.id] || 0 })));
         } else {
           const engagementById = new Map<string, any>((engagementResult.data || []).map((item: any) => [item.post_id, item] as [string, any]));
           setOwnPublishedPosts(validPosts.map(post => {
             const engagement = engagementById.get(post.id) as any;
-            return { ...post, like_count: Number(engagement?.like_count || 0), viewer_liked: !!engagement?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
+            return { ...post, like_count: Number(engagement?.like_count || 0), view_count: Number(engagement?.view_count || 0), viewer_liked: !!engagement?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
           }));
         }
       } catch (error: any) {
@@ -1342,7 +1345,7 @@ export default function App() {
         }
         return { ...row, author, authorAvatar: avatarMap.get(row.user_id) || null,
           media: preview.media as Media,
-          like_count: 0, viewer_liked: false, comment_count: 0 } as FeedPost;
+          like_count: 0, view_count: 0, viewer_liked: false, comment_count: 0 } as FeedPost;
       }));
       if (!active) return;
       const valid = hydrated.filter((post): post is FeedPost => post !== null);
@@ -1369,7 +1372,7 @@ export default function App() {
         setPostReactionSummaries(reactionMap);
         setFeedPosts(valid.map(post => {
           const item = byId.get(post.id);
-          return { ...post, like_count: Number(item?.like_count || 0), viewer_liked: !!item?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
+          return { ...post, like_count: Number(item?.like_count || 0), view_count: Number(item?.view_count || 0), viewer_liked: !!item?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
         }));
       } else setFeedPosts([]);
       setLoadingFeed(false);
@@ -1867,6 +1870,12 @@ export default function App() {
       return;
     }
     Alert.alert('Report submitted', 'Thank you. Your report has been recorded for moderation review.');
+  };
+
+  const recordPostView = async (postId: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('record_public_post_view', { target_post_id: postId });
+    if (error) console.warn('Post view could not be recorded:', error.message);
   };
 
   const togglePublishedPostLike = async (post: PublishedPost, isOtherProfile: boolean) => {
@@ -2717,6 +2726,7 @@ export default function App() {
           <Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text>
         </Pressable>
+        {post.post_type === 'video' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="eye-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.view_count.toLocaleString()}</Text></View>}
         <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
           <Ionicons name="chatbubble-outline" size={16} color={C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text>
@@ -2904,7 +2914,7 @@ export default function App() {
       postsCount={ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')).length}
       contentTab={profileContentTab}
       onContentTabChange={setProfileContentTab}
-      videosContent={ownPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
+      videosContent={ownPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => { if (post.post_type === 'video') void recordPostView(post.id); setViewer(post.media); }} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
       longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
       vipActive={vipProfileActive && vipBlueTickApproved}
       blueTickApproved={vipBlueTickApproved}
@@ -2985,7 +2995,7 @@ export default function App() {
         postsCount={otherPublishedPosts.filter(post => !(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || !(post.post_type === 'video' && post.content_category === 'videos')).length}
         contentTab={profileContentTab}
         onContentTabChange={setProfileContentTab}
-        videosContent={otherPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{otherPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
+        videosContent={otherPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{otherPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => { if (post.post_type === 'video') void recordPostView(post.id); setViewer(post.media); }} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
         longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
         vipActive={!!otherVipProfile?.vip_profile_active && !!otherVipProfile?.vip_blue_tick_approved}
         blueTickApproved={!!otherVipProfile?.vip_blue_tick_approved}
@@ -3076,6 +3086,7 @@ export default function App() {
                 id={post.id}
                 uri={post.media.uri}
                 onPress={() => setViewer(post.media)}
+                onView={() => void recordPostView(post.id)}
                 postTop={feedPostTops[post.id] ?? -1}
                 scrollY={feedScrollY}
                 viewportHeight={viewportHeight}
@@ -3086,6 +3097,7 @@ export default function App() {
           <View style={s.feedActions}>
             <Pressable onPress={() => void togglePublishedPostLike(post,false)} style={s.feedAction}><Ionicons name={post.viewer_liked?'heart':'heart-outline'} size={23} color={post.viewer_liked?'#E64D72':C.text}/><Text style={s.feedActionText}>{post.like_count}</Text></Pressable>
             <Pressable onPress={() => openPostComments(post)} style={s.feedAction}><Ionicons name="chatbubble-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.comment_count}</Text></Pressable>
+            {post.post_type === 'video' && <View style={s.feedAction}><Ionicons name="eye-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.view_count.toLocaleString()}</Text></View>}
             <Pressable onPress={() => void Share.share({message: (post.caption || 'Check out this post on MEEi') + ' · MEEi'})} style={s.feedAction}><Ionicons name="paper-plane-outline" size={21} color={C.text}/><Text style={s.feedActionText}>Share</Text></Pressable>
             <View style={{flex:1}}/>
             <Pressable disabled={savedPostBusyIds.includes(post.id)} onPress={() => void toggleSavedPost(post.id)} accessibilityRole="button" accessibilityLabel={savedPostIds.includes(post.id) ? 'Remove saved post' : 'Save post'} style={{padding:6}}><Ionicons name={savedPostIds.includes(post.id) ? 'bookmark' : 'bookmark-outline'} size={21} color={savedPostIds.includes(post.id) ? C.pink : C.text}/></Pressable>
