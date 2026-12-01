@@ -361,7 +361,7 @@ for each row execute function public.sync_official_pk_request_after_battle();
 revoke all on function public.create_live_official_pk_request_server(uuid,uuid,timestamp without time zone,text,integer) from public,anon,authenticated;
 revoke all on function public.respond_live_official_pk_request_server(uuid,uuid,boolean) from public,anon,authenticated;
 revoke all on function public.start_live_official_pk_server(uuid,uuid) from public,anon,authenticated;
-grant execute on function public.create_live_official_pk_request_server(uuid,uuid,timestamptz,text,integer) to service_role;
+grant execute on function public.create_live_official_pk_request_server(uuid,uuid,timestamp without time zone,text,integer) to service_role;
 grant execute on function public.respond_live_official_pk_request_server(uuid,uuid,boolean) to service_role;
 grant execute on function public.start_live_official_pk_server(uuid,uuid) to service_role;
 
