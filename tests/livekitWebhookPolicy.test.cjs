@@ -86,7 +86,7 @@ test('analytics SQL is idempotent, server-only and records verified connection i
   assert.match(sql, /participant_left/);
   assert.match(sql, /participant_connection_aborted/);
   assert.match(sql, /room_finished/);
-  assert.match(sql, /p_participant_identity <> v_creator_id/i);
+  assert.match(sql, /v_event\.participant_identity <> v_creator_id/i);
 });
 
 test('database persistence failures return retryable 5xx, not signature 401', () => {
