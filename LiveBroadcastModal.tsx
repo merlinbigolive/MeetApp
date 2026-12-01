@@ -352,10 +352,11 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   }, [visible, isCreator, activeSessionId]);
 
   useEffect(() => {
-    if (pkBattle?.status !== "active") return;
+    const hasScheduledOfficial = officialPkRequests.some(request => request.status === "accepted");
+    if (pkBattle?.status !== "active" && !hasScheduledOfficial) return;
     const timer = setInterval(() => setPkNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [pkBattle?.status, pkBattle?.ends_at]);
+  }, [pkBattle?.status, pkBattle?.ends_at, officialPkRequests]);
 
   const loadPkCreatorsForCountry = async (selectedCountryCode: string) => {
     if (!supabase || !isCreator || !activeSessionId || pkBusy) return;
@@ -1228,6 +1229,48 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                       </View>
                     </View>
                   ))}
+                </View>
+              </View>
+            </Modal>
+            <Modal
+              visible={
+                officialPkRequests.some(request => request.recipient_session_id === activeSessionId && request.status === "pending") ||
+                officialPkRequests.some(request =>
+                  [request.sender_session_id, request.recipient_session_id].includes(activeSessionId || "") &&
+                  request.status === "accepted" && new Date(request.scheduled_at).getTime() <= pkNow
+                )
+              }
+              transparent animationType="fade"
+              onRequestClose={() => {}}
+            >
+              <View style={styles.profileBackdrop}>
+                <View style={styles.pkPanelCard}>
+                  <Text style={styles.pkPanelTitle}>Official PK</Text>
+                  {officialPkRequests.filter(request =>
+                    (request.recipient_session_id === activeSessionId && request.status === "pending") ||
+                    ([request.sender_session_id, request.recipient_session_id].includes(activeSessionId || "") &&
+                      request.status === "accepted" && new Date(request.scheduled_at).getTime() <= pkNow)
+                  ).slice(0, 3).map(request => {
+                    const incoming = request.recipient_session_id === activeSessionId && request.status === "pending";
+                    const scheduled = new Date(request.scheduled_at);
+                    return (
+                      <View key={request.request_id} style={styles.pkInviteCard}>
+                        <Text style={styles.pkCreatorName}>{incoming ? "Official PK request received" : "Your accepted Official PK is scheduled"}</Text>
+                        <Text style={styles.pkPanelHint}>{request.duration_minutes}-minute PK · {scheduled.toLocaleString()}</Text>
+                        <Text style={styles.pkPanelHint}>Displayed in your device's local time zone</Text>
+                        <View style={styles.pkDurationRow}>
+                          {incoming ? <>
+                            <Pressable disabled={pkBusy} onPress={() => void respondOfficialPkRequest(request, false)} style={styles.pkDeclineButton}><Text style={styles.pkDeclineText}>Reject</Text></Pressable>
+                            <Pressable disabled={pkBusy} onPress={() => void respondOfficialPkRequest(request, true)} style={styles.pkAcceptButton}><Text style={styles.pkAcceptText}>Accept</Text></Pressable>
+                          </> : (
+                            <Pressable disabled={pkBusy} onPress={() => void startOfficialPkRequest(request)} style={styles.pkAcceptButton}>
+                              <Text style={styles.pkAcceptText}>Start Official PK</Text>
+                            </Pressable>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
                 </View>
               </View>
             </Modal>
