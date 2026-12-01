@@ -64,6 +64,7 @@ test('profile video view-count migration is documented after its required founda
     'supabase_private_follow_requests_setup.sql',
     'supabase_global_account_blocking_setup.sql',
     'supabase_search_discovery_setup.sql',
+    'supabase_global_blocking_search_live_discovery_hardening.sql',
     'supabase_profile_post_engagement_setup.sql',
     'supabase_live_viewer_and_post_engagement_privacy_hardening.sql',
     'supabase_profile_post_view_counts_setup.sql'
