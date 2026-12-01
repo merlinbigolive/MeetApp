@@ -52,7 +52,7 @@ test("visitor Follow and Message actions use existing backend flows", () => {
 
 test("profile stats expose Fans, Following, Beans and Diamonds without fabricated balances", () => {
   for (const label of ["Fans", "Following", "Beans", "Diamonds"]) {
-    assert.ok(app.includes(">{label}</Text>") || app.includes(">{label}"));
+    assert.ok(app.includes("statLabel}>" + label + "</Text>"), "Missing profile stat: " + label);
   }
   assert.ok(app.includes("<Text style={s.statNum}>—</Text>"));
 });
