@@ -2637,7 +2637,7 @@ export default function App() {
         {topRightAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, right: 14, zIndex: 20 }}>{topRightAction}</View> : null}
       </View>
       <View style={[s.identity, { paddingTop: 16 }]}>
-        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive ? <Text style={{ color: '#B78BFF', fontSize: 10, fontWeight: '900', marginLeft: 7 }}>VIP</Text> : null}{vipActive && blueTickApproved ? <Ionicons name="checkmark-circle" size={18} color="#1D9BF0" style={{ marginLeft: 5 }} /> : null}</View>}
+        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive && blueTickApproved ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#EAF4FF', borderWidth: 1, borderColor: '#B9D9F8' }}><Ionicons name="checkmark-circle" size={14} color="#1D9BF0" /><Text style={{ color: '#1769B8', fontSize: 10, fontWeight: '900' }}>Verified Account</Text></View> : null}</View>}
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
@@ -2744,7 +2744,7 @@ export default function App() {
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && !vipProfileActive && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 18, borderWidth: 1, borderColor: '#B78BFF88', backgroundColor: '#F5F0FF', paddingVertical: 15, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          {isOwnProfile && !vipBlueTickApproved && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 18, borderWidth: 1, borderColor: '#B78BFF88', backgroundColor: '#F5F0FF', paddingVertical: 15, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <Ionicons name="diamond-outline" size={18} color={C.cyan}/>
             <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>Get Verified Account</Text>
           </Pressable>}
