@@ -125,7 +125,6 @@ begin
   join public.profiles pr on pr.id = p.user_id
   where p.id = target_post_id
     and p.post_type = 'video'
-    and not public.is_blocked_for_current_user(p.user_id)
     and (
       p.user_id = auth.uid()
       or (p.visibility = 'public' and pr.is_private = false)
