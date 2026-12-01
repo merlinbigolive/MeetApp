@@ -35,3 +35,20 @@ test("countdown is centered, animated and delays Live activation until after 3-2
   assert.match(live, /if \(cancelled\) \{[\s\S]*?action: "end", session_id: data\.session_id/);
   assert.match(design, /centered, smoothly scaling and fading \*\*3 → 2 → 1\*\* countdown/);
 });
+
+test("creator gets a pre-Live preview and the same camera track is manually published", () => {
+  assert.match(live, /createLocalVideoTrack\(\)/);
+  assert.match(live, /Camera Preview/);
+  assert.match(live, /previewTrack\.mediaStream\?\.toURL/);
+  assert.match(live, /video=\{false\}/);
+  assert.match(live, /publishTrack\(previewTrack\)/);
+  assert.match(live, /previewTrack=\{isCreator \? previewTrack : null\}/);
+  assert.match(live, /previewStatus !== "ready"/);
+  assert.match(live, /if \(isCreator\) stopCameraPreview\(\)/);
+});
+
+test("pre-Live camera permission failures can be retried and pending tracks are discarded", () => {
+  assert.match(live, /setPreviewRetryKey\(value => value \+ 1\)/);
+  assert.match(live, /requestId !== previewRequestIdRef\.current/);
+  assert.match(live, /track\.stop\(\)/);
+});
