@@ -836,6 +836,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   };
 
   return (
+    <>
     <Modal visible={visible && !isMinimized} animationType="slide" onRequestClose={showLiveSummary ? closeLiveSummary : finishLive}>
       {showLiveSummary ? (
         <SafeAreaView edges={["top", "bottom"]} style={styles.summaryRoot}>
@@ -1393,6 +1394,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
         <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "900" }}>●  RETURN TO LIVE</Text>
       </Pressable>
     ) : null}
+    </>
   );
 }
 
