@@ -131,4 +131,7 @@ test("profile post engagement returns privacy-filtered unique view totals", () =
   assert.ok(sql.includes("not public.is_blocked_for_current_user(p.user_id)"));
   assert.ok(sql.includes("p.visibility = 'public'"));
   assert.ok(sql.includes("p.visibility = 'followers'"));
+  assert.ok(sql.includes("create or replace function public.record_public_post_view"));
+  assert.ok(sql.includes("not public.is_blocked_for_current_user(p.user_id)"));
+  assert.ok(sql.includes("on conflict (post_id, viewer_id) do update"));
 });
