@@ -3725,45 +3725,59 @@ remove edit settings item              <Pressable onPress={() => { setSettingsVi
         </View>
       </Modal>
       <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
-        <View style={s.modalShade}><ScrollView style={s.editSheet} contentContainerStyle={{paddingBottom:28}}>
-          <View style={s.modalTop}><Text style={s.sectionTitle}>Edit Profile</Text><Pressable onPress={() => setEditing(false)}><Ionicons name="close" size={24} color={C.text}/></Pressable></View>
-          <Text style={s.fieldLabel}>Account type</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip,accountType==='personal'&&s.activityActive]}><Text style={[s.activityText,accountType==='personal'&&{color:C.cyan}]}>Personal</Text></Pressable>
-            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip,accountType==='business'&&s.activityActive]}><Text style={[s.activityText,accountType==='business'&&{color:C.cyan}]}>Professional / Business</Text></Pressable>
-          </View>
-          {accountType === 'business' && <>
-            <Text style={s.hint}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
-            {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Business description'} /></View>
-            )}
-          </>}
-          {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} /></View>
-          )}
-          <Text style={s.hint}>Username: 3–25 lowercase letters, numbers or underscores. Bio: up to 300 characters.</Text>
-          <View style={s.field}>
-            <Text style={s.fieldLabel}>Home country / registered country</Text>
-            <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
-            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor={C.muted} style={s.input}/>
-            <View style={s.activityGrid}>
-              {MEEI_COUNTRY_CODES.map(code => ({code,name:getCountryDisplayName(code,'en')}))
-                .filter(country => !homeCountrySearch.trim() || country.name.toLowerCase().includes(homeCountrySearch.trim().toLowerCase()) || country.code.toLowerCase() === homeCountrySearch.trim().toLowerCase())
-                .slice(0,8)
-                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip,homeCountryCode===country.code&&s.activityActive]}><Text style={[s.activityText,homeCountryCode===country.code&&{color:C.cyan}]}>{country.name}</Text></Pressable>)}
+        <View style={s.modalShade}>
+          <View style={[s.editSheet, { maxHeight: '92%', paddingBottom: 0 }]}>
+            <View style={s.modalTop}>
+              <Text style={s.sectionTitle}>Edit Profile</Text>
+              <Pressable onPress={() => setEditing(false)} accessibilityRole="button" accessibilityLabel="Close Edit Profile"><Ionicons name="close" size={24} color={C.text}/></Pressable>
             </View>
-            <Text style={s.hint}>Selected: {homeCountryName}</Text>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+              <Text style={s.fieldLabel}>Profile Type</Text>
+              <View style={s.activityGrid}>
+                <Pressable onPress={() => { if (vipProfileActive) Alert.alert('Profile type', 'Your Verified Account is active.'); }} style={[s.activityChip, !vipProfileActive && s.activityActive]}>
+                  <Text style={[s.activityText, !vipProfileActive && { color: C.cyan }]}>Personal</Text>
+                </Pressable>
+                <Pressable onPress={() => { if (!vipProfileActive) Alert.alert('Verified Account', 'Verified Account activation requires the MEEi application and approval process.'); }} style={[s.activityChip, vipProfileActive && s.activityActive]}>
+                  <Text style={[s.activityText, vipProfileActive && { color: C.cyan }]}>Verified</Text>
+                </Pressable>
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Name</Text>
+                <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>User ID</Text>
+                <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="Your MEEi username" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Bio</Text>
+                <TextInput value={bio} onChangeText={setBio} placeholder="Tell people about yourself" placeholderTextColor={C.muted} style={[s.input, { minHeight: 88, textAlignVertical: 'top' }]} multiline maxLength={300} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Website</Text>
+                <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder="https://example.com" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <Text style={s.fieldLabel}>Account Privacy</Text>
+              <View style={s.activityGrid}>
+                <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip, !isPrivateAccount && s.activityActive]}><Text style={[s.activityText, !isPrivateAccount && { color: C.cyan }]}>Public Account</Text></Pressable>
+                <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip, isPrivateAccount && s.activityActive]}><Text style={[s.activityText, isPrivateAccount && { color: C.cyan }]}>Private Account</Text></Pressable>
+              </View>
+              {vipProfileActive ? <>
+                <View style={{ height: 1, backgroundColor: C.border, marginVertical: 16 }}/>
+                <Text style={s.fieldLabel}>Marquee Scrolling</Text>
+                <TextInput value={vipMarqueeDraft} onChangeText={value => setVipMarqueeDraft(value.slice(0, 25))} maxLength={25} placeholder="Write up to 25 characters" placeholderTextColor={C.muted} style={s.input}/>
+                <Text style={[s.hint, { textAlign: 'right' }]}>{vipMarqueeDraft.length}/25</Text>
+                <View style={s.activityGrid}>
+                  <Pressable onPress={() => void saveVipMarquee()} style={s.activityChip}><Text style={s.activityText}>Save Marquee</Text></Pressable>
+                  <Pressable onPress={() => void toggleVipMarquee()} style={[s.activityChip, vipMarqueeEnabled && s.activityActive]}><Text style={[s.activityText, vipMarqueeEnabled && { color: C.cyan }]}>{vipMarqueeEnabled ? 'Marquee ON' : 'Marquee OFF'}</Text></Pressable>
+                </View>
+              </> : null}
+              <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }, { marginTop: 18 }]} disabled={savingProfile} onPress={saveProfile}>
+                <Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save Profile'}</Text>
+              </Pressable>
+            </ScrollView>
           </View>
-          <Text style={s.fieldLabel}>Account privacy</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip,!isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,!isPrivateAccount&&{color:C.cyan}]}>Public account</Text></Pressable>
-            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip,isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,isPrivateAccount&&{color:C.cyan}]}>Private account</Text></Pressable>
-          </View>
-          <Text style={s.hint}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
-          <Text style={s.fieldLabel}>Activity status</Text>
-          <View style={s.activityGrid}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip,activity===x&&s.activityActive]}><Text style={[s.activityText,activity===x&&{color:C.cyan}]}>{x}</Text></Pressable>)}</View>
-          <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }]} disabled={savingProfile} onPress={saveProfile}><Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save profile'}</Text></Pressable>
-        </ScrollView></View>
+        </View>
       </Modal>
       <Modal visible={coverExpanded} transparent animationType="fade" onRequestClose={()=>setCoverExpanded(false)}>
         <View style={s.coverViewer}>
