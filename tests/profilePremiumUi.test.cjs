@@ -95,6 +95,6 @@ test("profile gallery uses the correct premium empty state for owner, visitor an
 test("approved VIP profile separates landscape Videos from mixed Posts and Reels", () => {
   assert.ok(app.includes("post.content_category !== 'videos'"), "POSTS must exclude the dedicated landscape Videos category");
   assert.ok(app.includes("post.post_type === 'video' && post.content_category === 'videos'"), "VIDEOS must contain only video posts in the Videos category");
-  assert.ok(app.includes("postsCount={ownPublishedPosts.filter(post => post.content_category !== 'videos').length}"));
-  assert.ok(app.includes("postsCount={otherPublishedPosts.filter(post => post.content_category !== 'videos').length}"));
+  assert.ok(app.includes("postsCount={ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || post.content_category !== 'videos').length}"));
+  assert.ok(app.includes("postsCount={otherPublishedPosts.filter(post => !(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || post.content_category !== 'videos').length}"));
 });
