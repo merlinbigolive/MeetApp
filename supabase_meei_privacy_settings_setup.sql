@@ -17,6 +17,8 @@ create table if not exists public.user_privacy_settings (
   do_not_disturb_strangers boolean not null default false,
   collapse_stranger_messages boolean not null default false,
   reject_stranger_pk boolean not null default false,
+  receive_1v1_pk_requests boolean not null default true,
+  receive_official_pk_requests boolean not null default true,
   allow_live_recording boolean not null default false,
   close_profile_screenshots boolean not null default false,
   updated_at timestamptz not null default now()
@@ -83,6 +85,8 @@ begin
       'do_not_disturb_strangers',
       'collapse_stranger_messages',
       'reject_stranger_pk',
+      'receive_1v1_pk_requests',
+      'receive_official_pk_requests',
       'allow_live_recording',
       'close_profile_screenshots'
     ) then
@@ -109,6 +113,8 @@ begin
     do_not_disturb_strangers = case when p_settings ? 'do_not_disturb_strangers' then (p_settings ->> 'do_not_disturb_strangers')::boolean else do_not_disturb_strangers end,
     collapse_stranger_messages = case when p_settings ? 'collapse_stranger_messages' then (p_settings ->> 'collapse_stranger_messages')::boolean else collapse_stranger_messages end,
     reject_stranger_pk = case when p_settings ? 'reject_stranger_pk' then (p_settings ->> 'reject_stranger_pk')::boolean else reject_stranger_pk end,
+    receive_1v1_pk_requests = case when p_settings ? 'receive_1v1_pk_requests' then (p_settings ->> 'receive_1v1_pk_requests')::boolean else receive_1v1_pk_requests end,
+    receive_official_pk_requests = case when p_settings ? 'receive_official_pk_requests' then (p_settings ->> 'receive_official_pk_requests')::boolean else receive_official_pk_requests end,
     allow_live_recording = case when p_settings ? 'allow_live_recording' then (p_settings ->> 'allow_live_recording')::boolean else allow_live_recording end,
     close_profile_screenshots = case when p_settings ? 'close_profile_screenshots' then (p_settings ->> 'close_profile_screenshots')::boolean else close_profile_screenshots end,
     updated_at = now()
