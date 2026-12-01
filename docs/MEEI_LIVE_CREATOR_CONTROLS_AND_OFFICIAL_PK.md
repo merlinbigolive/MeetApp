@@ -1,6 +1,6 @@
 # MEEi Live Creator Controls and Official PK — Approved Specification
 
-Status: product specification approved by the founder; implementation work remains separate.
+Status: product specification approved by the founder; implementation is in progress. The branch now contains an initial scheduled-request backend and creator UI flow, but these changes are not yet CI-verified, staging-tested, deployed, or production-ready.
 Scope: creator-side controls inside an active MEEi Live broadcast. This document records the approved layout and rules; it does not claim that the controls or Official PK scheduling are implemented.
 
 ## Creator live toolbar
