@@ -35,7 +35,7 @@ test("Official PK create and response enforce identity, preferences, blocks and 
   assert.match(sql, /respond_live_official_pk_request_server/);
   assert.match(sql, /req\.recipient_id<>actor/);
   assert.match(sql, /req\.scheduled_at<=now\(\)/);
-  assert.match(sql, /if accept_request then[\\s\\S]*?receive_official_pk_requests=false/);
+  assert.match(sql, /if accept_request then[\s\S]*?receive_official_pk_requests=false/);
   assert.match(sql, /status=case when accept_request then 'accepted' else 'rejected' end/);
 });
 
