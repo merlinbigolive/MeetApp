@@ -6,12 +6,13 @@ import {
 import { AudioSession, LiveKitRoom, VideoTrack, useTracks, isTrackReference } from "@livekit/react-native";
 import { Track } from "livekit-client";
 import * as Localization from "expo-localization";
+import { MEEI_COUNTRY_CODES, getCountryDisplayName } from "./countryCatalog";
 import { supabase } from "./supabase";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type RoomCredentials = { url: string; token: string; room_name: string; role: "creator" | "viewer" };
 type LiveChatMessage = { id: string; user_id: string; username: string; body: string; created_at: string; avatar_path: string | null; origin_session_id?: string; side_label?: string };
-type PKCreator = { session_id: string; user_id: string; username: string; display_name: string; title: string };
+type PKCreator = { session_id: string; user_id: string; username: string; display_name: string; title: string; country_code?: string; country_name?: string };
 type PKInvite = { battle_id: string; opponent_session_id: string; opponent_user_id: string; opponent_username: string; opponent_display_name: string; duration_minutes: number; invite_expires_at: string };
 type MiniProfile = { user_id: string; username: string; display_name: string; bio: string | null; avatarUrl: string | null };
 type LiveRoomPopupEvent = { event_id: string; event_type: string; title: string; message: string; expires_at: string };
@@ -59,6 +60,9 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkOpponentCredentials, setPkOpponentCredentials] = useState<RoomCredentials | null>(null);
   const [pkInvites, setPkInvites] = useState<PKInvite[]>([]);
   const [pkCreators, setPkCreators] = useState<PKCreator[]>([]);
+  const [pkCountryCode, setPkCountryCode] = useState(() => (Localization.getLocales()[0]?.regionCode || "IN").toUpperCase());
+  const [pkCountryPickerVisible, setPkCountryPickerVisible] = useState(false);
+  const [pkCountrySearch, setPkCountrySearch] = useState("");
   const [pkDuration, setPkDuration] = useState<3 | 5 | 10 | 15>(5);
   const [showPkPanel, setShowPkPanel] = useState(false);
   const [showCreatorTools, setShowCreatorTools] = useState(false);
@@ -304,18 +308,34 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
     return () => clearInterval(timer);
   }, [pkBattle?.status, pkBattle?.ends_at]);
 
-  const openPkPanel = async () => {
-    if (!supabase || !isCreator || !activeSessionId) return;
-    setShowPkPanel(true);
+  const loadPkCreatorsForCountry = async (selectedCountryCode: string) => {
+    if (!supabase || !isCreator || !activeSessionId || pkBusy) return;
     setPkBusy(true);
-    const { data, error } = await supabase.rpc("get_live_creators", { country_filter: null });
-    const { data: authData } = await supabase.auth.getUser();
+    const [{ data, error }, { data: authData }] = await Promise.all([
+      supabase.rpc("get_live_creators", { country_filter: selectedCountryCode }),
+      supabase.auth.getUser(),
+    ]);
     setPkBusy(false);
     if (error) {
       Alert.alert("PK creators unavailable", error.message || "Please try again.");
       return;
     }
     setPkCreators((Array.isArray(data) ? data : []).filter((item: PKCreator) => item.user_id !== authData.user?.id) as PKCreator[]);
+  };
+
+  const openPkPanel = async () => {
+    if (!supabase || !isCreator || !activeSessionId) return;
+    const initialCountry = countryCode.toUpperCase();
+    setPkCountryCode(initialCountry);
+    setPkCountrySearch("");
+    setShowPkPanel(true);
+    await loadPkCreatorsForCountry(initialCountry);
+  };
+
+  const selectPkCountry = async (selectedCountryCode: string) => {
+    setPkCountryCode(selectedCountryCode);
+    setPkCountryPickerVisible(false);
+    await loadPkCreatorsForCountry(selectedCountryCode);
   };
 
   const sendPkInvite = async (opponent: PKCreator) => {
@@ -843,6 +863,11 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                     <Text style={styles.pkPanelTitle}>Start a Live PK</Text>
                     <Pressable onPress={() => setShowPkPanel(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
                   </View>
+                  <Text style={styles.pkPanelHint}>Find Live creators by country</Text>
+                  <Pressable onPress={() => { setPkCountrySearch(""); setPkCountryPickerVisible(true); }} style={styles.pkCountrySelect}>
+                    <Text style={styles.pkCountrySelectLabel}>{getCountryDisplayName(pkCountryCode, Localization.getLocales()[0]?.languageTag)} ({pkCountryCode})</Text>
+                    <Text style={styles.pkCountrySelectAction}>Change country</Text>
+                  </Pressable>
                   <Text style={styles.pkPanelHint}>Choose battle duration</Text>
                   <View style={styles.pkDurationRow}>
                     {([3,5,10,15] as const).map((minutes) => (
@@ -867,6 +892,28 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                       {pkCreators.length === 0 && <Text style={styles.pkPanelHint}>No other eligible creators are Live right now.</Text>}
                     </ScrollView>
                   )}
+                </Pressable>
+              </Pressable>
+            </Modal>
+            <Modal visible={pkCountryPickerVisible} transparent animationType="slide" onRequestClose={() => setPkCountryPickerVisible(false)}>
+              <Pressable style={styles.profileBackdrop} onPress={() => setPkCountryPickerVisible(false)}>
+                <Pressable style={styles.pkPanelCard} onPress={() => {}}>
+                  <View style={styles.pkPanelHeader}>
+                    <Text style={styles.pkPanelTitle}>Select country</Text>
+                    <Pressable onPress={() => setPkCountryPickerVisible(false)}><Text style={styles.moreButtonText}>×</Text></Pressable>
+                  </View>
+                  <TextInput value={pkCountrySearch} onChangeText={setPkCountrySearch} placeholder="Search country or code" placeholderTextColor="#71879A" style={styles.pkCountrySearch}/>
+                  <ScrollView style={styles.pkCountryList} keyboardShouldPersistTaps="handled">
+                    {MEEI_COUNTRY_CODES.map(code => ({ code, name: getCountryDisplayName(code, Localization.getLocales()[0]?.languageTag) }))
+                      .filter(country => country.name.toLowerCase().includes(pkCountrySearch.trim().toLowerCase()) || country.code.toLowerCase().includes(pkCountrySearch.trim().toLowerCase()))
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map(country => (
+                        <Pressable key={country.code} onPress={() => void selectPkCountry(country.code)} style={styles.pkCountryRow}>
+                          <Text style={styles.pkCountryName}>{country.name}</Text>
+                          <Text style={styles.pkCountryCode}>{country.code}</Text>
+                        </Pressable>
+                      ))}
+                  </ScrollView>
                 </Pressable>
               </Pressable>
             </Modal>
@@ -1043,6 +1090,14 @@ const styles = StyleSheet.create({
   pkDurationSelected: { backgroundColor: "#EAF3FF", borderColor: "#168BE8" },
   pkDurationText: { color: "#526B7D", fontWeight: "800" },
   pkDurationTextSelected: { color: "#168BE8" },
+  pkCountrySelect: { borderWidth: 1, borderColor: "#D8E6F1", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  pkCountrySelectLabel: { color: "#172B3A", fontSize: 13, fontWeight: "800" },
+  pkCountrySelectAction: { color: "#168BE8", fontSize: 12, fontWeight: "900" },
+  pkCountrySearch: { borderWidth: 1, borderColor: "#D8E6F1", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: "#172B3A" },
+  pkCountryList: { maxHeight: 420 },
+  pkCountryRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2F5", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  pkCountryName: { color: "#172B3A", fontSize: 14, fontWeight: "700" },
+  pkCountryCode: { color: "#71879A", fontSize: 12, fontWeight: "800" },
   pkCreatorList: { maxHeight: 320 },
   pkCreatorRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#EEF2F5" },
   pkCreatorAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#EAF3FF", alignItems: "center", justifyContent: "center" },
