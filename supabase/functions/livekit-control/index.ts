@@ -334,6 +334,34 @@ Deno.serve(async (request) => {
       return json({ ok: true, membership_id: membershipId });
     }
 
+    if (action === "pk_preferences_get") {
+      const { data: preferences, error } = await admin.from("user_privacy_settings")
+        .select("receive_1v1_pk_requests,receive_official_pk_requests")
+        .eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return json({
+        receive_1v1_pk_requests: preferences?.receive_1v1_pk_requests ?? true,
+        receive_official_pk_requests: preferences?.receive_official_pk_requests ?? true,
+      });
+    }
+
+    if (action === "pk_preferences_update") {
+      const key = String(body.preference || "");
+      const enabled = body.enabled;
+      if (!["receive_1v1_pk_requests", "receive_official_pk_requests"].includes(key) ||
+          typeof enabled !== "boolean") {
+        return json({ error: "Choose a valid PK request preference." }, 400);
+      }
+      const { error: ensureError } = await admin.from("user_privacy_settings")
+        .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (ensureError) throw ensureError;
+      const { error } = await admin.from("user_privacy_settings")
+        .update({ [key]: enabled, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+      if (error) throw error;
+      return json({ ok: true, preference: key, enabled });
+    }
+
     if (action === "pk_inbox") {
       const { data, error } = await authClient.rpc("list_my_live_pk_invites");
       if (error) throw error;
@@ -366,6 +394,14 @@ Deno.serve(async (request) => {
       if (!opponentAccess?.[0]?.allowed) {
         return json({ error: "You are not allowed to invite this creator." }, 403);
       }
+      const { data: opponentPkPreferences, error: opponentPkPreferencesError } = await admin
+        .from("user_privacy_settings")
+        .select("receive_1v1_pk_requests")
+        .eq("user_id", opponentSession.user_id).maybeSingle();
+      if (opponentPkPreferencesError) throw opponentPkPreferencesError;
+      if (opponentPkPreferences?.receive_1v1_pk_requests === false) {
+        return json({ error: "This creator is not receiving 1V1 PK requests right now." }, 403);
+      }
       const { data: globallyBlocked, error: globalBlockError } = await authClient.rpc("is_blocked_for_current_user", {
         other_user_id: opponentSession.user_id,
       });
@@ -392,6 +428,14 @@ Deno.serve(async (request) => {
       const accept = body.accept === true;
       if (!/^[0-9a-f-]{36}$/i.test(battleId)) return json({ error: "Invalid PK invitation." }, 400);
       if (accept) {
+        const { data: ownPkPreferences, error: ownPkPreferencesError } = await admin
+          .from("user_privacy_settings")
+          .select("receive_1v1_pk_requests")
+          .eq("user_id", user.id).maybeSingle();
+        if (ownPkPreferencesError) throw ownPkPreferencesError;
+        if (ownPkPreferences?.receive_1v1_pk_requests === false) {
+          return json({ error: "Turn on 1V1 PK requests to accept this invitation." }, 403);
+        }
         const { data: battle, error: battleError } = await admin.from("live_pk_battles")
           .select("id,session_a_id,session_b_id,creator_a_id,creator_b_id,invited_by,status")
           .eq("id", battleId).maybeSingle();
