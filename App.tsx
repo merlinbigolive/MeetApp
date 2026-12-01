@@ -2576,6 +2576,23 @@ export default function App() {
   );
 
 
+  const saveVipMarquee = async () => {
+    const text = vipMarqueeDraft.trim();
+    if (!supabase || !currentUserId || !vipProfileActive) { Alert.alert('VIP required', 'Marquee editing is available only on an active VIP profile.'); return; }
+    if (text.length > 25) { Alert.alert('Text too long', 'Marquee text can contain up to 25 characters.'); return; }
+    const { error } = await supabase.from('profiles').update({ vip_marquee_text: text }).eq('id', currentUserId);
+    if (error) { Alert.alert('Could not save marquee', error.message); return; }
+    setVipMarqueeText(text); setVipMarqueeEditorVisible(false);
+  };
+
+  const toggleVipMarquee = async () => {
+    if (!supabase || !currentUserId || !vipProfileActive) return;
+    const nextEnabled = !vipMarqueeEnabled;
+    const { error } = await supabase.from('profiles').update({ vip_marquee_enabled: nextEnabled }).eq('id', currentUserId);
+    if (error) { Alert.alert('Could not update marquee', error.message); return; }
+    setVipMarqueeEnabled(nextEnabled);
+  };
+
   const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
@@ -2702,9 +2719,23 @@ export default function App() {
       postsCount={ownPublishedPosts.length}
       contentTab={profileContentTab}
       onContentTabChange={setProfileContentTab}
-      videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
+      videosContent={ownPublishedPosts.some(post => post.post_type === 'video') ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
+      longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
+      vipActive={vipProfileActive}
+      blueTickApproved={vipBlueTickApproved}
+      marqueeText={vipMarqueeText}
+      marqueeEnabled={vipMarqueeEnabled}
+      canEditMarquee={isOwnProfile && vipProfileActive}
+      marqueeEditorVisible={vipMarqueeEditorVisible}
+      marqueeDraft={vipMarqueeDraft}
+      onMarqueeDraftChange={setVipMarqueeDraft}
+      onOpenMarqueeEditor={() => { setVipMarqueeDraft(vipMarqueeText); setVipMarqueeEditorVisible(true); }}
+      onCloseMarqueeEditor={() => setVipMarqueeEditorVisible(false)}
+      onSaveMarquee={() => void saveVipMarquee()}
+      onToggleMarquee={() => void toggleVipMarquee()}
       postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
+      topRightAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open profile settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2764,7 +2795,13 @@ export default function App() {
         postsCount={otherPublishedPosts.length}
         contentTab={profileContentTab}
         onContentTabChange={setProfileContentTab}
-        videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
+        videosContent={otherPublishedPosts.some(post => post.post_type === 'video') ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.filter(post => post.post_type === 'video').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
+        longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
+        vipActive={!!otherVipProfile?.vip_profile_active}
+        blueTickApproved={!!otherVipProfile?.vip_blue_tick_approved}
+        marqueeText={otherVipProfile?.vip_marquee_text || ''}
+        marqueeEnabled={!!otherVipProfile?.vip_marquee_enabled}
+        canEditMarquee={false}
         showPosts={!selectedProfile.is_private || following}
         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
