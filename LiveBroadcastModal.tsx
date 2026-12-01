@@ -59,7 +59,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
   const [pkOpponentCredentials, setPkOpponentCredentials] = useState<RoomCredentials | null>(null);
   const [pkInvites, setPkInvites] = useState<PKInvite[]>([]);
   const [pkCreators, setPkCreators] = useState<PKCreator[]>([]);
-  const [pkDuration, setPkDuration] = useState<5 | 10 | 15>(5);
+  const [pkDuration, setPkDuration] = useState<3 | 5 | 10 | 15>(5);
   const [showPkPanel, setShowPkPanel] = useState(false);
   const [showCreatorTools, setShowCreatorTools] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
@@ -845,7 +845,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                   </View>
                   <Text style={styles.pkPanelHint}>Choose battle duration</Text>
                   <View style={styles.pkDurationRow}>
-                    {([5,10,15] as const).map((minutes) => (
+                    {([3,5,10,15] as const).map((minutes) => (
                       <Pressable key={minutes} onPress={() => setPkDuration(minutes)} style={[styles.pkDurationOption, pkDuration === minutes && styles.pkDurationSelected]}>
                         <Text style={[styles.pkDurationText, pkDuration === minutes && styles.pkDurationTextSelected]}>{minutes} min</Text>
                       </Pressable>
@@ -861,7 +861,7 @@ export default function LiveBroadcastModal({ visible, sessionId, creatorName, on
                             <Text style={styles.pkCreatorName}>{creator.display_name || creator.username}</Text>
                             <Text style={styles.pkCreatorUsername}>@{creator.username} · {creator.title}</Text>
                           </View>
-                          <Text style={styles.pkInviteAction}>Invite</Text>
+                          <Text style={styles.pkInviteAction}>Connect</Text>
                         </Pressable>
                       ))}
                       {pkCreators.length === 0 && <Text style={styles.pkPanelHint}>No other eligible creators are Live right now.</Text>}

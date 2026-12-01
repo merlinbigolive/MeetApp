@@ -46,10 +46,11 @@ After those base and feature foundations, apply the shared rate-limit scripts in
 4. `supabase_meei_messaging_send_guard.sql` — requires messaging tables, voice columns/bucket, global-block helper, and the shared rate-limit helper.
 5. `supabase_meei_conversation_creation_guard.sql` — adds the conversation trigger and redefines the shared helper/constraint again.
 6. `supabase_meei_live_pk_battle_core.sql` — creates Live PK schema/RPCs and its public rate-limit wrapper; apply after the Live session foundation and after the private helper exists.
-7. `supabase_meei_live_pk_rate_limits.sql` — reasserts the public wrapper's supported action limits.
-8. `supabase_meei_rate_limit_action_allowlist_fix.sql` — **must be last**; synchronizes the private table CHECK constraint and private helper with every supported wrapper action.
+7. `supabase_meei_live_pk_1v1_duration_update.sql` — expands the 1V1 duration allowlist to 3/5/10/15 in both the table constraint and server-side invitation RPC. Apply after the PK core. It preserves the service-role-only execution boundary.
+8. `supabase_meei_live_pk_rate_limits.sql` — reasserts the public wrapper's supported action limits.
+9. `supabase_meei_rate_limit_action_allowlist_fix.sql` — **must be last**; synchronizes the private table CHECK constraint and private helper with every supported wrapper action.
 
-Several intermediate scripts intentionally redefine `private.consume_user_rate_limit(text, integer, integer)`, the public rate-limit wrapper, and/or `private.meei_user_rate_limits_action_key_check` with different action sets. Never apply one of those older definitions after step 8. If any such migration must be rerun later, rerun step 8 last and repeat the validation. If the Live PK core was already installed during an earlier deployment, do not apply it twice unnecessarily; still preserve the final allowlist synchronization as the last migration whenever an earlier helper/constraint definition is rerun.
+Several intermediate scripts intentionally redefine `private.consume_user_rate_limit(text, integer, integer)`, the public rate-limit wrapper, and/or `private.meei_user_rate_limits_action_key_check` with different action sets. Never apply one of those older definitions after step 8. If any such migration must be rerun later, rerun step 9 last and repeat the validation. If the Live PK core was already installed during an earlier deployment, do not apply it twice unnecessarily; still preserve the final allowlist synchronization as the last migration whenever an earlier helper/constraint definition is rerun.
 
 ## Validation gates before production
 

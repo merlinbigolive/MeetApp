@@ -343,8 +343,8 @@ Deno.serve(async (request) => {
     if (action === "pk_invite") {
       const opponentSessionId = String(body.opponent_session_id || "");
       const durationMinutes = Number(body.duration_minutes);
-      if (!/^[0-9a-f-]{36}$/i.test(opponentSessionId) || ![5, 10, 15].includes(durationMinutes)) {
-        return json({ error: "Choose a Live creator and a 5, 10 or 15 minute PK." }, 400);
+      if (!/^[0-9a-f-]{36}$/i.test(opponentSessionId) || ![3, 5, 10, 15].includes(durationMinutes)) {
+        return json({ error: "Choose a Live creator and a 3, 5, 10 or 15 minute 1V1 PK." }, 400);
       }
       const { data: ownSession, error: ownError } = await admin.from("live_sessions")
         .select("id,user_id,status,provider_room_name,last_heartbeat_at")
