@@ -3116,7 +3116,7 @@ export default function App() {
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Account</Text>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Account</Text>
               <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
                 <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
@@ -3206,8 +3206,8 @@ export default function App() {
             ] as { key: PrivacySettingKey; title: string; description: string }[]).map(item => (
               <View key={item.key} style={[s.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 }]}>
                 <View style={{ flex: 1, gap: 5 }}>
-                  <Text style={s.infoText}>{item.title}</Text>
-                  {item.description ? <Text style={s.hint}>{item.description}</Text> : null}
+                  <Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>{item.title}</Text>
+                  <Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>{item.description}</Text>
                 </View>
                 <Pressable onPress={() => { void togglePrivacySetting(item.key); }} accessibilityRole="switch" accessibilityLabel={item.title} accessibilityState={{ checked: privacySettings[item.key] }} style={{ width: 48, height: 29, borderRadius: 16, padding: 3, justifyContent: 'center', backgroundColor: privacySettings[item.key] ? C.cyan : C.border }}>
                   <View style={{ width: 23, height: 23, borderRadius: 12, backgroundColor: '#FFFFFF', alignSelf: privacySettings[item.key] ? 'flex-end' : 'flex-start' }}/>
