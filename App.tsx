@@ -40,7 +40,7 @@ type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | 
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
+type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -84,6 +84,23 @@ function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: n
         contentFit="contain"
       />
     </Pressable>
+  );
+}
+
+function VipMarqueeText({ text }: { text: string }) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    translateX.setValue(0);
+    const animation = Animated.loop(Animated.timing(translateX, { toValue: -260, duration: 9000, useNativeDriver: true }));
+    animation.start();
+    return () => animation.stop();
+  }, [text, translateX]);
+  return (
+    <View style={{ height: 30, overflow: 'hidden', justifyContent: 'center' }}>
+      <Animated.View style={{ flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
+        <Text numberOfLines={1} style={{ color: '#B78BFF', fontSize: 13, fontWeight: '800' }}>{text}　✨　{text}　✨</Text>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -523,7 +540,14 @@ export default function App() {
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [ownPublishedPosts, setOwnPublishedPosts] = useState<PublishedPost[]>([]);
   const [otherPublishedPosts, setOtherPublishedPosts] = useState<PublishedPost[]>([]);
-  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
+  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos' | 'longVideos'>('posts');
+  const [vipProfileActive, setVipProfileActive] = useState(false);
+  const [vipBlueTickApproved, setVipBlueTickApproved] = useState(false);
+  const [vipMarqueeText, setVipMarqueeText] = useState('');
+  const [vipMarqueeEnabled, setVipMarqueeEnabled] = useState(false);
+  const [vipMarqueeEditorVisible, setVipMarqueeEditorVisible] = useState(false);
+  const [vipMarqueeDraft, setVipMarqueeDraft] = useState('');
+  const [otherVipProfile, setOtherVipProfile] = useState<Pick<PublicProfile, 'vip_profile_active' | 'vip_blue_tick_approved' | 'vip_marquee_text' | 'vip_marquee_enabled'> | null>(null);
   const [commentPost, setCommentPost] = useState<PublishedPost | null>(null);
   const [postComments, setPostComments] = useState<PostComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
@@ -925,6 +949,20 @@ export default function App() {
         setBusinessCategory(profileForm.businessCategory);
         setBusinessDescription(profileForm.businessDescription);
         setIsPrivateAccount(profileForm.isPrivateAccount);
+        // Optional VIP columns are read separately so older databases keep loading safely.
+        const { data: vipData, error: vipDataError } = await supabase.from('profiles')
+          .select('vip_profile_active, vip_blue_tick_approved, vip_marquee_text, vip_marquee_enabled')
+          .eq('id', userId).maybeSingle();
+        if (!active) return;
+        if (!vipDataError && vipData) {
+          setVipProfileActive(!!vipData.vip_profile_active);
+          setVipBlueTickApproved(!!vipData.vip_blue_tick_approved);
+          setVipMarqueeText(String(vipData.vip_marquee_text || '').slice(0, 25));
+          setVipMarqueeEnabled(!!vipData.vip_marquee_enabled);
+        } else {
+          setVipProfileActive(false); setVipBlueTickApproved(false); setVipMarqueeText(''); setVipMarqueeEnabled(false);
+          if (vipDataError) console.warn('VIP profile options are unavailable until the VIP profile migration is applied:', vipDataError.message);
+        }
 
         const deviceLocale = Localization.getLocales()[0];
         const deviceCountryCode = (deviceLocale?.regionCode || 'IN').toUpperCase();
@@ -1318,6 +1356,7 @@ export default function App() {
         setOtherFollowingCount(0);
         setOtherFollowerCount(0);
         setOtherLikesCount(0);
+        setOtherVipProfile(null);
         setLoadingOtherProfile(false);
         return;
       }
