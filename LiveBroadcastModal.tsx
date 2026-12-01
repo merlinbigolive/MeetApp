@@ -1638,8 +1638,6 @@ const styles = StyleSheet.create({
   input: { color: "#FFFFFF", backgroundColor: "#142A3B", borderWidth: 1, borderColor: "#294358", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13 },
   primary: { backgroundColor: "#168BE8", borderRadius: 14, alignItems: "center", paddingVertical: 15, marginTop: 12 },
   primaryDisabled: { opacity: 0.45 },
-  previewFrame: { height: 330, width: "100%", overflow: "hidden", borderRadius: 18, backgroundColor: "#000000", borderWidth: 1, borderColor: "#294358", position: "relative" },
-  previewVideo: { flex: 1, width: "100%" },
   previewFullScreenRoot: { flex: 1, backgroundColor: "#050B12", overflow: "hidden" },
   previewFullScreenVideo: { ...StyleSheet.absoluteFillObject },
   previewFullScreenPlaceholder: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 14, backgroundColor: "#071522" },
