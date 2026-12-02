@@ -64,13 +64,13 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls={false} />;
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101820' }}>
-      <Image source={{ uri: media.uri }} style={{ width, height: 360 }} resizeMode="cover" />
+      <Image source={{ uri: media.uri }} style={{ width, height: 360 }} resizeMode="contain" />
     </Pressable>
   );
 }
@@ -87,7 +87,6 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        onScrollBeginDrag={() => setActiveIndex(-1)}
         onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
       >
         {available.map((item, index) => (
