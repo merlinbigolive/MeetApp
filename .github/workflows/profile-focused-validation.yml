@@ -1,0 +1,58 @@
+name: MEEi Profile Focused Validation
+
+on:
+  push:
+    branches:
+      - feature/meei-premium-profile-rebuild
+
+permissions:
+  contents: read
+
+jobs:
+  profile-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meei_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: meei_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meei_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: TypeScript strict check
+        run: npm run typecheck
+
+      - name: Unit and PostgreSQL integration tests
+        run: npm run test:unit
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public
+
+      - name: Export Android bundle
+        run: npx expo export --platform android --output-dir dist/android
