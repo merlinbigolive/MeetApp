@@ -64,13 +64,13 @@ function ProfileGalleryVideo({ uri, active, width, height }: { uri: string; acti
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height }} contentFit="cover" nativeControls={false} />;
+  return <VideoView player={player} style={{ width, height }} contentFit="contain" nativeControls={false} />;
 }
 
 function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; width: number; height: number; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
-      <Image source={{ uri: media.uri }} style={{ width, height }} resizeMode="cover" />
+      <Image source={{ uri: media.uri }} style={{ width, height }} resizeMode="contain" />
     </Pressable>
   );
 }
