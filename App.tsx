@@ -79,26 +79,42 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
-  if (!available.length) return null;
+  useEffect(() => { setActiveIndex(0); }, [media]);
+  if (!available.length) return (
+    <View style={{ width, height: 330, alignItems: 'center', justifyContent: 'center', backgroundColor: '#071522', borderBottomWidth: 1, borderBottomColor: '#24435A' }}>
+      <View style={{ position: 'absolute', top: 24, left: 20, right: 20, height: 1, backgroundColor: '#24435A' }} />
+      <Text style={{ color: '#5CBFFF', fontSize: 10, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text>
+      <View style={{ width: 66, height: 1, backgroundColor: '#2A648A', marginTop: 14, marginBottom: 13 }} />
+      <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: 0.3 }}>Your space. Your story.</Text>
+      <Text style={{ color: '#8DA9BC', fontSize: 11, marginTop: 7 }}>Moments you share will live here.</Text>
+      <View style={{ position: 'absolute', bottom: 24, left: 20, right: 20, height: 1, backgroundColor: '#24435A' }} />
+    </View>
+  );
   return (
-    <View style={{ width }}>
+    <View style={{ width, backgroundColor: '#06111B' }}>
       <ScrollView
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
+        onMomentumScrollEnd={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}
       >
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
             {item.type === 'image'
               ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101820' }}>
                   <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
                 </Pressable>}
           </View>
         ))}
       </ScrollView>
+      {available.length > 1 && <View pointerEvents="none" style={{ position: 'absolute', bottom: 13, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#06111BCC', borderWidth: 1, borderColor: '#FFFFFF24' }}>
+          {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 17 : 5, height: 5, borderRadius: 4, backgroundColor: index === activeIndex ? '#69C8FF' : '#D5E7F477' }} />)}
+          <Text style={{ color: '#D9EDFA', fontSize: 9, fontWeight: '800', marginLeft: 3 }}>{activeIndex + 1}/{available.length}</Text>
+        </View>
+      </View>}
     </View>
   );
 }
