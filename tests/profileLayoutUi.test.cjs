@@ -31,6 +31,15 @@ test('only the owner receives the gallery upload control', () => {
   assert.doesNotMatch(visitor, /onAddMedia=/);
 });
 
+test('profile media removal is owner-only and uses the guarded delete flow', () => {
+  assert.match(gallery, /onRemove\?: \(index: number\) => void/);
+  assert.match(gallery, /isOwner && onRemove && activeMediaIndex >= 0/);
+  assert.match(shared, /onRemoveMedia\?: \(index: number\) => void/);
+  assert.match(own, /onRemoveMedia=\{\(index\) => Alert\.alert/);
+  assert.match(own, /removeMedia\('cover', index\)/);
+  assert.doesNotMatch(visitor, /onRemoveMedia=/);
+});
+
 test('Public User ID is centered separately and Change ID is owner-only', () => {
   assert.match(shared, /ID : \{profilePublicUserId\}/);
   assert.match(shared, /!!onChangePublicUserId && <Pressable/);
