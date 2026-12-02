@@ -1,6 +1,21 @@
 # MEEi Premium Profile Rebuild — Design and Acceptance Contract
 
-Status: implementation branch created; design contract recorded before runtime changes.
+Status: first runtime implementation committed; awaiting full validation and remaining backend-backed profile fields.
+
+## Implementation progress — 2026-12-02
+
+- Updated the active profile implementation in `App.tsx`; the separate Gemini snippets (`ProfileHeader.tsx`, `UserProfile.tsx`, `ProfileScreen.tsx`, `ProfilePage.tsx`, and `profile/index.tsx`) are not present in this repository tree and are not the app's active profile route.
+- Implemented the edge-to-edge, swipeable profile media hero with a four-item cap, natural media proportions, selected-video autoplay, and owner-only upload/removal controls.
+- Removed the circular avatar from the active profile hero and centered display name, Public User ID, and username.
+- Kept the default profile theme white and added safe, immutable palette definitions for dark Snake Green, purple, and Custom VIP blue. Paid themes are not selectable from a client-only flag.
+- Kept normal profiles to one mixed, newest-first POSTS section. Follow and Message controls call the existing Supabase-backed app actions.
+- Owner-only Public User ID change remains routed through the existing protected RPC; no direct client write to the ID column was added.
+- TypeScript strict check passed on commit `cb3055cc0751c488e1e77fd83fbee6ae923b9118`. The later carousel-label cleanup is visual-only and still needs a fresh run.
+- Full Step 1 validation is currently blocked before tests/Expo export by the existing high-severity `tar` dependency advisory reported by `npm audit`. The Android native build job was cancelled; no new APK is claimed.
+- Social links are not yet implemented because the current profile schema/persistence only exposes `website_url`. Beans/Diamonds are not shown because no authoritative wallet balance source is exposed. Verified/VIP POSTS+VIDEOS tabs and marquee are not enabled because no authoritative verified/VIP entitlement field is exposed; creator subscription billing is deferred by the approved monetization plan.
+- No production Supabase SQL was applied and no payment configuration was changed.
+
+
 Branch: `feature/meei-premium-profile-rebuild`
 Base: `feature/six-digit-public-user-id`
 Repository: `merlinbigolive/MeetApp`
