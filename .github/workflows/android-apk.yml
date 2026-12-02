@@ -1,4 +1,5 @@
 name: Build MeetApp Standalone Preview APK
+run-name: MEEi standalone Android APK preview
 
 on:
   workflow_dispatch:
