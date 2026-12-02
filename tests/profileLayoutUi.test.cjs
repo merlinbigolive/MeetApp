@@ -53,6 +53,20 @@ test('normal profile content has one POSTS section and no VIDEOS tab', () => {
   assert.doesNotMatch(shared, /VIDEOS|activeTab|tabBar/);
 });
 
+test('owner profile action row contains only owner controls', () => {
+  const actionsStart = own.indexOf('identityActions={');
+  const actionsEnd = own.indexOf('    >\\n      <View style={s.profileBody}>', actionsStart);
+  const ownerActions = own.slice(actionsStart, actionsEnd);
+  assert.match(ownerActions, /Edit Profile/);
+  assert.match(ownerActions, /Settings/);
+  assert.doesNotMatch(ownerActions, /toggleFollow|openChat|selectedProfile|busy|pending/);
+});
+
+test('gallery remove callback is passed through and destructured', () => {
+  assert.match(gallery, /function ProfileEdgeGallery\\(\\{ media, onOpen, isOwner, onAdd, onRemove,/);
+  assert.match(shared, /onRemove=\\{onRemoveMedia\\}/);
+});
+
 test('visitor Follow and Message controls call app actions, not placeholder alerts', () => {
   assert.match(visitor, /onPress=\{\(\) => void toggleFollow\(selectedProfile\)\}/);
   assert.match(visitor, /onPress=\{\(\) => void openChat\(selectedProfile\)\}/);
