@@ -2620,6 +2620,7 @@ export default function App() {
     }, []);
     const activeVideoId = selectActiveVideo(videoVisibility);
     return <ScrollView
+      style={{ backgroundColor: '#080A10' }}
       contentContainerStyle={s.feedScroll}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
@@ -2627,13 +2628,13 @@ export default function App() {
       onScroll={event => setFeedScrollY(event.nativeEvent.contentOffset.y)}
     >
       <View style={s.feedHeader}>
-        <View><Text style={s.pageTitle}>MEEi</Text><Text style={s.searchSubtitle}>Your community, your feed</Text></View>
-        <Pressable style={s.searchHeaderIcon} onPress={() => setTab('Search')}><Ionicons name="search" size={20} color={C.cyan}/></Pressable>
+        <View style={{gap:4}}><Text style={{color:'#A78BFA',fontSize:9,fontWeight:'900',letterSpacing:2.8}}>THE SOCIAL EDITION</Text><Text style={{color:'#F7F7FC',fontSize:29,fontWeight:'900',letterSpacing:-0.8}}>MEEi <Text style={{color:'#A78BFA'}}>Feed</Text></Text><Text style={{color:'#9298AA',fontSize:12}}>Your community, your moments.</Text></View>
+        <Pressable style={[s.searchHeaderIcon,{backgroundColor:'#171827',borderWidth:1,borderColor:'#34334A',borderRadius:15}]} onPress={() => setTab('Search')}><Ionicons name="search" size={20} color="#C4B5FD"/></Pressable>
       </View>
       <View style={s.feedComposer}>
-        <View style={s.personAvatar}><Ionicons name="person" size={21} color={C.cyan}/></View>
-        <Pressable style={{flex:1}} onPress={() => setCreateMenuVisible(true)}><Text style={s.personUsername}>Share something with your community…</Text></Pressable>
-        <Pressable onPress={() => setCreateMenuVisible(true)}><Ionicons name="images-outline" size={22} color={C.cyan}/></Pressable>
+        <View style={[s.personAvatar,{backgroundColor:'#242039',borderWidth:1,borderColor:'#514276'}]}><Ionicons name="person" size={21} color="#C4B5FD"/></View>
+        <Pressable style={{flex:1}} onPress={() => setCreateMenuVisible(true)}><Text style={{color:'#B6B9C8',fontSize:13,fontWeight:'600'}}>Share something with your community…</Text></Pressable>
+        <Pressable onPress={() => setCreateMenuVisible(true)} style={{padding:8,borderRadius:12,backgroundColor:'#27213B'}}><Ionicons name="images-outline" size={20} color="#C4B5FD"/></Pressable>
       </View>
       {loadingFeed ? <View style={s.searchEmpty}><Text style={s.hint}>Loading your feed…</Text></View> :
         feedPosts.length === 0 ? <View style={s.searchEmpty}><Ionicons name="newspaper-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>Your feed is ready</Text><Text style={s.hint}>Public posts from creators will appear here.</Text><Pressable onPress={() => setTab('Search')} style={[s.primary,{paddingHorizontal:22,flex:0}]}><Text style={s.primaryText}>Discover creators</Text></Pressable></View> :
@@ -2679,11 +2680,11 @@ export default function App() {
             <Pressable disabled={savedPostBusyIds.includes(post.id)} onPress={() => void toggleSavedPost(post.id)} accessibilityRole="button" accessibilityLabel={savedPostIds.includes(post.id) ? 'Remove saved post' : 'Save post'} style={{padding:6}}><Ionicons name={savedPostIds.includes(post.id) ? 'bookmark' : 'bookmark-outline'} size={21} color={savedPostIds.includes(post.id) ? C.pink : C.text}/></Pressable>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
-            <Pressable onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 14, backgroundColor: '#F4F9FD' }}>
+            <Pressable onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 14, backgroundColor: '#211D31', borderWidth: 1, borderColor: '#39314F' }}>
               <Text style={{ fontSize: 15 }}>{postReactionSummaries[post.id]?.mine || '😊'}</Text>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>React</Text>
+              <Text style={{ color: '#C4B5FD', fontSize: 11, fontWeight: '700' }}>React</Text>
             </Pressable>
-            {Object.entries(postReactionSummaries[post.id]?.counts || {}).sort((a,b) => b[1]-a[1]).slice(0,4).map(([emoji,count]) => <Pressable key={emoji} onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 13, backgroundColor: postReactionSummaries[post.id]?.mine === emoji ? '#E7F4FF' : '#F7F9FB', borderWidth: postReactionSummaries[post.id]?.mine === emoji ? 1 : 0, borderColor: '#9DD6F4' }}><Text style={{ fontSize: 14 }}>{emoji}</Text><Text style={{ color: C.muted, fontSize: 10, fontWeight: '700' }}>{count}</Text></Pressable>)}
+            {Object.entries(postReactionSummaries[post.id]?.counts || {}).sort((a,b) => b[1]-a[1]).slice(0,4).map(([emoji,count]) => <Pressable key={emoji} onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 13, backgroundColor: postReactionSummaries[post.id]?.mine === emoji ? '#30264B' : '#171923', borderWidth: postReactionSummaries[post.id]?.mine === emoji ? 1 : 0, borderColor: '#8B5CF6' }}><Text style={{ fontSize: 14 }}>{emoji}</Text><Text style={{ color: '#A6A9B8', fontSize: 10, fontWeight: '700' }}>{count}</Text></Pressable>)}
           </View>
         </View>)}
     </ScrollView>;
@@ -3361,13 +3362,13 @@ const createStyles = (palette: typeof LIGHT_C) => {
   return StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg}, scroll:{padding:16,paddingBottom:22,gap:14},
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
-  feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
-  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  feedComposer:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:16,backgroundColor:C.panel,borderWidth:1,borderColor:C.border},
-  feedPost:{backgroundColor:C.panel,borderRadius:18,borderWidth:1,borderColor:C.border,padding:12,gap:10},
-  feedPostHeader:{flexDirection:'row',alignItems:'center',gap:8},feedFollowButton:{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:'#EAF5FF'},feedFollowText:{color:C.cyan,fontSize:11,fontWeight:'800'},feedCaption:{color:C.text,fontSize:13,lineHeight:19},
-  feedMedia:{width:'100%',height:340,borderRadius:13,backgroundColor:'#EAF5FF'},
-  feedActions:{flexDirection:'row',alignItems:'center',gap:17,paddingTop:2},feedAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},feedActionText:{color:C.text,fontSize:11,fontWeight:'700'},
+  feedScroll:{paddingHorizontal:14,paddingTop:52,paddingBottom:34,gap:16},
+  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:2,paddingBottom:3},
+  feedComposer:{flexDirection:'row',alignItems:'center',gap:11,padding:13,borderRadius:19,backgroundColor:'#12141E',borderWidth:1,borderColor:'#302B43',shadowColor:'#8B5CF6',shadowOpacity:0.12,shadowRadius:16,elevation:3},
+  feedPost:{backgroundColor:'#11131C',borderRadius:23,borderWidth:1,borderColor:'#292B3A',padding:14,gap:12,shadowColor:'#000000',shadowOpacity:0.28,shadowRadius:18,elevation:4},
+  feedPostHeader:{flexDirection:'row',alignItems:'center',gap:9},feedFollowButton:{paddingHorizontal:13,paddingVertical:8,borderRadius:12,backgroundColor:'#29213F',borderWidth:1,borderColor:'#514276'},feedFollowText:{color:'#C4B5FD',fontSize:11,fontWeight:'800'},feedCaption:{color:'#E7E8F0',fontSize:13,lineHeight:20},
+  feedMedia:{width:'100%',height:340,borderRadius:17,backgroundColor:'#090A10'},
+  feedActions:{flexDirection:'row',alignItems:'center',gap:18,paddingTop:4,borderTopWidth:1,borderTopColor:'#282A37'},feedAction:{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:7},feedActionText:{color:'#C4C6D2',fontSize:11,fontWeight:'700'},
   longVideosScroll:{padding:18,paddingTop:50,paddingBottom:30,gap:14},
   longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:10,borderRadius:16,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
   longVideoThumb:{width:132,height:90,borderRadius:11,backgroundColor:'#EAF5FF'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
