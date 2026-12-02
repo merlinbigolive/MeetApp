@@ -7,6 +7,7 @@ import {
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SvgUri } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -475,16 +476,19 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Continue"
-            onPress={continueIntoApp}
+            accessibilityLabel="Continue with Gmail"
+            onPress={() => Alert.alert('Google sign-in not connected yet', 'This button is ready for the Gmail sign-in design, but secure Google OAuth is not connected. No sign-in will be attempted yet.')}
             style={{
               width: '100%',
               maxWidth: 340,
               minHeight: 56,
               borderRadius: 30,
               backgroundColor: '#087FEA',
+              flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
+              gap: 11,
+              paddingHorizontal: 18,
               shadowColor: '#087FEA',
               shadowOffset: { width: 0, height: 7 },
               shadowOpacity: 0.2,
@@ -492,8 +496,13 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
               elevation: 5,
             }}
           >
+            <SvgUri
+              uri="https://knowledge.workspace.google.com/static/images/icons/product/gmail.svg"
+              width={27}
+              height={22}
+            />
             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.25 }}>
-              Continue
+              Continue with Gmail
             </Text>
           </Pressable>
         </Animated.View>
