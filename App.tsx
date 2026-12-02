@@ -2499,6 +2499,8 @@ export default function App() {
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
+      isOwner={true}
+      onAddMedia={() => void chooseMedia('cover')}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
@@ -2517,7 +2519,7 @@ export default function App() {
       postsContent={ownPublishedPosts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       identityActions={<>        <View style={[s.actions, { marginTop: 17, gap: 10 }]}>
           {isOwnProfile ? <>
-            <Pressable style={[s.primary, { minHeight: 49, borderRadius: 16, backgroundColor: '#9B7937', borderWidth: 1, borderColor: '#E2C77F', shadowColor: '#B58A3A', shadowOpacity: 0.28, shadowRadius: 10, elevation: 4 }]} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={18}/><Text style={[s.primaryText, { fontSize: 13, letterSpacing: 0.2 }]}>Edit Profile</Text></Pressable>
+            <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={18}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
             <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, backgroundColor: '#211B10', borderColor: '#806B3C' }]} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
               { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
               { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
@@ -2534,8 +2536,8 @@ export default function App() {
               { text: 'Cancel', style: 'cancel' },
             ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
           </> : <>
-            <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
+            <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => void toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
+            {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
           </>}
         </View>
         </>}
@@ -2574,6 +2576,7 @@ export default function App() {
     return (
       <SharedProfileScreen
         media={privateProfileLocked ? [] : otherProfileMedia.covers}
+        isOwner={false}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
