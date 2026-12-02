@@ -2402,8 +2402,8 @@ export default function App() {
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D6B66B' }} />
           <Text style={{ color: '#D6B66B', fontSize: 9, fontWeight: '900', letterSpacing: 2.1 }}>MEEi MEMBER PROFILE</Text>
         </View>
-        <View style={[s.nameLine, { justifyContent: 'flex-start' }]}><Text style={[s.name, { color: '#FFFFFF', fontSize: 32, letterSpacing: -0.9, textAlign: 'left' }]} numberOfLines={2}>{displayName}</Text></View>
-        <Text style={[s.username, { color: '#D0C4AB', letterSpacing: 0.55, marginTop: 5, textAlign: 'left', alignSelf: 'flex-start' }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
+        <View style={[s.nameLine, { justifyContent: 'center', width: '100%' }]}><Text style={[s.name, { color: '#FFFFFF', fontSize: 32, letterSpacing: -0.9, textAlign: 'center', flexShrink: 1 }]} numberOfLines={2}>{displayName}</Text></View>
+        <Text style={[s.username, { color: '#D0C4AB', letterSpacing: 0.55, marginTop: 5, textAlign: 'center', alignSelf: 'center' }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
         {!!profilePublicUserId && <View style={{ marginTop: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20, backgroundColor: '#211B10', borderWidth: 1, borderColor: '#A8894D' }}>
           <Ionicons name="finger-print-outline" size={14} color={resolvePublicUserIdColor(profileTheme)} />
           <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 12, fontWeight: '900', letterSpacing: 0.7 }}>ID : {profilePublicUserId}</Text>
