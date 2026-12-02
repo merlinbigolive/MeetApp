@@ -110,14 +110,14 @@ function VoiceMessageBubble({ uri, transcript, mine }: { uri: string; transcript
 }
 
 function CoverMediaSlide({ media }: { media: Media }) {
-  const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; });
+  const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (media.type === 'video') player.play();
     return () => { if (media.type === 'video') player.pause(); };
   }, [media.type, player]);
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
-    : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
+    ? <Image source={{ uri: media.uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    : <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="cover" nativeControls={false} />;
 }
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
@@ -329,6 +329,8 @@ export default function App() {
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
   const [name, setName] = useState('MEEi User');
   const [username, setUsername] = useState('your_username');
+  const [publicUserId, setPublicUserId] = useState('');
+  const [otherPublicUserId, setOtherPublicUserId] = useState('');
   const [bio, setBio] = useState('Creating connections, sharing ideas and meeting amazing people.');
   const [website, setWebsite] = useState('https://example.com');
   const [occupation, setOccupation] = useState('');
@@ -569,12 +571,13 @@ export default function App() {
       setCurrentUserId(userId);
       const { data, error } = await supabase
         .from('profiles')
-        .select('username, display_name, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+        .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
         .eq('id', userId)
         .maybeSingle();
       if (!active || error || !data) return;
       setName(data.display_name || 'MEEi User');
       setUsername(data.username || 'your_username');
+      setPublicUserId(String(data.public_user_id || ''));
       setBio(data.bio || '');
       setWebsite(data.website_url || '');
       setOccupation(data.profession_category || '');
@@ -643,7 +646,7 @@ export default function App() {
       if (!active) return;
       const valid = hydrated.filter((item): item is NonNullable<typeof item> => item !== null);
       setAvatar(valid.find(item => item.row.kind === 'avatar')?.media || null);
-      setCovers(valid.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, 3));
+      setCovers(valid.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, 4));
       setPosts(valid.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
     };
     loadCloudProfile();
@@ -942,8 +945,10 @@ export default function App() {
         supabase!.from('posts').select('id, post_type, caption, media_path, created_at, visibility, content_category').eq('user_id', selectedProfile.id).order('created_at', { ascending: false }).limit(50),
         supabase!.rpc('get_profile_follow_counts', { target_user_id: selectedProfile.id }).maybeSingle(),
         supabase!.rpc('get_profile_likes_count', { target_user_id: selectedProfile.id }),
+        supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle(),
       ]);
       if (!active) return;
+      setOtherPublicUserId(String(publicIdResult.data?.public_user_id || ''));
       if (mediaResult.error) Alert.alert('Could not load profile media', mediaResult.error.message);
       const rows = (mediaResult.data || []) as CloudMediaRow[];
       const hydrated = await Promise.all(rows.map(async row => {
@@ -955,7 +960,7 @@ export default function App() {
       const valid = hydrated.filter((item): item is NonNullable<typeof item> => item !== null);
       setOtherProfileMedia({
         avatar: valid.find(item => item.kind === 'avatar')?.media || null,
-        covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,3),
+        covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,4),
         posts: valid.filter(item => item.kind === 'post').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,3),
       });
       if (postsResult.error) Alert.alert('Could not load published posts', postsResult.error.message);
@@ -1741,8 +1746,8 @@ export default function App() {
   };
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number) => {
-    if (kind === 'cover' && covers.length >= 3 && index === undefined) {
-      Alert.alert('Cover gallery full', 'You can add up to 3 cover photos/videos.');
+    if (kind === 'cover' && covers.length >= 4 && index === undefined) {
+      Alert.alert('Cover gallery full', 'You can add up to 4 cover photos/videos.');
       return;
     }
     if (kind === 'post' && posts.length >= 3 && index === undefined) {
@@ -1814,7 +1819,7 @@ export default function App() {
       const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath };
       if (kind === 'avatar') setAvatar(media);
       if (kind === 'cover') setCovers(old => index === undefined
-        ? [...old, media].slice(0, 3)
+        ? [...old, media].slice(0, 4)
         : old.map((m, i) => i === index ? media : m));
       if (kind === 'post') setPosts(old => index === undefined
         ? [...old, media].slice(0, 3)
@@ -1902,35 +1907,41 @@ export default function App() {
   );
 
   const Profile = () => (
-    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => {
-      const y = event.nativeEvent.contentOffset.y;
-      if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
-      lastProfileScrollY.current = y;
-    }}>
-      <View style={s.top}><Text style={s.pageTitle}>MEEi</Text></View>
-      <Animated.View style={[s.identity, { paddingTop: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [92, 282] }) }]}>
-        <Animated.View style={[s.coverBackdrop, { height: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [235, 450] }) }]}>
-          {covers[0]?.type === 'image' ? <Image source={{uri:covers[0].uri}} style={s.coverBackdropImage}/> :
-            covers[0]?.type === 'video' ? <ProfileCoverVideo uri={covers[0].uri} /> :
-            <View style={s.coverBackdropEmpty}/>}
-          <View style={s.coverBackdropShade}/>
-          {isOwnProfile && <Pressable onPress={() => chooseMedia('cover')} style={s.coverEdit}><Ionicons name="camera" size={15} color="#FFFFFF"/></Pressable>}
-          {!!covers.length && <Pressable onPress={() => setCoverExpanded(true)} style={s.coverViewTap}/>}
-        </Animated.View>
-        <Animated.View {...avatarPan.panHandlers}>
-        <Pressable onPress={() => isOwnProfile ? chooseMedia('avatar') : undefined} style={s.avatarWrap}>
-          {avatar ? <Image source={{uri:avatar.uri}} style={s.avatar} /> : <View style={s.avatarFallback}><Ionicons name="person" size={38} color={C.cyan}/></View>}
-          {isOwnProfile && <View style={s.camera}><Ionicons name="camera" size={13} color="#fff"/></View>}
+    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false}>
+      <View style={s.profileMediaCarousel}>
+        {covers.length ? (
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+            {covers.slice(0, 4).map((media, index) => (
+              <Pressable key={media.storagePath || index} onPress={() => setCoverExpanded(true)} style={{ width, height: 224 }}>
+                <CoverMediaSlide media={media} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={s.profileMediaEmpty}>
+            <Ionicons name="images-outline" size={34} color={C.muted} />
+            <Text style={s.hint}>Your profile photos and videos will appear here</Text>
+          </View>
+        )}
+        <View style={s.profileMediaCounter}><Text style={s.profileMediaCounterText}>{covers.length}/4</Text></View>
+        <Pressable onPress={() => chooseMedia('cover')} style={s.profileMediaAdd} accessibilityRole="button" accessibilityLabel="Add profile media">
+          <Ionicons name="camera-outline" size={19} color="#FFFFFF" />
         </Pressable>
-        </Animated.View>
-        <View style={s.nameLine}><Text style={s.name}>{name}</Text></View>
-        <Text style={s.username}>{username.replace(/[@#]/g, '')}</Text>
-        {accountType === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
-        <Text style={s.bio}>{bio}</Text>
-        {accountType === 'business' && !!businessName && <View style={s.businessInfo}><Text style={s.businessName}>{businessName}</Text>{!!businessCategory && <Text style={s.personBio}>{businessCategory}</Text>}{!!businessDescription && <Text style={s.infoText}>{businessDescription}</Text>}</View>}
+      </View>
+      <View style={s.profileIdentity}>
+        <Text style={s.name}>{name}</Text>
+        {!!publicUserId && <Text style={s.publicUserId}>ID : {publicUserId}</Text>}
+        <Text style={s.username}>@{username.replace(/[@#]/g, '')}</Text>
+        {!!bio && <Text style={s.bio}>{bio}</Text>}
         {!!website && <Pressable onPress={openWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{website}</Text></Pressable>}
-         
-      </Animated.View>
+        {accountType === 'business' && !!businessName && (
+          <View style={s.businessInfo}>
+            <Text style={s.businessName}>{businessName}</Text>
+            {!!businessCategory && <Text style={s.personBio}>{businessCategory}</Text>}
+            {!!businessDescription && <Text style={s.infoText}>{businessDescription}</Text>}
+          </View>
+        )}
+      </View>
       <View style={s.profileBody}>
         {!!followRequests.length && <View style={s.section}>
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
@@ -1942,46 +1953,34 @@ export default function App() {
         </View>}
         <View style={s.stats}>
           <View style={s.stat}><Text style={s.statNum}>{followingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{followerCount.toLocaleString()}</Text><Text style={s.statLabel}>Followers</Text></View>
+          <View style={s.stat}><Text style={s.statNum}>{followerCount.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
           <View style={s.stat}><Text style={s.statNum}>{likesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
+          <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Beans</Text></View>
+          <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Diamonds</Text></View>
         </View>
         <View style={s.actions}>
-          {isOwnProfile ? <>
-            <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
-          </> : <>
-            <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
-          </>}
+          <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
+          <Pressable style={s.secondary} onPress={() => Alert.alert('Profile settings', 'Profile and account settings are available here.', [
+            { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
+            { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
+            { text: 'Sign out', style: 'destructive', onPress: () => { if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message)); } },
+            { text: 'Cancel', style: 'cancel' },
+          ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings</Text></Pressable>
         </View>
         <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{ownPublishedPosts.length}</Text></View>
-          {ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-            {ownPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}
-          </ScrollView> : <Text style={s.hint}>Your published photos and videos will appear here.</Text>}
-        </View>
-        {!!posts.length && <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Featured media</Text><Text style={s.coverCount}>{posts.length}/3</Text></View>
-          <View style={s.mediaRow}>{[0,1,2].map(i => <MediaTile key={i} label="Add media" media={posts[i]} onPress={() => chooseMedia('post', i)} onRemove={posts[i] ? () => removeMedia('post', i) : undefined}/>)}</View>
-        </View>}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>About</Text>
-          {!!occupation && <View style={s.infoLine}><Ionicons name="briefcase-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{occupation}</Text></View>}
-          <View style={s.infoLine}><Ionicons name="time-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{activity}</Text></View>
+          <View style={s.sectionHeading}><Text style={s.sectionTitle}>POSTS</Text><Text style={s.coverCount}>{ownPublishedPosts.length}</Text></View>
+          {ownPublishedPosts.length ? (
+            <View style={s.profilePostsGrid}>
+              {ownPublishedPosts.map(post => (
+                <Pressable key={post.id} onPress={() => setViewer(post.media)} style={s.profilePostTile}>
+                  {post.media.type === 'image'
+                    ? <Image source={{ uri: post.media.uri }} style={s.profilePostImage} />
+                    : <View style={s.profilePostVideo}><Ionicons name="play-circle" size={31} color="#FFFFFF" /></View>}
+                  {post.media.type === 'video' && <View style={s.profilePostPlay}><Ionicons name="play" size={11} color="#FFFFFF"/></View>}
+                </Pressable>
+              ))}
+            </View>
+          ) : <Text style={s.hint}>Your posts and Reels will appear here, newest first.</Text>}
         </View>
         <Text style={s.footerNote}>Profile details and uploaded media are synced with your MEEi account.</Text>
       </View>
@@ -1999,71 +1998,77 @@ export default function App() {
       const url = raw.startsWith('http') ? raw : `https://${raw}`;
       import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
     };
-    return <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => {
-      const y = event.nativeEvent.contentOffset.y;
-      if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
-      lastProfileScrollY.current = y;
-    }}>
-      <View style={[s.top, { justifyContent: 'space-between' }]}>
-        <Pressable onPress={() => setSelectedProfile(null)} style={{ padding: 8 }}><Ionicons name="arrow-back" size={24} color={C.text}/></Pressable>
-        <Text style={s.pageTitle}>MEEi</Text><View style={{ width: 40 }}/>
-      </View>
-      <View style={s.identity}>
-<Animated.View style={[s.coverBackdrop, { height: coverRevealProgress.interpolate({ inputRange: [0, 1], outputRange: [190, 420] }) }]}>
-          {otherProfileMedia.covers[0]?.type === 'image' ? <Image source={{uri:otherProfileMedia.covers[0].uri}} style={s.coverBackdropImage}/> :
-            otherProfileMedia.covers[0]?.type === 'video' ? <ProfileCoverVideo uri={otherProfileMedia.covers[0].uri} /> : <View style={s.coverBackdropEmpty}/>}
-          <View style={s.coverBackdropShade}/>
-          {!!otherProfileMedia.covers.length && <Pressable onPress={() => setOtherCoverExpanded(true)} style={s.coverViewTap}/>}
-        </Animated.View>
-        <Animated.View {...avatarPan.panHandlers} style={{ transform: [{ translateY: avatarDrag }] }}>
-        <Pressable onPress={() => otherProfileMedia.avatar && setViewer(otherProfileMedia.avatar)} style={s.avatarWrap}>
-          {otherProfileMedia.avatar ? <Image source={{uri:otherProfileMedia.avatar.uri}} style={s.avatar}/> : <View style={s.avatarFallback}><Ionicons name="person" size={38} color={C.cyan}/></View>}
-        </Pressable>
-        </Animated.View>
-        <View style={s.nameLine}><Text style={s.name}>{selectedProfile.display_name}</Text></View>
-        <Text style={s.username}>{selectedProfile.username.replace(/[@#]/g, '')}</Text>
-        {selectedProfile.is_private && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Private Account</Text></View>}
-        {selectedProfile.account_type === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
-        {!!selectedProfile.bio && <Text style={s.bio}>{selectedProfile.bio}</Text>}
-        {selectedProfile.account_type === 'business' && !!selectedProfile.business_name && <View style={s.businessInfo}><Text style={s.businessName}>{selectedProfile.business_name}</Text>{!!selectedProfile.business_category && <Text style={s.personBio}>{selectedProfile.business_category}</Text>}{!!selectedProfile.business_description && <Text style={s.infoText}>{selectedProfile.business_description}</Text>}</View>}
-        {!!selectedProfile.website_url && <Pressable onPress={openOtherWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{selectedProfile.website_url}</Text></Pressable>}
-      </View>
-      <View style={s.profileBody}>
-        <View style={s.stats}>
-          <View style={s.stat}><Text style={s.statNum}>{otherFollowingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{otherFollowerCount.toLocaleString()}</Text><Text style={s.statLabel}>Followers</Text></View>
-          <View style={s.stat}><Text style={s.statNum}>{otherLikesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
+    const locked = !!selectedProfile.is_private && !following;
+    return (
+      <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false}>
+        <View style={s.profileMediaCarousel}>
+          {otherProfileMedia.covers.length ? (
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+              {otherProfileMedia.covers.slice(0, 4).map((media, index) => (
+                <Pressable key={media.storagePath || index} onPress={() => setOtherCoverExpanded(true)} style={{ width, height: 224 }}>
+                  <CoverMediaSlide media={media} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : <View style={s.profileMediaEmpty}><Ionicons name="images-outline" size={34} color={C.muted}/></View>}
+          {otherProfileMedia.covers.length > 1 && <View style={s.profileMediaCounter}><Text style={s.profileMediaCounterText}>{otherProfileMedia.covers.length}/4</Text></View>}
         </View>
-        <View style={s.actions}>
-          <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
-          {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
+        <View style={s.profileIdentity}>
+          <Text style={s.name}>{selectedProfile.display_name}</Text>
+          {!!otherPublicUserId && <Text style={s.publicUserId}>ID : {otherPublicUserId}</Text>}
+          <Text style={s.username}>@{selectedProfile.username.replace(/[@#]/g, '')}</Text>
+          {selectedProfile.is_private && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Private Account</Text></View>}
+          {selectedProfile.account_type === 'business' && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>Professional Business Account</Text></View>}
+          {!locked && !!selectedProfile.bio && <Text style={s.bio}>{selectedProfile.bio}</Text>}
+          {!locked && selectedProfile.account_type === 'business' && !!selectedProfile.business_name && <View style={s.businessInfo}><Text style={s.businessName}>{selectedProfile.business_name}</Text>{!!selectedProfile.business_category && <Text style={s.personBio}>{selectedProfile.business_category}</Text>}{!!selectedProfile.business_description && <Text style={s.infoText}>{selectedProfile.business_description}</Text>}</View>}
+          {!locked && !!selectedProfile.website_url && <Pressable onPress={openOtherWebsite} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{selectedProfile.website_url}</Text></Pressable>}
         </View>
-        {selectedProfile.is_private && !following ? <View style={s.section}>
-          <Ionicons name="lock-closed" size={26} color={C.cyan}/>
-          <Text style={s.sectionTitle}>This account is private</Text>
-          <Text style={s.hint}>{pending ? 'Your follow request is waiting for approval.' : 'Follow this account and wait for approval to see its posts, cover media and profile details.'}</Text>
-        </View> : <>
-          <View style={s.section}>
-            <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{otherPublishedPosts.length}</Text></View>
-            {loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-              {otherPublishedPosts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}
-            </ScrollView> : <Text style={s.hint}>No published posts yet.</Text>}
+        <View style={s.profileBody}>
+          <View style={s.stats}>
+            <View style={s.stat}><Text style={s.statNum}>{otherFollowingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+            <View style={s.stat}><Text style={s.statNum}>{otherFollowerCount.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
+            <View style={s.stat}><Text style={s.statNum}>{otherLikesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
+            <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Beans</Text></View>
+            <View style={s.stat}><Text style={s.statNum}>—</Text><Text style={s.statLabel}>Diamonds</Text></View>
           </View>
-          {!!otherProfileMedia.posts.length && <View style={s.section}>
-            <Text style={s.sectionTitle}>Featured media</Text>
-            <View style={s.mediaRow}>{otherProfileMedia.posts.map((media, i) => <MediaTile key={i} label="Post" media={media} onPress={() => setViewer(media)}/>)}</View>
-          </View>}
-          <View style={s.section}>
-            <Text style={s.sectionTitle}>About</Text>
-            {!!selectedProfile.profession_category && <View style={s.infoLine}><Ionicons name="briefcase-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.profession_category}</Text></View>}
-            {!!selectedProfile.activity_status && <View style={s.infoLine}><Ionicons name="time-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.activity_status}</Text></View>}
+          <View style={s.actions}>
+            <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => void toggleFollow(selectedProfile)}>
+              <Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/>
+              <Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text>
+            </Pressable>
+            {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
+            <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
           </View>
-        </>}
-      </View>
-    </ScrollView>;
+          {locked ? <View style={s.section}>
+            <Ionicons name="lock-closed" size={26} color={C.cyan}/>
+            <Text style={s.sectionTitle}>This account is private</Text>
+            <Text style={s.hint}>{pending ? 'Your follow request is waiting for approval.' : 'Follow this account and wait for approval to see its posts and profile details.'}</Text>
+          </View> : <>
+            <View style={s.section}>
+              <View style={s.sectionHeading}><Text style={s.sectionTitle}>POSTS</Text><Text style={s.coverCount}>{otherPublishedPosts.length}</Text></View>
+              {loadingOtherProfile ? <Text style={s.hint}>Loading posts…</Text> : otherPublishedPosts.length ? (
+                <View style={s.profilePostsGrid}>
+                  {otherPublishedPosts.map(post => (
+                    <Pressable key={post.id} onPress={() => setViewer(post.media)} style={s.profilePostTile}>
+                      {post.media.type === 'image'
+                        ? <Image source={{ uri: post.media.uri }} style={s.profilePostImage} />
+                        : <View style={s.profilePostVideo}><Ionicons name="play-circle" size={31} color="#FFFFFF"/></View>}
+                      {post.media.type === 'video' && <View style={s.profilePostPlay}><Ionicons name="play" size={11} color="#FFFFFF"/></View>}
+                    </Pressable>
+                  ))}
+                </View>
+              ) : <Text style={s.hint}>No posts or Reels yet.</Text>}
+            </View>
+            <View style={s.section}>
+              <Text style={s.sectionTitle}>About</Text>
+              {!!selectedProfile.profession_category && <View style={s.infoLine}><Ionicons name="briefcase-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.profession_category}</Text></View>}
+              {!!selectedProfile.activity_status && <View style={s.infoLine}><Ionicons name="time-outline" color={C.cyan} size={18}/><Text style={s.infoText}>{selectedProfile.activity_status}</Text></View>}
+            </View>
+          </>}
+        </View>
+      </ScrollView>
+    );
   };
-
 
   const PublicFeedScreen = () => (
     <ScrollView contentContainerStyle={s.feedScroll} showsVerticalScrollIndicator={false}>
@@ -2758,6 +2763,18 @@ const createStyles = (palette: typeof LIGHT_C) => {
   followingButton:{backgroundColor:'#EAF5FF',borderWidth:1,borderColor:'#CDE8FA'},
   followButtonText:{color:'#FFFFFF',fontSize:11,fontWeight:'800'},followingButtonText:{color:C.cyan},
   profileScroll:{paddingBottom:24,gap:0}, profileBody:{paddingHorizontal:16,gap:16},
+  profileMediaCarousel:{height:224,width:'100%',backgroundColor:C.panel2,position:'relative',overflow:'hidden'},
+  profileMediaEmpty:{height:224,width:'100%',alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,gap:8},
+  profileMediaCounter:{position:'absolute',right:14,bottom:12,paddingHorizontal:9,paddingVertical:5,borderRadius:14,backgroundColor:'#0008'},
+  profileMediaCounterText:{color:'#FFFFFF',fontSize:10,fontWeight:'800'},
+  profileMediaAdd:{position:'absolute',right:14,top:14,width:38,height:38,borderRadius:19,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
+  profileIdentity:{alignItems:'center',paddingHorizontal:20,paddingTop:20,paddingBottom:18,gap:5,backgroundColor:C.bg},
+  publicUserId:{color:C.text,fontSize:14,fontWeight:'900',letterSpacing:0.6},
+  profilePostsGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start',gap:4},
+  profilePostTile:{width:'32.6%',aspectRatio:1,backgroundColor:C.panel2,overflow:'hidden'},
+  profilePostImage:{width:'100%',height:'100%'},
+  profilePostVideo:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#6FAFD0'},
+  profilePostPlay:{position:'absolute',right:6,top:6,width:23,height:23,borderRadius:12,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
   coverCarousel:{height:190,width:'100%',backgroundColor:C.panel2},
   coverSlide:{height:190,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,overflow:'hidden'},
   coverImage:{width:'100%',height:'100%',resizeMode:'cover'},
