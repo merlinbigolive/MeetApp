@@ -2873,10 +2873,17 @@ export default function App() {
       {loadingLiveCreators ? <View style={s.searchEmpty}><Text style={s.hint}>Finding creators who are live…</Text></View> : renderCreatorGrid(visibleCreators)}
     </ScrollView>;
     return <ScrollView contentContainerStyle={s.liveScroll}>
-      <View style={s.liveHeader}>
-        <Text style={s.liveMainTitle}>MEEi LIVE HOSTS</Text>
+      <View style={{ flexDirection:'row', alignItems:'center', justifyContent:'space-between', paddingBottom:17, borderBottomWidth:1, borderBottomColor:'#6E593155' }}>
+        <View style={{ gap:4 }}><Text style={{ color:'#D6B66B', fontSize:10, fontWeight:'900', letterSpacing:3 }}>MEEi  /  DISCOVER</Text><Text style={{ color:'#F7F0E2', fontSize:29, fontWeight:'900', letterSpacing:-0.7 }}>LIVE <Text style={{ color:'#D6B66B' }}>STAGE</Text></Text><Text style={{ color:'#A99B80', fontSize:11 }}>Real creators. Live moments. Worldwide.</Text></View>
+        <Pressable onPress={() => setLiveCountryPage('all')} style={{ width:46,height:46,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:'#17130D',borderWidth:1,borderColor:'#806B3C' }}><Ionicons name="globe-outline" size={21} color="#D6B66B"/></Pressable>
       </View>
-      <View style={s.liveSectionHeader}><Text style={s.liveSectionTitle}>Countries & regions</Text><Pressable onPress={() => setLiveCountryPage('all')}><Text style={s.liveMoreText}>MORE  ›</Text></Pressable></View>
+      {!!worldwideCreators[0] && (() => { const featured = worldwideCreators[0]; const featuredUri = liveMediaUrls[featured.session_id]; return <Pressable onPress={() => { setLiveJoinSessionId(featured.session_id); setLiveStudioVisible(true); }} style={{ height:205, borderRadius:24, overflow:'hidden', backgroundColor:'#15120D', borderWidth:1, borderColor:'#9B7937', marginTop:2 }}>
+        {featuredUri ? <Image source={{ uri:featuredUri }} style={{ width:'100%',height:'100%' }} resizeMode="cover"/> : <View style={{ flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#17130D' }}><Ionicons name="mic" size={42} color="#D6B66B"/></View>}
+        <View style={{ position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:'#05040366' }}/>
+        <View style={{ position:'absolute',top:13,left:13,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:11,paddingVertical:7,borderRadius:20,backgroundColor:'#8B1F2A' }}><View style={{ width:6,height:6,borderRadius:3,backgroundColor:'#FFFFFF' }}/><Text style={{ color:'#FFFFFF',fontSize:9,fontWeight:'900',letterSpacing:1 }}>FEATURED LIVE</Text></View>
+        <View style={{ position:'absolute',left:16,right:16,bottom:15,gap:4 }}><Text style={{ color:'#F7F0E2',fontSize:21,fontWeight:'900' }} numberOfLines={1}>{featured.display_name}</Text><Text style={{ color:'#E7D4A5',fontSize:11 }}>{countryFlag(featured.country_code)}  {prettyCountryName(featured.country_name)}  ·  {featured.title || 'Join the live conversation'}</Text><View style={{ alignSelf:'flex-start',marginTop:5,paddingHorizontal:14,paddingVertical:8,borderRadius:16,backgroundColor:'#A8894D' }}><Text style={{ color:'#100D08',fontSize:10,fontWeight:'900',letterSpacing:1 }}>JOIN LIVE  ›</Text></View></View>
+      </Pressable>; })()}
+      <View style={s.liveSectionHeader}><View style={{ gap:3 }}><Text style={{ color:'#F7F0E2',fontSize:17,fontWeight:'900' }}>Explore by country</Text><Text style={{ color:'#A99B80',fontSize:10 }}>Choose a community to discover</Text></View><Pressable onPress={() => setLiveCountryPage('all')}><Text style={{ color:'#D6B66B',fontSize:11,fontWeight:'900',letterSpacing:1 }}>VIEW ALL  ›</Text></Pressable></View>
       <View style={s.liveFeaturedGrid}>{featuredCountries.map(country => <Pressable key={country.code} onPress={() => {setLiveCountry(country.code);setLiveCountryPage('country');}} style={s.liveFeaturedCountry}><Text style={s.liveFeaturedFlag}>{countryFlag(country.code)}</Text><Text style={s.liveFeaturedName}>{country.name}</Text></Pressable>)}</View>
       <View style={s.liveSectionHeader}><Text style={s.liveSectionTitle}>Trending</Text><Ionicons name="options-outline" size={22} color={C.text}/></View>
       {loadingLiveCreators ? <View style={s.searchEmpty}><Text style={s.hint}>Finding creators who are live…</Text></View> : renderCreatorGrid(worldwideCreators)}
@@ -3387,23 +3394,23 @@ const createStyles = (palette: typeof LIGHT_C) => {
   reelTileViews:{flexDirection:'row',alignItems:'center',gap:4},
   reelTileViewsText:{color:'#FFFFFF',fontSize:10,fontWeight:'700'},
   searchEmpty:{minHeight:180,alignItems:'center',justifyContent:'center',gap:8},
-  liveScroll:{padding:18,paddingTop:54,paddingBottom:30,gap:16},
-  liveMainTitle:{color:C.text,fontSize:27,fontWeight:'900',letterSpacing:0.4},
+  liveScroll:{paddingHorizontal:16,paddingTop:Platform.OS === 'android' ? 18 : 24,paddingBottom:34,gap:19,backgroundColor:'#080807'},
+  liveMainTitle:{color:'#F7F0E2',fontSize:27,fontWeight:'900',letterSpacing:0.4},
   liveExploreTitle:{color:C.text,fontSize:20,fontWeight:'900',letterSpacing:0.3},
   liveExploreMeta:{color:C.muted,fontSize:11,fontWeight:'600'},
   liveSectionHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4},
-  liveSectionTitle:{color:C.text,fontSize:16,fontWeight:'800'},
-  liveMoreText:{color:C.text,fontSize:13,fontWeight:'700'},
+  liveSectionTitle:{color:'#F7F0E2',fontSize:16,fontWeight:'900'},
+  liveMoreText:{color:'#D6B66B',fontSize:11,fontWeight:'900',letterSpacing:1},
   liveFeaturedGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:17,marginTop:3},
-  liveFeaturedCountry:{width:'23%',alignItems:'center',gap:7,paddingVertical:5},
-  liveFeaturedFlag:{fontSize:34},
-  liveFeaturedName:{color:C.text,fontSize:12,fontWeight:'600',textAlign:'center'},
+  liveFeaturedCountry:{width:'23%',alignItems:'center',gap:7,paddingVertical:10,borderRadius:17,backgroundColor:'#14110C',borderWidth:1,borderColor:'#6E593177'},
+  liveFeaturedFlag:{fontSize:30},
+  liveFeaturedName:{color:'#E7D4A5',fontSize:10,fontWeight:'700',textAlign:'center'},
   liveContinentTitle:{color:C.text,fontSize:16,fontWeight:'900',letterSpacing:1.1,marginTop:5},
   liveAllCountriesGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
-  liveAllCountryItem:{width:'31%',minHeight:70,alignItems:'center',justifyContent:'center',gap:5,padding:7,borderRadius:12,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border},
+  liveAllCountryItem:{width:'31%',minHeight:78,alignItems:'center',justifyContent:'center',gap:6,padding:8,borderRadius:16,backgroundColor:'#14110C',borderWidth:1,borderColor:'#6E593177'},
   liveAllCountryFlag:{fontSize:25},
-  liveAllCountryName:{color:C.text,fontSize:11,fontWeight:'600',textAlign:'center'},
-  liveHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  liveAllCountryName:{color:'#E7D4A5',fontSize:10,fontWeight:'700',textAlign:'center'},
+  liveHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:12,borderBottomWidth:1,borderBottomColor:'#6E593155'},
   livePulse:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,paddingVertical:7,borderRadius:16,backgroundColor:'#FFF0F1'},
   livePulseDot:{width:7,height:7,borderRadius:4,backgroundColor:'#E54862'},
   livePulseText:{color:'#D93650',fontSize:9,fontWeight:'900',letterSpacing:.7},
@@ -3413,17 +3420,17 @@ const createStyles = (palette: typeof LIGHT_C) => {
   liveCountryText:{color:C.muted,fontSize:11,fontWeight:'700'},
   liveCountryTextActive:{color:C.cyan},
   liveEmpty:{minHeight:300,alignItems:'center',justifyContent:'center',gap:10,paddingHorizontal:24},
-  liveEmptyIcon:{width:78,height:78,borderRadius:39,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center',marginBottom:4},
-  liveGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
-  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:16,overflow:'hidden',backgroundColor:'#76B8DA'},
+  liveEmptyIcon:{width:78,height:78,borderRadius:24,backgroundColor:'#17130D',borderWidth:1,borderColor:'#806B3C',alignItems:'center',justifyContent:'center',marginBottom:4},
+  liveGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:13},
+  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:20,overflow:'hidden',backgroundColor:'#15120D',borderWidth:1,borderColor:'#6E5931'},
   liveCardImage:{width:'100%',height:'100%'},
-  liveCardFallback:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#6FAFD0'},
-  liveCardShade:{...StyleSheet.absoluteFillObject,backgroundColor:'#061A2B30'},
-  liveBadge:{position:'absolute',top:9,left:9,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:8,paddingVertical:5,borderRadius:7,backgroundColor:'#E33F56'},
+  liveCardFallback:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#17130D'},
+  liveCardShade:{...StyleSheet.absoluteFillObject,backgroundColor:'#05040340'},
+  liveBadge:{position:'absolute',top:10,left:10,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:9,paddingVertical:6,borderRadius:10,backgroundColor:'#8B1F2A',borderWidth:1,borderColor:'#D78C8C66'},
   liveBadgeDot:{width:5,height:5,borderRadius:3,backgroundColor:'#FFFFFF'},
   liveBadgeText:{color:'#FFFFFF',fontSize:9,fontWeight:'900'},
   liveCardInfo:{position:'absolute',left:10,right:8,bottom:10,gap:3},
-  liveCardName:{color:'#FFFFFF',fontSize:13,fontWeight:'900'},
+  liveCardName:{color:'#FFFFFF',fontSize:13,fontWeight:'900',letterSpacing:0.2},
   liveCardMeta:{color:'#FFFFFF',fontSize:9,fontWeight:'700'},
   liveCardTitle:{color:'#FFFFFF',fontSize:10,textShadowColor:'#000A',textShadowRadius:4},
   searchBox:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:14,paddingHorizontal:13,flexDirection:'row',alignItems:'center',gap:9,backgroundColor:C.panel2},
