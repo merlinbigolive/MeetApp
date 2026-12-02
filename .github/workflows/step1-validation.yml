@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - feature/meei-premium-profile-rebuild
+      - feature/meei-premium-public-feed
   pull_request:
     branches:
       - main
       - test/profile-load-save
       - feature/shared-profile-view
+      - feature/meei-premium-profile-rebuild
   workflow_dispatch:
 
 permissions:
