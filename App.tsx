@@ -2379,19 +2379,24 @@ export default function App() {
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { marginTop: -62, marginHorizontal: 14, paddingTop: 22, paddingBottom: 22, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#101820F2', borderWidth: 1, borderColor: '#FFFFFF20', zIndex: 2, elevation: 8 }]}>
-        <View style={s.nameLine}><Text style={[s.name, { color: '#FFFFFF', fontSize: 27, letterSpacing: -0.6 }]}>{displayName}</Text></View>
-        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
-          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
+      <View style={[s.identity, { marginTop: -72, marginHorizontal: 12, paddingTop: 20, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 26, backgroundColor: '#081522F5', borderWidth: 1, borderColor: '#5BB8FF55', zIndex: 2, elevation: 12, shadowColor: '#007BCE', shadowOpacity: 0.2, shadowRadius: 18 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: 10 }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#36B8FF' }} />
+          <Text style={{ color: '#83CFFF', fontSize: 9, fontWeight: '900', letterSpacing: 2.1 }}>MEEi MEMBER PROFILE</Text>
+        </View>
+        <View style={s.nameLine}><Text style={[s.name, { color: '#FFFFFF', fontSize: 30, letterSpacing: -0.9, textAlign: 'center' }]} numberOfLines={2}>{displayName}</Text></View>
+        <Text style={[s.username, { color: '#9DB2C3', letterSpacing: 1.25, marginTop: 5 }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
+        {!!profilePublicUserId && <View style={{ marginTop: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20, backgroundColor: '#102B42', borderWidth: 1, borderColor: '#2A78A8' }}>
+          <Ionicons name="finger-print-outline" size={14} color={resolvePublicUserIdColor(profileTheme)} />
+          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 12, fontWeight: '900', letterSpacing: 0.7 }}>ID : {profilePublicUserId}</Text>
+          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ marginLeft: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: '#17486A' }}><Text style={{ color: '#A9DEFF', fontSize: 10, fontWeight: '900' }}>CHANGE</Text></Pressable>}
         </View>}
-        <Text style={[s.username, { color: '#B8C3CC', letterSpacing: 1 }]}>{profileUsername.replace(/[@#]/g, '')}</Text>
         {identityActions}
-        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={[s.bio, { color: '#E0E6EB' }]}>{profileBio}</Text>}
-        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
+        {!!privateLabel && <View style={[s.businessTag, { backgroundColor: '#142B3B', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="lock-closed-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#B7E4FF' }]}>{privateLabel}</Text></View>}
+        {!!accountLabel && <View style={[s.businessTag, { backgroundColor: '#142B3B', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="briefcase-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#B7E4FF' }]}>{accountLabel}</Text></View>}
+        {!!profileBio && <Text style={[s.bio, { color: '#D4E2ED', marginTop: 13, lineHeight: 20 }]}>{profileBio}</Text>}
+        {!!profileBusinessName && <View style={s.businessInfo}><Text style={[s.businessName, { color: '#FFFFFF' }]}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={[s.personBio, { color: '#A9C1D2' }]}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={[s.infoText, { color: '#D4E2ED' }]}>{profileBusinessDescription}</Text>}</View>}
+        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={[s.websiteLine, { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: '#102B42', marginTop: 12 }]}><Ionicons name="link" color="#70C8FF" size={15}/><Text style={[s.website, { color: '#9DDCFF' }]}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
       {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
@@ -2400,15 +2405,19 @@ export default function App() {
   );
 
   const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
-    <View style={s.stats}>
-      <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
-      <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+    <View style={[s.stats, { marginHorizontal: 12, marginTop: 13, paddingVertical: 16, paddingHorizontal: 8, borderRadius: 20, backgroundColor: '#0D1C2A', borderWidth: 1, borderColor: '#23435A', borderTopWidth: 1, borderBottomWidth: 1 }]}>
+      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{fans.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#8FAFC5', letterSpacing: 1.1 }]}>FANS</Text></View>
+      <View style={{ width: 1, backgroundColor: '#31516A', marginVertical: 3 }} />
+      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{following.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#8FAFC5', letterSpacing: 1.1 }]}>FOLLOWING</Text></View>
     </View>
   );
 
   const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
-    <View style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
+    <View style={[s.section, { marginTop: 15, marginHorizontal: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B1825', borderWidth: 1, borderColor: '#203C51' }]}>
+      <View style={[s.sectionHeading, { paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: '#203C51' }]}>
+        <View style={{ gap: 3 }}><Text style={{ color: '#83CFFF', fontSize: 9, fontWeight: '900', letterSpacing: 2 }}>THE COLLECTION</Text><Text style={[s.sectionTitle, { color: '#FFFFFF', fontSize: 19, letterSpacing: -0.3 }]}>Posts</Text></View>
+        <View style={{ minWidth: 34, height: 30, paddingHorizontal: 9, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#15344B', borderWidth: 1, borderColor: '#2B5D7C' }}><Text style={{ color: '#A9DEFF', fontSize: 11, fontWeight: '900' }}>{count}</Text></View>
+      </View>
       {children}
     </View>
   );
