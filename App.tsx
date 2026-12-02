@@ -940,7 +940,7 @@ export default function App() {
         return;
       }
       setLoadingOtherProfile(true);
-      const [mediaResult, postsResult, countsResult, likesResult] = await Promise.all([
+      const [mediaResult, postsResult, countsResult, likesResult, publicIdResult] = await Promise.all([
         supabase!.from('profile_media').select('id, kind, position, storage_path, media_type, original_name').eq('user_id', selectedProfile.id).order('position', { ascending: true }),
         supabase!.from('posts').select('id, post_type, caption, media_path, created_at, visibility, content_category').eq('user_id', selectedProfile.id).order('created_at', { ascending: false }).limit(50),
         supabase!.rpc('get_profile_follow_counts', { target_user_id: selectedProfile.id }).maybeSingle(),
@@ -2770,8 +2770,8 @@ const createStyles = (palette: typeof LIGHT_C) => {
   profileMediaAdd:{position:'absolute',right:14,top:14,width:38,height:38,borderRadius:19,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
   profileIdentity:{alignItems:'center',paddingHorizontal:20,paddingTop:20,paddingBottom:18,gap:5,backgroundColor:C.bg},
   publicUserId:{color:C.text,fontSize:14,fontWeight:'900',letterSpacing:0.6},
-  profilePostsGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start',gap:4},
-  profilePostTile:{width:'32.6%',aspectRatio:1,backgroundColor:C.panel2,overflow:'hidden'},
+  profilePostsGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},
+  profilePostTile:{width:'32%',aspectRatio:1,marginBottom:4,backgroundColor:C.panel2,overflow:'hidden'},
   profilePostImage:{width:'100%',height:'100%'},
   profilePostVideo:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#6FAFD0'},
   profilePostPlay:{position:'absolute',right:6,top:6,width:23,height:23,borderRadius:12,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
