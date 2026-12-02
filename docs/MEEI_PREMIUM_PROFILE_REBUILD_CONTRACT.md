@@ -70,3 +70,8 @@ Rebuild the MEEi profile experience around the founder-approved `MEEi-Premium-UI
 ## Definition of accepted first milestone
 
 The owner and visitor profile screens share the reference-inspired full-bleed hero and overlapping information panel; circular hero avatars are absent; all existing MEEi profile actions and privacy rules still work; normal versus Verified/Custom VIP content rules are respected; unavailable backend-backed values are omitted rather than fabricated; and the UI passes code-level checks plus founder review on the actual Android device.
+
+
+## Standalone APK delivery
+
+The `android-apk.yml` workflow now supports both manual dispatch and pushes to `feature/meei-premium-profile-rebuild`. It builds the `preview` EAS profile as a standalone APK, downloads the completed binary, validates the APK ZIP, and uploads a seven-day GitHub Actions artifact. A workflow run and artifact must be confirmed before sharing an APK.
