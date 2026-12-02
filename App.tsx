@@ -57,26 +57,27 @@ function LongVideoPreview({ uri }: { uri: string }) {
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, active, width, height }: { uri: string; active: boolean; width: number; height: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (active) player.play();
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 440 }} contentFit="cover" nativeControls={false} />;
+  return <VideoView player={player} style={{ width, height }} contentFit="cover" nativeControls={false} />;
 }
 
-function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
+function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; width: number; height: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ width, height: 440, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
-      <Image source={{ uri: media.uri }} style={{ width, height: 440 }} resizeMode="cover" />
+    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
+      <Image source={{ uri: media.uri }} style={{ width, height }} resizeMode="cover" />
     </Pressable>
   );
 }
 
 function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
   const { width } = useWindowDimensions();
+  const heroHeight = Math.round(Math.min(500, Math.max(390, width * 1.16)));
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
   useEffect(() => { setActiveIndex(0); }, [media]);
@@ -102,9 +103,9 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
             {item.type === 'image'
-              ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 440, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+              ? <ProfileGalleryImage media={item} width={width} height={heroHeight} onPress={() => onOpen(item)} />
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height: heroHeight, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
+                  <ProfileGalleryVideo uri={item.uri} width={width} height={heroHeight} active={index === activeIndex} />
                 </Pressable>}
           </View>
         ))}
