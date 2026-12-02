@@ -80,6 +80,7 @@ function ProfileEdgeGallery({ media, onOpen, isOwner, onAdd, profileTheme = 'whi
   onOpen: (item: Media) => void;
   isOwner: boolean;
   onAdd?: () => void;
+  onRemove?: (index: number) => void;
   profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
 }) {
   const { width } = useWindowDimensions();
@@ -87,6 +88,8 @@ function ProfileEdgeGallery({ media, onOpen, isOwner, onAdd, profileTheme = 'whi
   const heroHeight = Math.round(Math.min(500, Math.max(390, width * 1.16)));
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
+  const activeMedia = available[activeIndex];
+  const activeMediaIndex = activeMedia?.storagePath ? media.findIndex(item => item.storagePath === activeMedia.storagePath) : -1;
   useEffect(() => { setActiveIndex(0); }, [media]);
   return (
     <View style={{ width, height: heroHeight, backgroundColor: palette.background, position: 'relative' }}>
@@ -104,6 +107,10 @@ function ProfileEdgeGallery({ media, onOpen, isOwner, onAdd, profileTheme = 'whi
           ))}
         </ScrollView>
       ) : <View style={{ width, height: heroHeight, backgroundColor: palette.surface }} />}
+      {isOwner && onRemove && activeMediaIndex >= 0 && <Pressable accessibilityRole="button" accessibilityLabel="Remove selected profile media" onPress={() => onRemove(activeMediaIndex)}
+        style={{ position: 'absolute', top: 18, left: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF88', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="trash-outline" size={18} color="#FFFFFF" />
+      </Pressable>}
       {isOwner && onAdd && <Pressable accessibilityRole="button" accessibilityLabel="Add profile photo or video" onPress={onAdd}
         style={{ position: 'absolute', top: 18, right: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF88', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="camera-outline" size={19} color="#FFFFFF" />
@@ -2368,7 +2375,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', isOwner, onAddMedia, bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', isOwner, onAddMedia, onRemoveMedia, bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2376,6 +2383,7 @@ export default function App() {
     profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     isOwner: boolean;
     onAddMedia?: () => void;
+    onRemoveMedia?: (index: number) => void;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2398,7 +2406,7 @@ export default function App() {
     const publicIdColor = resolvePublicUserIdColor(profileTheme);
     return (
       <ScrollView contentContainerStyle={[s.profileScroll, { backgroundColor: palette.background }]} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
-        <ProfileEdgeGallery media={media} onOpen={setViewer} isOwner={isOwner} onAdd={onAddMedia} profileTheme={profileTheme} />
+        <ProfileEdgeGallery media={media} onOpen={setViewer} isOwner={isOwner} onAdd={onAddMedia} onRemove={onRemoveMedia} profileTheme={profileTheme} />
         <View style={[s.identity, {
           marginTop: -76, marginHorizontal: 12, paddingTop: 22, paddingBottom: 21, paddingHorizontal: 20,
           borderRadius: 24, backgroundColor: palette.panel, borderWidth: 1, borderColor: palette.border,
@@ -2501,6 +2509,10 @@ export default function App() {
       media={covers}
       isOwner={true}
       onAddMedia={() => void chooseMedia('cover')}
+      onRemoveMedia={(index) => Alert.alert('Remove profile media?', 'This photo or video will be removed from your profile.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => void removeMedia('cover', index) },
+      ])}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
