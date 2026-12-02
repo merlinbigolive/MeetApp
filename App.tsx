@@ -64,13 +64,13 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls={false} />;
+  return <VideoView player={player} style={{ width, height: 440 }} contentFit="cover" nativeControls={false} />;
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101820' }}>
-      <Image source={{ uri: media.uri }} style={{ width, height: 360 }} resizeMode="contain" />
+    <Pressable onPress={onPress} style={{ width, height: 440, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
+      <Image source={{ uri: media.uri }} style={{ width, height: 440 }} resizeMode="cover" />
     </Pressable>
   );
 }
@@ -81,17 +81,17 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
   useEffect(() => { setActiveIndex(0); }, [media]);
   if (!available.length) return (
-    <View style={{ width, height: 330, alignItems: 'center', justifyContent: 'center', backgroundColor: '#071522', borderBottomWidth: 1, borderBottomColor: '#24435A' }}>
-      <View style={{ position: 'absolute', top: 24, left: 20, right: 20, height: 1, backgroundColor: '#24435A' }} />
-      <Text style={{ color: '#5CBFFF', fontSize: 10, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text>
-      <View style={{ width: 66, height: 1, backgroundColor: '#2A648A', marginTop: 14, marginBottom: 13 }} />
+    <View style={{ width, height: 330, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderBottomWidth: 1, borderBottomColor: '#806B3C' }}>
+      <View style={{ position: 'absolute', top: 24, left: 20, right: 20, height: 1, backgroundColor: '#6E5931' }} />
+      <Text style={{ color: '#D6B66B', fontSize: 10, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text>
+      <View style={{ width: 66, height: 1, backgroundColor: '#9A7B3F', marginTop: 14, marginBottom: 13 }} />
       <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: 0.3 }}>Your space. Your story.</Text>
-      <Text style={{ color: '#8DA9BC', fontSize: 11, marginTop: 7 }}>Moments you share will live here.</Text>
-      <View style={{ position: 'absolute', bottom: 24, left: 20, right: 20, height: 1, backgroundColor: '#24435A' }} />
+      <Text style={{ color: '#B9AD91', fontSize: 11, marginTop: 7 }}>Moments you share will live here.</Text>
+      <View style={{ position: 'absolute', bottom: 24, left: 20, right: 20, height: 1, backgroundColor: '#6E5931' }} />
     </View>
   );
   return (
-    <View style={{ width, backgroundColor: '#06111B' }}>
+    <View style={{ width, backgroundColor: '#050505' }}>
       <ScrollView
         horizontal
         pagingEnabled
@@ -103,16 +103,16 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
           <View key={item.storagePath || item.uri} style={{ width }}>
             {item.type === 'image'
               ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101820' }}>
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 440, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
                   <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
                 </Pressable>}
           </View>
         ))}
       </ScrollView>
       {available.length > 1 && <View pointerEvents="none" style={{ position: 'absolute', bottom: 13, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#06111BCC', borderWidth: 1, borderColor: '#FFFFFF24' }}>
-          {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 17 : 5, height: 5, borderRadius: 4, backgroundColor: index === activeIndex ? '#69C8FF' : '#D5E7F477' }} />)}
-          <Text style={{ color: '#D9EDFA', fontSize: 9, fontWeight: '800', marginLeft: 3 }}>{activeIndex + 1}/{available.length}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#080808E8', borderWidth: 1, borderColor: '#C5A45B66' }}>
+          {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 17 : 5, height: 5, borderRadius: 4, backgroundColor: index === activeIndex ? '#D6B66B' : '#8D806477' }} />)}
+          <Text style={{ color: '#F0DFC0', fontSize: 9, fontWeight: '800', marginLeft: 3 }}>{activeIndex + 1}/{available.length}</Text>
         </View>
       </View>}
     </View>
@@ -2395,24 +2395,24 @@ export default function App() {
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { marginTop: -72, marginHorizontal: 12, paddingTop: 20, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 26, backgroundColor: '#081522F5', borderWidth: 1, borderColor: '#5BB8FF55', zIndex: 2, elevation: 12, shadowColor: '#007BCE', shadowOpacity: 0.2, shadowRadius: 18 }]}>
+      <View style={[s.identity, { marginTop: -72, marginHorizontal: 12, paddingTop: 20, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 26, backgroundColor: '#0B0A08F7', borderWidth: 1, borderColor: '#B99A5A88', zIndex: 2, elevation: 14, shadowColor: '#B58A3A', shadowOpacity: 0.24, shadowRadius: 22 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: 10 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#36B8FF' }} />
-          <Text style={{ color: '#83CFFF', fontSize: 9, fontWeight: '900', letterSpacing: 2.1 }}>MEEi MEMBER PROFILE</Text>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D6B66B' }} />
+          <Text style={{ color: '#D6B66B', fontSize: 9, fontWeight: '900', letterSpacing: 2.1 }}>MEEi MEMBER PROFILE</Text>
         </View>
         <View style={s.nameLine}><Text style={[s.name, { color: '#FFFFFF', fontSize: 30, letterSpacing: -0.9, textAlign: 'center' }]} numberOfLines={2}>{displayName}</Text></View>
-        <Text style={[s.username, { color: '#9DB2C3', letterSpacing: 1.25, marginTop: 5 }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
-        {!!profilePublicUserId && <View style={{ marginTop: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20, backgroundColor: '#102B42', borderWidth: 1, borderColor: '#2A78A8' }}>
+        <Text style={[s.username, { color: '#B7AA8E', letterSpacing: 1.25, marginTop: 5 }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
+        {!!profilePublicUserId && <View style={{ marginTop: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20, backgroundColor: '#211B10', borderWidth: 1, borderColor: '#A8894D' }}>
           <Ionicons name="finger-print-outline" size={14} color={resolvePublicUserIdColor(profileTheme)} />
           <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 12, fontWeight: '900', letterSpacing: 0.7 }}>ID : {profilePublicUserId}</Text>
-          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ marginLeft: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: '#17486A' }}><Text style={{ color: '#A9DEFF', fontSize: 10, fontWeight: '900' }}>CHANGE</Text></Pressable>}
+          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ marginLeft: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: '#4A3820' }}><Text style={{ color: '#F0D99C', fontSize: 10, fontWeight: '900' }}>CHANGE</Text></Pressable>}
         </View>}
         {identityActions}
-        {!!privateLabel && <View style={[s.businessTag, { backgroundColor: '#142B3B', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="lock-closed-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#B7E4FF' }]}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={[s.businessTag, { backgroundColor: '#142B3B', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="briefcase-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#B7E4FF' }]}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={[s.bio, { color: '#D4E2ED', marginTop: 13, lineHeight: 20 }]}>{profileBio}</Text>}
+        {!!privateLabel && <View style={[s.businessTag, { backgroundColor: '#211B10', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="lock-closed-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#E7D4A5' }]}>{privateLabel}</Text></View>}
+        {!!accountLabel && <View style={[s.businessTag, { backgroundColor: '#211B10', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="briefcase-outline" size={13} color="#8DD5FF"/><Text style={[s.businessTagText, { color: '#E7D4A5' }]}>{accountLabel}</Text></View>}
+        {!!profileBio && <Text style={[s.bio, { color: '#E4DDCF', marginTop: 13, lineHeight: 20 }]}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={[s.businessName, { color: '#FFFFFF' }]}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={[s.personBio, { color: '#A9C1D2' }]}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={[s.infoText, { color: '#D4E2ED' }]}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={[s.websiteLine, { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: '#102B42', marginTop: 12 }]}><Ionicons name="link" color="#70C8FF" size={15}/><Text style={[s.website, { color: '#9DDCFF' }]}>{profileWebsite}</Text></Pressable>}
+        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={[s.websiteLine, { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: '#211B10', marginTop: 12 }]}><Ionicons name="link" color="#70C8FF" size={15}/><Text style={[s.website, { color: '#E7D4A5' }]}>{profileWebsite}</Text></Pressable>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
       {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
@@ -2421,18 +2421,18 @@ export default function App() {
   );
 
   const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
-    <View style={[s.stats, { marginHorizontal: 12, marginTop: 13, paddingVertical: 16, paddingHorizontal: 8, borderRadius: 20, backgroundColor: '#0D1C2A', borderWidth: 1, borderColor: '#23435A', borderTopWidth: 1, borderBottomWidth: 1 }]}>
-      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{fans.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#8FAFC5', letterSpacing: 1.1 }]}>FANS</Text></View>
-      <View style={{ width: 1, backgroundColor: '#31516A', marginVertical: 3 }} />
-      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{following.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#8FAFC5', letterSpacing: 1.1 }]}>FOLLOWING</Text></View>
+    <View style={[s.stats, { marginHorizontal: 12, marginTop: 13, paddingVertical: 16, paddingHorizontal: 8, borderRadius: 20, backgroundColor: '#100E0A', borderWidth: 1, borderColor: '#6E5931', borderTopWidth: 1, borderBottomWidth: 1 }]}>
+      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{fans.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#B9A77C', letterSpacing: 1.1 }]}>FANS</Text></View>
+      <View style={{ width: 1, backgroundColor: '#6E5931', marginVertical: 3 }} />
+      <View style={s.stat}><Text style={[s.statNum, { color: '#FFFFFF', fontSize: 20 }]}>{following.toLocaleString()}</Text><Text style={[s.statLabel, { color: '#B9A77C', letterSpacing: 1.1 }]}>FOLLOWING</Text></View>
     </View>
   );
 
   const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
-    <View style={[s.section, { marginTop: 15, marginHorizontal: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B1825', borderWidth: 1, borderColor: '#203C51' }]}>
-      <View style={[s.sectionHeading, { paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: '#203C51' }]}>
-        <View style={{ gap: 3 }}><Text style={{ color: '#83CFFF', fontSize: 9, fontWeight: '900', letterSpacing: 2 }}>THE COLLECTION</Text><Text style={[s.sectionTitle, { color: '#FFFFFF', fontSize: 19, letterSpacing: -0.3 }]}>Posts</Text></View>
-        <View style={{ minWidth: 34, height: 30, paddingHorizontal: 9, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#15344B', borderWidth: 1, borderColor: '#2B5D7C' }}><Text style={{ color: '#A9DEFF', fontSize: 11, fontWeight: '900' }}>{count}</Text></View>
+    <View style={[s.section, { marginTop: 15, marginHorizontal: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0B08', borderWidth: 1, borderColor: '#6E5931' }]}>
+      <View style={[s.sectionHeading, { paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: '#6E5931' }]}>
+        <View style={{ gap: 3 }}><Text style={{ color: '#83CFFF', fontSize: 9, fontWeight: '900', letterSpacing: 2 }}>THE COLLECTION</Text><Text style={[s.sectionTitle, { color: '#F7F0E2', fontSize: 19, letterSpacing: -0.3 }]}>Posts</Text></View>
+        <View style={{ minWidth: 34, height: 30, paddingHorizontal: 9, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2A2112', borderWidth: 1, borderColor: '#A8894D' }}><Text style={{ color: '#E7D4A5', fontSize: 11, fontWeight: '900' }}>{count}</Text></View>
       </View>
       {children}
     </View>
@@ -2505,8 +2505,8 @@ export default function App() {
       postsContent={ownPublishedPosts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       identityActions={<>        <View style={[s.actions, { marginTop: 17, gap: 10 }]}>
           {isOwnProfile ? <>
-            <Pressable style={[s.primary, { minHeight: 49, borderRadius: 16, backgroundColor: '#087FC2', borderWidth: 1, borderColor: '#4DBDFF', shadowColor: '#168FD0', shadowOpacity: 0.28, shadowRadius: 10, elevation: 4 }]} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={18}/><Text style={[s.primaryText, { fontSize: 13, letterSpacing: 0.2 }]}>Edit Profile</Text></Pressable>
-            <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, backgroundColor: '#10283A', borderColor: '#315A76' }]} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
+            <Pressable style={[s.primary, { minHeight: 49, borderRadius: 16, backgroundColor: '#9B7937', borderWidth: 1, borderColor: '#E2C77F', shadowColor: '#B58A3A', shadowOpacity: 0.28, shadowRadius: 10, elevation: 4 }]} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={18}/><Text style={[s.primaryText, { fontSize: 13, letterSpacing: 0.2 }]}>Edit Profile</Text></Pressable>
+            <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, backgroundColor: '#211B10', borderColor: '#806B3C' }]} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
               { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
               { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
               { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
@@ -2580,9 +2580,9 @@ export default function App() {
         showPosts={!privateProfileLocked}
         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
-          <Pressable disabled={busy} style={[s.primary, { minHeight: 49, borderRadius: 16, backgroundColor: following || pending ? '#10283A' : '#087FC2', borderWidth: 1, borderColor: following || pending ? '#315A76' : '#4DBDFF', shadowColor: '#168FD0', shadowOpacity: following || pending ? 0 : 0.25, shadowRadius: 9, elevation: following || pending ? 0 : 3 }]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? '#8DD5FF' : '#fff'} size={18}/><Text style={[s.primaryText, { fontSize: 13 }, (following || pending) && { color: '#A9DEFF' }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
-          {(!selectedProfile.is_private || following) && <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, backgroundColor: '#10283A', borderColor: '#315A76' }]} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color="#A9DEFF" size={18}/><Text style={[s.secondaryText, { color: '#E6F4FF', fontSize: 13 }]}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, flex: 0.72, backgroundColor: '#211D2B', borderColor: '#65445C' }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color="#E7A9C5" size={17}/><Text style={[s.secondaryText, { color: '#E7A9C5', fontSize: 12 }]}>Block</Text></Pressable>
+          <Pressable disabled={busy} style={[s.primary, { minHeight: 49, borderRadius: 16, backgroundColor: following || pending ? '#10283A' : '#087FC2', borderWidth: 1, borderColor: following || pending ? '#315A76' : '#4DBDFF', shadowColor: '#168FD0', shadowOpacity: following || pending ? 0 : 0.25, shadowRadius: 9, elevation: following || pending ? 0 : 3 }]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? '#8DD5FF' : '#fff'} size={18}/><Text style={[s.primaryText, { fontSize: 13 }, (following || pending) && { color: '#E7D4A5' }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
+          {(!selectedProfile.is_private || following) && <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, backgroundColor: '#211B10', borderColor: '#806B3C' }]} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color="#A9DEFF" size={18}/><Text style={[s.secondaryText, { color: '#F0E4C9', fontSize: 13 }]}>Message</Text></Pressable>}
+          <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, flex: 0.72, backgroundColor: '#21130F', borderColor: '#80513A' }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color="#E7A9C5" size={17}/><Text style={[s.secondaryText, { color: '#D99A82', fontSize: 12 }]}>Block</Text></Pressable>
         </View>
         </>}
       >
