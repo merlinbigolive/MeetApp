@@ -2,7 +2,7 @@ name: USay TypeScript Check
 
 on:
   push:
-    branches: [main, feature/meei-premium-profile-rebuild]
+    branches: [main, feature/meei-premium-profile-rebuild, feature/meei-live-premium-redesign]
   workflow_dispatch:
 
 concurrency:
