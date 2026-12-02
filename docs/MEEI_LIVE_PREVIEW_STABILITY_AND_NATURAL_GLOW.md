@@ -63,6 +63,18 @@ Status: approved product requirement; immersive full-screen pre-Live creator pre
 - Therefore the first prototype must prove a supported extension point in the exact RN WebRTC fork. If no supported hook exists, the work requires a carefully scoped native integration rather than a JS-only track processor. Any proposal must account for camera ownership (one active camera capturer), preview rendering, outgoing publication, lifecycle cleanup and Android/iOS parity.
 - Do not integrate a separate camera/effects SDK that opens the camera independently while LiveKit's capturer is active; that can create camera-device contention. Prefer a single camera owner and one well-defined processed track path.
 - Additional reference: LiveKit video track API-level comparison: https://docs.livekit.io/robotics/media/video/video-tracks/
+## Exact Android WebRTC binary provenance (verified 2026-12-02)
+
+- The resolved Android WebRTC artifact used by the app's captured dependency tree is `io.github.webrtc-sdk:android-prefixed:150.7871.04` (the app dependency package is `@livekit/react-native-webrtc 150.2.0`).
+- The upstream `webrtc-sdk/android` release tag `v150.7871.04` points to Android wrapper commit `1d6a68a74162d3f218f9681d49c6b5eef8f02800`.
+- The corresponding `webrtc-sdk/webrtc-build` release commit `717ec1dc5a94389d691e09cccaf3d7b3364fb4b7` updates `build/VERSION`, explicitly recording `WEBRTC_VERSION=150.7871.04` and `WEBRTC_COMMIT=a545de45259b47dfac5f3635863e47cb601f1bb2`.
+- This gives us the exact upstream WebRTC source revision associated with the precompiled Android artifact. It does **not** yet prove which Camera2 stabilization code is in that revision: the matching `Camera2Session.java` source could not be retrieved and inspected in this investigation.
+- Do not infer active OIS/EIS from the version mapping alone. Next gate: inspect `Camera2Session.java` at `a545de45259b47dfac5f3635863e47cb601f1bb2`, then verify runtime camera characteristics and active capture results on supported physical devices before any native patch.
+- Provenance references:
+  - Android release: https://github.com/webrtc-sdk/android/releases/tag/v150.7871.04
+  - Build metadata commit: https://github.com/webrtc-sdk/webrtc-build/commit/717ec1dc5a94389d691e09cccaf3d7b3364fb4b7
+  - Exact WebRTC source revision: https://github.com/webrtc-sdk/webrtc/commit/a545de45259b47dfac5f3635863e47cb601f1bb2
+
 ## Conservative camera capture baseline (PR #17)
 
 - The creator preview now requests a 1280×720 source at 30 fps from the front camera through LiveKit `VideoCaptureOptions`; the exact same track is still published to the room.
