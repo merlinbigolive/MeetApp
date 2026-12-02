@@ -1,7 +1,11 @@
 name: Build MeetApp Standalone Preview APK
+run-name: MEEi standalone Android APK preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/meei-premium-profile-rebuild
 
 permissions:
   contents: read

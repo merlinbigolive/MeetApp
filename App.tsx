@@ -3,10 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
-  ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
+  AccessibilityInfo, ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SvgUri } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -19,7 +20,7 @@ import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
-import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
+import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolveProfileThemePalette, resolvePublicUserIdColor } from './meeiTheme';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -57,59 +58,69 @@ function LongVideoPreview({ uri }: { uri: string }) {
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, active, width, height }: { uri: string; active: boolean; width: number; height: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (active) player.play();
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ width, height }} contentFit="contain" nativeControls={false} />;
 }
 
-function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const [ratio, setRatio] = useState(1);
-  const height = width / ratio;
+function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; width: number; height: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <Image
-        source={{ uri: media.uri }}
-        style={{ width, height }}
-        resizeMode="contain"
-        onLoad={event => {
-          const source = event.nativeEvent.source;
-          if (source?.width > 0 && source?.height > 0) setRatio(source.width / source.height);
-        }}
-      />
+    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505' }}>
+      <Image source={{ uri: media.uri }} style={{ width, height }} resizeMode="contain" />
     </Pressable>
   );
 }
 
-function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+function ProfileEdgeGallery({ media, onOpen, isOwner, onAdd, onRemove, profileTheme = 'white' }: {
+  media: Media[];
+  onOpen: (item: Media) => void;
+  isOwner: boolean;
+  onAdd?: () => void;
+  onRemove?: (index: number) => void;
+  profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
+}) {
   const { width } = useWindowDimensions();
+  const palette = resolveProfileThemePalette(profileTheme);
+  const heroHeight = Math.round(Math.min(500, Math.max(390, width * 1.16)));
   const [activeIndex, setActiveIndex] = useState(0);
-  const available = media.filter(item => !!item.uri && !item.unavailable);
-  if (!available.length) return null;
+  const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
+  const activeMedia = available[activeIndex];
+  const activeMediaIndex = activeMedia?.storagePath ? media.findIndex(item => item.storagePath === activeMedia.storagePath) : -1;
+  useEffect(() => { setActiveIndex(0); }, [media]);
   return (
-    <View style={{ width }}>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        onScrollBeginDrag={() => setActiveIndex(-1)}
-        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
-      >
-        {available.map((item, index) => (
-          <View key={item.storagePath || item.uri} style={{ width }}>
-            {item.type === 'image'
-              ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
-                </Pressable>}
-          </View>
-        ))}
-      </ScrollView>
+    <View style={{ width, height: heroHeight, backgroundColor: palette.background, position: 'relative' }}>
+      {available.length ? (
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast"
+          onMomentumScrollEnd={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
+          {available.map((item, index) => (
+            <View key={item.storagePath || item.uri} style={{ width }}>
+              {item.type === 'image'
+                ? <ProfileGalleryImage media={item} width={width} height={heroHeight} onPress={() => onOpen(item)} />
+                : <Pressable onPress={() => onOpen(item)} style={{ width, height: heroHeight, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
+                    <ProfileGalleryVideo uri={item.uri} width={width} height={heroHeight} active={index === activeIndex} />
+                  </Pressable>}
+            </View>
+          ))}
+        </ScrollView>
+      ) : <View style={{ width, height: heroHeight, backgroundColor: palette.surface }} />}
+      {isOwner && onRemove && activeMediaIndex >= 0 && <Pressable accessibilityRole="button" accessibilityLabel="Remove selected profile media" onPress={() => onRemove(activeMediaIndex)}
+        style={{ position: 'absolute', top: 18, left: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF88', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="trash-outline" size={18} color="#FFFFFF" />
+      </Pressable>}
+      {isOwner && onAdd && <Pressable accessibilityRole="button" accessibilityLabel="Add profile photo or video" onPress={onAdd}
+        style={{ position: 'absolute', top: 18, right: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF88', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="camera-outline" size={19} color="#FFFFFF" />
+      </Pressable>}
+      {available.length > 1 && <View pointerEvents="none" style={{ position: 'absolute', bottom: 13, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF55' }}>
+          {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 17 : 5, height: 5, borderRadius: 4, backgroundColor: index === activeIndex ? '#FFFFFF' : '#FFFFFF66' }} />)}
+        </View>
+      </View>}
     </View>
   );
 }
@@ -233,122 +244,268 @@ function CoverMediaSlide({ media }: { media: Media }) {
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
   const [visible, setVisible] = useState(true);
-  const [welcome, setWelcome] = useState(false);
-  const [mascotVisible, setMascotVisible] = useState(false);
-  const { width } = useWindowDimensions();
-  const mascotY = useRef(new Animated.Value(42)).current;
-  const mascotScale = useRef(new Animated.Value(0.72)).current;
+  const { width, height } = useWindowDimensions();
+  const mascotX = useRef(new Animated.Value(Math.min(width * 0.72, 280))).current;
   const mascotOpacity = useRef(new Animated.Value(0)).current;
   const mascotFloat = useRef(new Animated.Value(0)).current;
-  const mascotSway = useRef(new Animated.Value(0)).current;
-  const blink = useRef(new Animated.Value(1)).current;
-  const blush = useRef(new Animated.Value(0)).current;
-  const welcomeOpacity = useRef(new Animated.Value(0)).current;
+  const brandOpacity = useRef(new Animated.Value(0)).current;
+  const brandY = useRef(new Animated.Value(18)).current;
+  const ctaOpacity = useRef(new Animated.Value(0)).current;
+  const ctaY = useRef(new Animated.Value(16)).current;
   const exitOpacity = useRef(new Animated.Value(1)).current;
+  const entranceRef = useRef<Animated.CompositeAnimation | null>(null);
+  const idleRef = useRef<Animated.CompositeAnimation | null>(null);
+  const startedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const completingRef = useRef(false);
 
   useEffect(() => {
-    let alive = true;
-    const entryTimer = setTimeout(() => {
-      if (!alive) return;
-      setMascotVisible(true);
-      Animated.parallel([
-        Animated.spring(mascotY, { toValue: 0, useNativeDriver: true, damping: 12, stiffness: 105 }),
-        Animated.spring(mascotScale, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 100 }),
-        Animated.timing(mascotOpacity, { toValue: 1, duration: 520, useNativeDriver: true }),
-      ]).start();
-    }, 420);
+    mountedRef.current = true;
+    let cancelled = false;
 
-    const floatLoop = Animated.loop(Animated.sequence([
-      Animated.timing(mascotFloat, { toValue: -7, duration: 1050, useNativeDriver: true }),
-      Animated.timing(mascotFloat, { toValue: 0, duration: 1050, useNativeDriver: true }),
-    ]));
-    const blinkLoop = Animated.loop(Animated.sequence([
-      Animated.delay(1250),
-      Animated.timing(blink, { toValue: 0, duration: 85, useNativeDriver: true }),
-      Animated.timing(blink, { toValue: 1, duration: 125, useNativeDriver: true }),
-      Animated.delay(1850),
-      Animated.timing(blink, { toValue: 0, duration: 85, useNativeDriver: true }),
-      Animated.timing(blink, { toValue: 1, duration: 125, useNativeDriver: true }),
-    ]));
-    const swayLoop = Animated.loop(Animated.sequence([
-      Animated.timing(mascotSway, { toValue: -1, duration: 420, useNativeDriver: true }),
-      Animated.timing(mascotSway, { toValue: 1, duration: 520, useNativeDriver: true }),
-      Animated.timing(mascotSway, { toValue: 0, duration: 360, useNativeDriver: true }),
-      Animated.delay(900),
-    ]));
-    floatLoop.start();
-    blinkLoop.start();
-    swayLoop.start();
+    const showImmediately = () => {
+      entranceRef.current?.stop();
+      idleRef.current?.stop();
+      mascotX.setValue(0);
+      mascotOpacity.setValue(1);
+      brandOpacity.setValue(1);
+      brandY.setValue(0);
+      ctaOpacity.setValue(1);
+      ctaY.setValue(0);
+    };
 
-    const blushLoop = Animated.sequence([
-      Animated.delay(900),
-      Animated.timing(blush, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.delay(850),
-      Animated.timing(blush, { toValue: 0.35, duration: 450, useNativeDriver: true }),
-    ]);
-    blushLoop.start();
+    const startEntrance = () => {
+      if (cancelled || !mountedRef.current || startedRef.current) return;
+      startedRef.current = true;
+      const sequence = Animated.sequence([
+        Animated.parallel([
+          Animated.timing(brandOpacity, { toValue: 1, duration: 480, useNativeDriver: true }),
+          Animated.timing(brandY, { toValue: 0, duration: 480, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(mascotOpacity, { toValue: 1, duration: 380, useNativeDriver: true }),
+          Animated.spring(mascotX, { toValue: 0, damping: 14, stiffness: 105, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(ctaOpacity, { toValue: 1, duration: 420, useNativeDriver: true }),
+          Animated.timing(ctaY, { toValue: 0, duration: 420, useNativeDriver: true }),
+        ]),
+      ]);
+      entranceRef.current = sequence;
+      sequence.start(({ finished }) => {
+        if (!finished || cancelled || !mountedRef.current) return;
+        const idle = Animated.loop(Animated.sequence([
+          Animated.timing(mascotFloat, { toValue: -5, duration: 1200, useNativeDriver: true }),
+          Animated.timing(mascotFloat, { toValue: 0, duration: 1200, useNativeDriver: true }),
+        ]));
+        idleRef.current = idle;
+        idle.start();
+      });
+    };
 
-    const welcomeTimer = setTimeout(() => {
-      if (!alive) return;
-      setWelcome(true);
-      Animated.timing(welcomeOpacity, { toValue: 1, duration: 760, useNativeDriver: true }).start();
-    }, 3900);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(reduceMotion => {
+        if (cancelled || !mountedRef.current) return;
+        if (reduceMotion) {
+          startedRef.current = true;
+          showImmediately();
+        } else {
+          startEntrance();
+        }
+      })
+      .catch(() => startEntrance());
+
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduceMotion => {
+      if (!mountedRef.current) return;
+      if (reduceMotion) {
+        startedRef.current = true;
+        showImmediately();
+      } else if (!startedRef.current) {
+        startEntrance();
+      }
+    });
 
     return () => {
-      alive = false;
-      clearTimeout(entryTimer);
-      clearTimeout(welcomeTimer);
-      floatLoop.stop();
-      blinkLoop.stop();
-      swayLoop.stop();
-      blushLoop.stop();
+      cancelled = true;
+      mountedRef.current = false;
+      subscription.remove();
+      entranceRef.current?.stop();
+      idleRef.current?.stop();
+      entranceRef.current = null;
+      idleRef.current = null;
     };
-  }, [blink, blush, mascotFloat, mascotOpacity, mascotScale, mascotSway, mascotY, welcomeOpacity]);
+  }, [brandOpacity, brandY, ctaOpacity, ctaY, mascotFloat, mascotOpacity, mascotX]);
 
   const continueIntoApp = () => {
-    Animated.timing(exitOpacity, { toValue: 0, duration: 420, useNativeDriver: true }).start(() => { setVisible(false); onComplete?.(); });
+    if (completingRef.current) return;
+    completingRef.current = true;
+    idleRef.current?.stop();
+    Animated.timing(exitOpacity, {
+      toValue: 0,
+      duration: 260,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished || !mountedRef.current) return;
+      setVisible(false);
+      onComplete?.();
+    });
   };
+
   if (!visible) return null;
 
-  const openingMascotWidth = Math.min(width * 0.64, 270);
-  const welcomeMascotWidth = Math.min(width * 0.48, 190);
-  const blinkLineOpacity = blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const swayRotation = mascotSway.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] });
+  const mascotWidth = Math.min(Math.max(width * 0.52, 164), 238);
+  const mascotHeight = mascotWidth * 1.245;
+  const compact = height < 700;
 
   return (
-    <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, opacity: exitOpacity }}>
-      <View style={{ flex: 1, backgroundColor: welcome ? '#F8FCFF' : '#0789F5', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', width: width * 1.2, height: width * 1.2, borderRadius: width, backgroundColor: welcome ? '#E6F5FF' : '#159BFF', top: -width * 0.68, right: -width * 0.42 }} />
-        <View style={{ position: 'absolute', width: width * 0.92, height: width * 0.92, borderRadius: width, backgroundColor: welcome ? '#EFF9FF' : '#0075E9', bottom: -width * 0.48, left: -width * 0.35 }} />
-        {!welcome ? (
-          <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, width: '100%' }}>
-            <Animated.View style={{ alignItems: 'center', opacity: mascotVisible ? mascotOpacity : 0, transform: [{ translateY: Animated.add(mascotY, mascotFloat) }, { rotate: swayRotation }, { scale: mascotScale }] }}>
-              <View style={{ width: openingMascotWidth, height: openingMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-                <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '37%', top: '35%', width: '13%', height: 7, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '65%', top: '37%', width: '13%', height: 7, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '29%', top: '43%', width: '12%', height: 9, borderRadius: 10, backgroundColor: '#FF7DAA', opacity: blush }} />
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', right: '27%', top: '44%', width: '12%', height: 9, borderRadius: 10, backgroundColor: '#FF7DAA', opacity: blush }} />
-              </View>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900', letterSpacing: 2.4, marginTop: 12 }}>HELLO THERE!</Text>
-            </Animated.View>
-            {!mascotVisible && <View style={{ alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: 4 }}>MEEi</Text><Text style={{ color: '#EAF7FF', fontSize: 13, marginTop: 8 }}>Connect · Chat · Make Friends</Text></View>}
-          </View>
-        ) : (
-          <Animated.View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, width: '100%', opacity: welcomeOpacity }}>
-            <View style={{ width: welcomeMascotWidth, height: welcomeMascotWidth * 1.245, alignItems: 'center', justifyContent: 'center' }}>
-              <Animated.Image source={require('./assets/cuckoo_mascot.webp')} resizeMode="contain" style={{ width: '100%', height: '100%', transform: [{ translateY: mascotFloat }, { rotate: swayRotation }] }} />
-              <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '37%', top: '35%', width: '13%', height: 6, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-              <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '65%', top: '37%', width: '13%', height: 6, borderRadius: 8, backgroundColor: '#A77CEB', opacity: blinkLineOpacity }} />
-            </View>
-            <Text style={{ color: '#087FEA', fontSize: 36, fontWeight: '900', letterSpacing: 1.5, marginTop: 8 }}>MEEi</Text>
-            <Text style={{ color: '#142E49', fontSize: 18, fontWeight: '800', marginTop: 8 }}>Welcome to MEEi</Text>
-            <Text style={{ color: '#71879A', fontSize: 14, textAlign: 'center', lineHeight: 21, marginTop: 10 }}>Connect with amazing people{ '\n' }around the world!</Text>
-            <Pressable onPress={continueIntoApp} style={{ marginTop: 34, width: Math.min(width - 64, 300), paddingVertical: 15, borderRadius: 28, backgroundColor: '#0789F5', alignItems: 'center', shadowColor: '#0789F5', shadowOpacity: 0.22, shadowRadius: 12, elevation: 4 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Continue →</Text>
-            </Pressable>
+    <Animated.View
+      pointerEvents="auto"
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 1000,
+        opacity: exitOpacity,
+        backgroundColor: '#FFFFFF',
+      }}
+    >
+      <View
+        style={{
+          flex: 1,
+          overflow: 'hidden',
+          backgroundColor: '#F7FBFF',
+          paddingTop: compact ? 42 : 58,
+          paddingBottom: compact ? 28 : 40,
+          paddingHorizontal: 24,
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -width * 0.46,
+            right: -width * 0.38,
+            width: width * 1.08,
+            height: width * 1.08,
+            borderRadius: width,
+            backgroundColor: '#DDF1FF',
+          }}
+        />
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: -width * 0.55,
+            left: -width * 0.48,
+            width: width * 1.12,
+            height: width * 1.12,
+            borderRadius: width,
+            backgroundColor: '#EAF6FF',
+          }}
+        />
+        <View style={{ width: '100%', minHeight: mascotHeight * 0.8, justifyContent: 'flex-start' }}>
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              right: -18,
+              top: compact ? 0 : 8,
+              width: mascotWidth,
+              height: mascotHeight,
+              opacity: mascotOpacity,
+              transform: [{ translateX: mascotX }, { translateY: mascotFloat }],
+            }}
+          >
+            <Animated.Image
+              source={require('./assets/cuckoo_mascot.webp')}
+              resizeMode="contain"
+              accessibilityLabel="MEEi mascot"
+              style={{ width: '100%', height: '100%' }}
+            />
           </Animated.View>
-        )}
+        </View>
+
+        <Animated.View
+          style={{
+            width: '100%',
+            alignItems: 'center',
+            paddingHorizontal: 4,
+            opacity: brandOpacity,
+            transform: [{ translateY: brandY }],
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{
+              color: '#087FEA',
+              fontSize: Math.min(Math.max(width * 0.145, 48), 62),
+              lineHeight: Math.min(Math.max(width * 0.16, 56), 70),
+              fontWeight: '900',
+              letterSpacing: 1.4,
+              textAlign: 'center',
+            }}
+          >
+            MEEi
+          </Text>
+          <Text
+            style={{
+              color: '#294761',
+              fontSize: compact ? 16 : 18,
+              fontWeight: '700',
+              letterSpacing: 0.25,
+              textAlign: 'center',
+              marginTop: 12,
+            }}
+          >
+            Gossips. Bitching. Fun.
+          </Text>
+        </Animated.View>
+
+        <Animated.View
+          style={{
+            width: '100%',
+            alignItems: 'center',
+            opacity: ctaOpacity,
+            transform: [{ translateY: ctaY }],
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Gmail"
+            onPress={() => Alert.alert('Google sign-in not connected yet', 'This button is ready for the Gmail sign-in design, but secure Google OAuth is not connected. No sign-in will be attempted yet.')}
+            style={{
+              width: '100%',
+              maxWidth: 340,
+              minHeight: 56,
+              borderRadius: 30,
+              backgroundColor: '#087FEA',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 11,
+              paddingHorizontal: 18,
+              shadowColor: '#087FEA',
+              shadowOffset: { width: 0, height: 7 },
+              shadowOpacity: 0.2,
+              shadowRadius: 13,
+              elevation: 5,
+            }}
+          >
+            <SvgUri
+              uri="https://knowledge.workspace.google.com/static/images/icons/product/gmail.svg"
+              width={27}
+              height={22}
+            />
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.25 }}>
+              Continue with Gmail
+            </Text>
+          </Pressable>
+        </Animated.View>
       </View>
     </Animated.View>
   );
@@ -2338,7 +2495,7 @@ export default function App() {
   );
 
   const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
-    <View style={s.publishedTile}>
+    <View style={[s.publishedTile, { width: Math.max(92, (width - 64) / 3) }]}>
       <Pressable disabled={!!post.media.unavailable} onPress={onPress}>
         {post.media.unavailable
           ? <View style={[s.publishedVideo, { backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }]}>
@@ -2346,8 +2503,8 @@ export default function App() {
               <Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text>
             </View>
           : post.media.type === 'image'
-            ? <Image source={{ uri: post.media.uri }} style={s.publishedImage} />
-            : <View style={s.publishedVideo}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
+            ? <Image source={{ uri: post.media.uri }} style={s.publishedImage} resizeMode="cover" />
+            : <View style={s.publishedVideo}><Ionicons name="play-circle" size={30} color="#FFFFFF"/><Text style={s.videoText}>{post.content_category === 'reels' ? 'REEL' : 'VIDEO'}</Text></View>}
       </Pressable>
       {!!post.caption && <Text style={s.publishedCaption} numberOfLines={2}>{post.caption}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2364,12 +2521,15 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', isOwner, onAddMedia, onRemoveMedia, bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
     publicUserId?: string | null;
     profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
+    isOwner: boolean;
+    onAddMedia?: () => void;
+    onRemoveMedia?: (index: number) => void;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
@@ -2387,39 +2547,59 @@ export default function App() {
     postsContent: React.ReactNode;
     showPosts?: boolean;
     children: React.ReactNode;
-  }) => (
-    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
-      <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
-          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
-        </View>}
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
-        {identityActions}
-        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
-        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
-      </View>
-      <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
-      {children}
-    </ScrollView>
-  );
+  }) => {
+    const palette = resolveProfileThemePalette(profileTheme);
+    const publicIdColor = resolvePublicUserIdColor(profileTheme);
+    return (
+      <ScrollView contentContainerStyle={[s.profileScroll, { backgroundColor: palette.background }]} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
+        <ProfileEdgeGallery media={media} onOpen={setViewer} isOwner={isOwner} onAdd={onAddMedia} onRemove={onRemoveMedia} profileTheme={profileTheme} />
+        <View style={[s.identity, {
+          marginTop: -76, marginHorizontal: 12, paddingTop: 22, paddingBottom: 21, paddingHorizontal: 20,
+          borderRadius: 24, backgroundColor: palette.panel, borderWidth: 1, borderColor: palette.border,
+          zIndex: 2, elevation: 12, shadowColor: palette.accent, shadowOpacity: 0.12, shadowRadius: 20, overflow: 'hidden',
+        }]}>
+          <View style={{ width: 42, height: 3, borderRadius: 2, backgroundColor: palette.accent, opacity: 0.85, marginBottom: 13 }} />
+          <View style={[s.nameLine, { justifyContent: 'center', width: '100%' }]}>
+            <Text style={[s.name, { color: palette.text, fontSize: 30, letterSpacing: -0.7, textAlign: 'center', flexShrink: 1 }]} numberOfLines={2}>{displayName}</Text>
+          </View>
+          {!!profilePublicUserId && <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}>
+            <Ionicons name="finger-print-outline" size={15} color={publicIdColor} />
+            <Text style={{ color: publicIdColor, fontSize: 13, fontWeight: '900', letterSpacing: 0.65 }}>ID : {profilePublicUserId}</Text>
+            {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ marginLeft: 2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12, backgroundColor: palette.accent }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>CHANGE</Text>
+            </Pressable>}
+          </View>}
+          <Text style={[s.username, { color: palette.muted, letterSpacing: 0.4, marginTop: 7, textAlign: 'center', alignSelf: 'center' }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
+          {identityActions}
+          {!!privateLabel && <View style={[s.businessTag, { backgroundColor: palette.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="lock-closed-outline" size={13} color={palette.accent}/><Text style={[s.businessTagText, { color: palette.text }]}>{privateLabel}</Text></View>}
+          {!!accountLabel && <View style={[s.businessTag, { backgroundColor: palette.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}><Ionicons name="briefcase-outline" size={13} color={palette.accent}/><Text style={[s.businessTagText, { color: palette.text }]}>{accountLabel}</Text></View>}
+          {!!profileBio && <Text style={[s.bio, { color: palette.text, marginTop: 13, lineHeight: 20 }]}>{profileBio}</Text>}
+          {!!profileBusinessName && <View style={s.businessInfo}><Text style={[s.businessName, { color: palette.text }]}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={[s.personBio, { color: palette.muted }]}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={[s.infoText, { color: palette.text }]}>{profileBusinessDescription}</Text>}</View>}
+          {!!profileWebsite && <Pressable onPress={onWebsitePress} style={[s.websiteLine, { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: palette.surface, marginTop: 12 }]}><Ionicons name="link" color={palette.accent} size={15}/><Text style={[s.website, { color: palette.accent }]}>{profileWebsite}</Text></Pressable>}
+        </View>
+        <SharedProfileStats following={statsFollowing} fans={statsFans} palette={palette} />
+        {showPosts && <SharedProfilePosts count={postsCount} palette={palette}>{postsContent}</SharedProfilePosts>}
+        {children}
+      </ScrollView>
+    );
+  };
 
-  const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
-    <View style={s.stats}>
-      <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
-      <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
+  const SharedProfileStats = ({ following, fans, palette }: { following: number; fans: number; palette: ReturnType<typeof resolveProfileThemePalette> }) => (
+    <View style={[s.stats, { marginHorizontal: 12, marginTop: 13, paddingVertical: 16, paddingHorizontal: 8, borderRadius: 18, backgroundColor: palette.panel, borderWidth: 1, borderColor: palette.border }]}>
+      <View style={s.stat}><Text style={[s.statNum, { color: palette.text, fontSize: 20 }]}>{fans.toLocaleString()}</Text><Text style={[s.statLabel, { color: palette.muted, letterSpacing: 1.1 }]}>FANS</Text></View>
+      <View style={{ width: 1, backgroundColor: palette.border, marginVertical: 3 }} />
+      <View style={s.stat}><Text style={[s.statNum, { color: palette.text, fontSize: 20 }]}>{following.toLocaleString()}</Text><Text style={[s.statLabel, { color: palette.muted, letterSpacing: 1.1 }]}>FOLLOWING</Text></View>
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
-    <View style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
+  const SharedProfilePosts = ({ count, palette, children }: { count: number; palette: ReturnType<typeof resolveProfileThemePalette>; children: React.ReactNode }) => (
+    <View style={[s.section, { marginTop: 15, marginHorizontal: 12, padding: 14, borderRadius: 20, backgroundColor: palette.panel, borderWidth: 1, borderColor: palette.border }]}>
+      <View style={[s.sectionHeading, { paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: palette.border }]}>
+        <Text style={[s.sectionTitle, { color: palette.text, fontSize: 18, letterSpacing: -0.2 }]}>POSTS</Text>
+        <View style={{ minWidth: 34, height: 30, paddingHorizontal: 9, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}>
+          <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '900' }}>{count}</Text>
+        </View>
+      </View>
       {children}
     </View>
   );
@@ -2473,6 +2653,12 @@ export default function App() {
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
+      isOwner={true}
+      onAddMedia={() => void chooseMedia('cover')}
+      onRemoveMedia={(index) => Alert.alert('Remove profile media?', 'This photo or video will be removed from your profile.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => void removeMedia('cover', index) },
+      ])}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
@@ -2488,31 +2674,33 @@ export default function App() {
       statsFollowing={followingCount}
       statsFans={followerCount}
       postsCount={ownPublishedPosts.length}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
-      identityActions={<>        <View style={s.actions}>
-          {isOwnProfile ? <>
-            <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
-          </> : <>
-            <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
-          </>}
+      postsContent={ownPublishedPosts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      identityActions={
+        <View style={[s.actions, { marginTop: 17, gap: 10 }]}>
+          <Pressable style={s.primary} onPress={() => setEditing(true)}>
+            <Ionicons name="create-outline" color="#fff" size={18}/>
+            <Text style={s.primaryText}>Edit Profile</Text>
+          </Pressable>
+          <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
+            { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
+            { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
+            { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
+              { text: 'System', onPress: () => setAppearanceMode('system') },
+              { text: 'Light', onPress: () => setAppearanceMode('light') },
+              { text: 'Dark', onPress: () => setAppearanceMode('dark') },
+            ]) },
+            { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
+            { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
+            { text: 'Sign out', style: 'destructive', onPress: () => {
+              if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
+            }},
+            { text: 'Cancel', style: 'cancel' },
+          ])}>
+            <Ionicons name="settings-outline" color={C.text} size={17}/>
+            <Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text>
+          </Pressable>
         </View>
-        </>}
+      }
     >
       <View style={s.profileBody}>
         {!!followRequests.length && <View style={s.section}>
@@ -2535,6 +2723,10 @@ export default function App() {
     const following = followedUserIds.includes(selectedProfile.id);
     const pending = pendingFollowIds.includes(selectedProfile.id);
     const busy = followBusyIds.includes(selectedProfile.id);
+    // Derive the privacy gate during render as well as in the loader. This prevents
+    // a previous public profile's signed media/counts flashing while a private
+    // profile is being loaded or selected.
+    const privateProfileLocked = Boolean(selectedProfile.is_private && !following);
     const openOtherWebsite = () => {
       const raw = selectedProfile.website_url || '';
       if (!raw) return;
@@ -2543,7 +2735,8 @@ export default function App() {
     };
     return (
       <SharedProfileScreen
-        media={otherProfileMedia.covers}
+        media={privateProfileLocked ? [] : otherProfileMedia.covers}
+        isOwner={false}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
@@ -2556,15 +2749,15 @@ export default function App() {
         businessCategory={selectedProfile.business_category}
         businessDescription={selectedProfile.business_description}
         onScroll={handleProfileScroll}
-        statsFollowing={otherFollowingCount}
-        statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
-        showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        statsFollowing={privateProfileLocked ? 0 : otherFollowingCount}
+        statsFans={privateProfileLocked ? 0 : otherFollowerCount}
+        postsCount={privateProfileLocked ? 0 : otherPublishedPosts.length}
+        showPosts={!privateProfileLocked}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
-          <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
-          {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
+           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => void toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
+           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
+          <Pressable style={[s.secondary, { minHeight: 49, borderRadius: 16, flex: 0.72, backgroundColor: '#21130F', borderColor: '#80513A' }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color="#E7A9C5" size={17}/><Text style={[s.secondaryText, { color: '#D99A82', fontSize: 12 }]}>Block</Text></Pressable>
         </View>
         </>}
       >
@@ -3253,7 +3446,7 @@ export default function App() {
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setOtherCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {otherProfileMedia.covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
+            {(selectedProfile?.is_private && !followedUserIds.includes(selectedProfile.id) ? [] : otherProfileMedia.covers).map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
           </ScrollView>
         </View>
       </Modal>
@@ -3439,7 +3632,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   mutedSmall:{color:C.muted,fontSize:11,marginTop:3},coverCount:{color:C.cyan,fontWeight:'800',fontSize:12},
   businessTag:{flexDirection:'row',alignItems:'center',gap:5,marginTop:5,paddingHorizontal:10,paddingVertical:5,borderRadius:12,backgroundColor:C.accentSoft},businessTagText:{color:C.cyan,fontSize:10,fontWeight:'800'},businessInfo:{alignItems:'center',gap:4,marginTop:7,maxWidth:'90%'},businessName:{color:C.text,fontSize:15,fontWeight:'900'},
   commentsBackdrop:{flex:1,backgroundColor:'#0007',justifyContent:'flex-end'},commentsSheet:{height:'72%',backgroundColor:C.panel,borderTopLeftRadius:22,borderTopRightRadius:22,paddingHorizontal:18,paddingTop:16,paddingBottom:20},commentsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:10,borderBottomWidth:1,borderBottomColor:C.border},commentsPostCaption:{color:C.muted,fontSize:12,paddingTop:9},commentsList:{flex:1},commentRow:{flexDirection:'row',alignItems:'flex-start',gap:10},commentAvatar:{width:32,height:32,borderRadius:16,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center'},commentAvatarText:{color:C.cyan,fontSize:13,fontWeight:'800'},commentAuthor:{color:C.text,fontSize:12,fontWeight:'800'},commentUsername:{color:C.muted,fontSize:10,fontWeight:'500'},commentBody:{color:C.text,fontSize:13,lineHeight:18},commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderTopWidth:1,borderTopColor:C.border,paddingTop:10},commentInput:{flex:1,minHeight:42,maxHeight:92,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:13,paddingVertical:9,color:C.text,fontSize:13},commentSend:{width:40,height:40,borderRadius:20,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
-  mediaRow:{flexDirection:'row',gap:8},publishedTile:{width:118,gap:5},publishedImage:{width:118,height:132,borderRadius:12,backgroundColor:C.accentSoft},publishedVideo:{width:118,height:132,borderRadius:12,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  mediaRow:{flexDirection:'row',gap:8},publishedTile:{gap:5},publishedImage:{width:'100%',aspectRatio:.82,borderRadius:10,backgroundColor:C.accentSoft},publishedVideo:{width:'100%',aspectRatio:.82,borderRadius:10,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   tileImage:{width:'100%',height:'100%'},tileLabel:{color:C.muted,fontSize:10,marginTop:5,fontWeight:'700'},
   videoTile:{alignItems:'center',justifyContent:'center',gap:4},videoText:{color:C.cyan,fontSize:9,fontWeight:'900'},
   remove:{position:'absolute',top:5,right:5,width:23,height:23,borderRadius:12,backgroundColor:'#0009',alignItems:'center',justifyContent:'center'},

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/meei-premium-profile-rebuild
   pull_request:
     branches:
       - main

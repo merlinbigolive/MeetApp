@@ -51,6 +51,31 @@ test('base palettes are immutable to prevent accidental shared mutation', () => 
   assert.equal(Object.isFrozen(DARK_C), true);
 });
 
+test('profile themes resolve to approved palettes and unknown themes fail back to white', () => {
+  const { resolveProfileThemePalette } = require('../meeiTheme');
+  const white = resolveProfileThemePalette('white');
+  assert.equal(white.background, '#FFFFFF');
+  assert.equal(white.text, '#172B3A');
+  assert.equal(white.accent, '#258FEA');
+  const green = resolveProfileThemePalette('snake-green-dark');
+  assert.equal(green.background, '#06110A');
+  assert.equal(green.accent, '#72BD58');
+  const purple = resolveProfileThemePalette('purple');
+  assert.equal(purple.background, '#13091D');
+  assert.equal(purple.accent, '#C08BFF');
+  const vip = resolveProfileThemePalette('vip-custom');
+  assert.equal(vip.background, '#06182B');
+  assert.equal(vip.accent, '#249BFF');
+  assert.equal(resolveProfileThemePalette('untrusted-theme'), white);
+});
+
+test('profile theme palettes are immutable', () => {
+  const { resolveProfileThemePalette } = require('../meeiTheme');
+  for (const theme of ['white', 'snake-green-dark', 'purple', 'vip-custom']) {
+    assert.equal(Object.isFrozen(resolveProfileThemePalette(theme)), true);
+  }
+});
+
 test('Public User ID contrast follows the individual profile theme', () => {
   const { resolvePublicUserIdColor } = require('../meeiTheme');
   assert.equal(resolvePublicUserIdColor('white'), '#000000');

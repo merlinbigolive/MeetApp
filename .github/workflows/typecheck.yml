@@ -2,7 +2,7 @@ name: USay TypeScript Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/meei-premium-profile-rebuild]
   workflow_dispatch:
 
 concurrency:
@@ -12,6 +12,23 @@ concurrency:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meei_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: meei_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meei_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,3 +40,9 @@ jobs:
         run: npm install
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Unit and PostgreSQL integration tests
+        run: npm run test:unit
