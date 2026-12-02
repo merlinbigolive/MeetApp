@@ -2524,6 +2524,10 @@ export default function App() {
     const following = followedUserIds.includes(selectedProfile.id);
     const pending = pendingFollowIds.includes(selectedProfile.id);
     const busy = followBusyIds.includes(selectedProfile.id);
+    // Derive the privacy gate during render as well as in the loader. This prevents
+    // a previous public profile's signed media/counts flashing while a private
+    // profile is being loaded or selected.
+    const privateProfileLocked = Boolean(selectedProfile.is_private && !following);
     const openOtherWebsite = () => {
       const raw = selectedProfile.website_url || '';
       if (!raw) return;
@@ -2532,7 +2536,7 @@ export default function App() {
     };
     return (
       <SharedProfileScreen
-        media={otherProfileMedia.covers}
+        media={privateProfileLocked ? [] : otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
@@ -2545,10 +2549,10 @@ export default function App() {
         businessCategory={selectedProfile.business_category}
         businessDescription={selectedProfile.business_description}
         onScroll={handleProfileScroll}
-        statsFollowing={otherFollowingCount}
-        statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
-        showPosts={!selectedProfile.is_private || following}
+        statsFollowing={privateProfileLocked ? 0 : otherFollowingCount}
+        statsFans={privateProfileLocked ? 0 : otherFollowerCount}
+        postsCount={privateProfileLocked ? 0 : otherPublishedPosts.length}
+        showPosts={!privateProfileLocked}
         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
@@ -3242,7 +3246,7 @@ export default function App() {
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setOtherCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {otherProfileMedia.covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
+            {(selectedProfile?.is_private && !followedUserIds.includes(selectedProfile.id) ? [] : otherProfileMedia.covers).map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
           </ScrollView>
         </View>
       </Modal>
