@@ -37,6 +37,49 @@ const DARK_C = Object.freeze({
   danger: '#FF7373',
 });
 
+const PROFILE_THEME_PALETTES = Object.freeze({
+  white: Object.freeze({
+    background: '#FFFFFF',
+    panel: '#FFFFFF',
+    surface: '#F4F9FD',
+    text: '#172B3A',
+    muted: '#718096',
+    accent: '#258FEA',
+    border: '#E5EDF4',
+  }),
+  'snake-green-dark': Object.freeze({
+    background: '#06110A',
+    panel: '#0B1A11',
+    surface: '#14281B',
+    text: '#F4FFF6',
+    muted: '#B2C6B5',
+    accent: '#72BD58',
+    border: '#355C3C',
+  }),
+  purple: Object.freeze({
+    background: '#13091D',
+    panel: '#21112E',
+    surface: '#301B40',
+    text: '#FBF5FF',
+    muted: '#C5B2D4',
+    accent: '#C08BFF',
+    border: '#684486',
+  }),
+  'vip-custom': Object.freeze({
+    background: '#06182B',
+    panel: '#0B2540',
+    surface: '#123656',
+    text: '#F3F9FF',
+    muted: '#B6C9DC',
+    accent: '#249BFF',
+    border: '#2D6CA1',
+  }),
+});
+
+function resolveProfileThemePalette(profileTheme = 'white') {
+  return PROFILE_THEME_PALETTES[profileTheme] || PROFILE_THEME_PALETTES.white;
+}
+
 function resolvePublicUserIdColor(profileTheme = 'white') {
   if (profileTheme === 'snake-green-dark' || profileTheme === 'purple') return '#FFFFFF';
   if (profileTheme === 'vip-custom') return '#249BFF';
@@ -58,5 +101,6 @@ module.exports = {
   DARK_C,
   isAppearanceMode,
   resolveBasePalette,
+  resolveProfileThemePalette,
   resolvePublicUserIdColor,
 };
