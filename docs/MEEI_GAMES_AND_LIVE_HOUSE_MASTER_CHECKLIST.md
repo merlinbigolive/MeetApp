@@ -104,3 +104,21 @@ Current branch head at audit: `dfb88348385d8b777be5c51dd1fde3a9dfe3f0f6`
 - Games is not yet present in the active branch tree; the substantial Games work is currently in open PR #16 on a different base branch.
 - Live discovery redesign is in open PR #19 on the active branch.
 - The uploaded HTML files are local UI/demo prototypes, not production multiplayer or streaming implementations.
+
+
+## 4. Source audit findings (2026-12-03)
+
+### Games source audit
+- The uploaded HTML contains a substantially richer local prototype: Ludo rules/state and a local Chess legal-move engine, plus simulated matchmaking, bot turns, local match chat, simulated connection loss, and local rematch/result flows.
+- The uploaded HTML does not connect to Supabase; its queue, players, game state, and chat are browser-local simulations. Treat it as the native UI/interaction reference, not as a multiplayer implementation.
+- The existing PR #16 `GamesScreen.tsx` is also a preview-only component: its dice are generated locally, Chess pieces can be moved by tapping without legal-move enforcement, and chat is stored in local React state. It does not call the matchmaking or chat Edge Functions.
+- PR #16 does contain separate draft matchmaking/chat/marquee Edge Functions, draft SQL, and tests. Those pieces need independent security/contract review and must not be mistaken for a completed game backend.
+- PR #16's `App.tsx` patch also contains unrelated auth, profile, settings, and navigation styling changes. Do not merge or cherry-pick that entire App.tsx patch.
+- The active app branch currently has no `Games` tab in its `Tab` type or screen switch, and its rendered bottom navigation does not currently include GAMES. Restoring the founder-approved seven-item navigation is required, while preserving its established design.
+
+### Live House source audit
+- The uploaded Live House HTML is a local demo: sample host identities, sample viewer counts, a generated canvas stage, demo comments, local Follow state, manual Next Host, and placeholder gift interactions.
+- The demo Explore filter falls back to the unfiltered global host list when a selected country has no matches. Production must instead show a truthful empty state for that country.
+- The prototype's 10-minute rotation and offline failover are product behavior notes, not implemented backend behavior.
+- The active app already has real Live creator discovery and a LiveKit-backed viewer/creator room. Open PR #19 adds a featured card sourced from a real active session and a visual discovery redesign. Use these existing paths as the integration base rather than adding a parallel demo stage or fake stream.
+- The Live House work should combine real session discovery with the existing authenticated viewer room/chat/moderation flow. Gift sending remains non-monetary/disabled until the separate wallet and payment design is ready.
