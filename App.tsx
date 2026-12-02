@@ -118,7 +118,6 @@ function ProfileEdgeGallery({ media, onOpen, isOwner, onAdd, onRemove, profileTh
       {available.length > 1 && <View pointerEvents="none" style={{ position: 'absolute', bottom: 13, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: '#0009', borderWidth: 1, borderColor: '#FFFFFF55' }}>
           {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 17 : 5, height: 5, borderRadius: 4, backgroundColor: index === activeIndex ? '#FFFFFF' : '#FFFFFF66' }} />)}
-          <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800', marginLeft: 3 }}>{activeIndex + 1}/{available.length}</Text>
         </View>
       </View>}
     </View>
