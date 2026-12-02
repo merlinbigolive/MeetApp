@@ -11,16 +11,17 @@ This document records the approved product rules for usernames, numeric User IDs
 - Reserved official MEEi, country-account, Live House, and moderation identities remain protected from ordinary users.
 - Any route or deep link that contains a username must safely encode punctuation, especially slash, rather than treating it as a path separator.
 
-## Numeric User ID
+## Public User ID
 
-- Assign every new account a unique seven-digit numeric User ID.
-- A user may request one free ID change every six months.
-- A user may instead use SVIP Points for unlimited ID resets/changes, at a cost of 50 SVIP Points per successful SVIP action.
-- SVIP actions are not subject to the six-month waiting period.
-- An SVIP reset restores the exact original seven-digit numeric ID assigned when the account was first created; it does not generate an arbitrary replacement ID.
-- The original ID must remain permanently reserved to that same account and must never be assigned to another user.
-- Any newly selected ID must be seven digits, unique, and reserved atomically on the server.
-- Keep an auditable server-side history of ID changes, including method, timestamp, and SVIP deduction where applicable.
+- Assign every new account a unique six-digit numeric Public User ID.
+- The value `123456` is permanently reserved and must never be assigned.
+- Preserve each account's original six-digit numeric ID permanently; it remains reserved to that same account and is never recycled, including after account deletion.
+- A Premium-eligible user may request a custom Public User ID containing 4–6 alphanumeric characters. The selected value must be unique and must pass server-side validation.
+- Do not expose custom-ID selection or ID-change controls to users who do not have the required active entitlement.
+- Direct client writes to the current or original Public User ID are forbidden. All future changes must use an explicitly approved, secure server-side workflow.
+- Reserve a candidate ID atomically before applying it, so concurrent requests cannot assign the same value.
+- Keep an auditable server-side history of every ID change, including previous value, new value, method, actor, timestamp, entitlement check, and any approved payment/points transaction reference.
+- Do not enable ID changes, billing, points deductions, or expiry/reversion behaviour until their server-side workflows and tests have been separately reviewed and approved.
 
 ## Date of birth
 
@@ -39,8 +40,8 @@ This document records the approved product rules for usernames, numeric User IDs
 
 ## Security and implementation gates
 
-- Enforce uniqueness, ID reservation, cooldowns, SVIP balance checks/deductions, and immutable-field change authorization on the server/database. Client-side checks are only for user experience.
-- Make SVIP deductions and ID assignment/change atomic and idempotent to prevent double charges or duplicate IDs.
+- Enforce uniqueness, permanent reservation, entitlement checks, and immutable-field change authorization on the server/database. Client-side checks are only for user experience.
+- Make ID reservation and any future ID-change workflow atomic and idempotent to prevent duplicate IDs or repeated transactions.
 - Never treat a client-submitted flag or uploaded image alone as proof of identity verification.
 - Do not collect or retain more identity data than the approved verification process requires.
 - Do not apply database migrations to the live Supabase project without explicit owner approval.

@@ -32,6 +32,43 @@ grant update (
   updated_at
 ) on table public.profiles to authenticated;
 
+-- Preserve owner-editable VIP marquee columns when the VIP profile migration
+-- has been installed. This remains safe when this hardening script is run first.
+do $grant_vip_marquee$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'profiles'
+      and column_name = 'vip_marquee_text'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'profiles'
+      and column_name = 'vip_marquee_enabled'
+  ) then
+    execute 'grant update (vip_marquee_text, vip_marquee_enabled) on table public.profiles to authenticated';
+  end if;
+end;
+$grant_vip_marquee$;
+
+-- Public social URLs are owner-editable; public SELECT remains governed by RLS.
+-- Keep this conditional so the hardening script remains safe before the social
+-- links migration is installed.
+do $grant_profile_social_links$
+begin
+  if (
+    select count(*) = 5
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'profiles'
+      and column_name in ('facebook_url', 'instagram_url', 'snapchat_url', 'youtube_url', 'x_url')
+  ) then
+    execute 'grant update (facebook_url, instagram_url, snapchat_url, youtube_url, x_url) on table public.profiles to authenticated';
+  end if;
+end;
+$grant_profile_social_links$;
+
 -- Profile media:
 -- - Signed-in clients may read rows subject to privacy/block RLS.
 -- - Inserts carry the owner and storage path checked by the existing RLS policy.

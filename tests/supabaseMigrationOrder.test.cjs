@@ -41,7 +41,7 @@ test('rate-limit runbook keeps the allowlist synchronization migration last', ()
     'supabase_meei_rate_limit_action_allowlist_fix.sql'
   ], 'Rate-limit order');
   assert.match(runbook, /\*\*must be last\*\*/i);
-  assert.match(runbook, /Never apply one of those older definitions after step 8/i);
+  assert.match(runbook, /Never apply one of those older definitions after step 9/i);
   assert.match(runbook, /do not apply it twice unnecessarily/i);
 });
 
@@ -49,4 +49,27 @@ test('runbook requires staging validation and explicit owner approval before pro
   assert.match(runbook, /two distinct real test accounts/i);
   assert.match(runbook, /explicit owner approval/i);
   assert.match(runbook, /does not apply SQL to any Supabase project/i);
+});
+
+
+test('profile video view-count migration is documented after its required foundations', () => {
+  const sectionStart = runbook.indexOf('## Profile and public-feed unique video view counts');
+  assert.ok(sectionStart >= 0, 'Profile view-count migration section must exist');
+  const section = runbook.slice(sectionStart);
+  const orderedFoundationsStart = section.indexOf('1. `schema.sql`');
+  assert.ok(orderedFoundationsStart >= 0, 'Profile view-count migration: numbered foundation sequence must exist');
+  const orderedFoundations = section.slice(orderedFoundationsStart);
+  assertOrdered(orderedFoundations, [
+    'schema.sql',
+    'supabase_private_follow_requests_setup.sql',
+    'supabase_global_account_blocking_setup.sql',
+    'supabase_search_discovery_setup.sql',
+    'supabase_global_blocking_search_live_discovery_hardening.sql',
+    'supabase_profile_post_engagement_setup.sql',
+    'supabase_live_viewer_and_post_engagement_privacy_hardening.sql',
+    'supabase_profile_post_view_counts_setup.sql'
+  ], 'Profile view-count migration order');
+  assert.match(section, /one row per signed-in viewer account per video/i);
+  assert.match(section, /has \*\*not\*\* been applied to the live Supabase project/i);
+  assert.match(section, /explicit owner approval/i);
 });

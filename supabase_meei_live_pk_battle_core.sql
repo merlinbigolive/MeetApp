@@ -8,7 +8,7 @@ create table if not exists public.live_pk_battles (
   creator_a_id uuid not null references public.profiles(id) on delete cascade,
   creator_b_id uuid not null references public.profiles(id) on delete cascade,
   invited_by uuid not null references public.profiles(id) on delete cascade,
-  duration_minutes integer not null check (duration_minutes in (5,10,15)),
+  duration_minutes integer not null check (duration_minutes in (3,5,10,15)),
   status text not null default 'invited' check (status in ('invited','active','declined','ended','expired','cancelled')),
   created_at timestamptz not null default now(),
   invite_expires_at timestamptz not null default (now()+interval '45 seconds'),
@@ -90,7 +90,7 @@ declare
   battle_id uuid;
 begin
   if actor is null then raise exception 'Sign in required.'; end if;
-  if selected_duration_minutes not in (5,10,15) then raise exception 'Choose 5, 10 or 15 minutes.'; end if;
+  if selected_duration_minutes not in (3,5,10,15) then raise exception 'Choose 3, 5, 10 or 15 minutes.'; end if;
   select * into own_session from public.live_sessions
   where user_id=actor and status='live' and last_heartbeat_at>now()-interval '90 seconds'
   order by started_at desc nulls last limit 1;

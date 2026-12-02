@@ -3,10 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
-  ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
+  ActivityIndicator, Alert, AppState, Linking, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -21,23 +22,27 @@ import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition, getActiveProfileMediaIndex } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
+import { MEEI_COUNTRY_CODES, getCountryDisplayName } from './countryCatalog';
 import GamesScreen from './GamesScreen';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
+type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; durationMs?: number; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
+type PrivacySettingKey = 'hideLocation' | 'hideOnlineStatus' | 'hideDeviceModel' | 'hideRecentActiveTime' | 'hideRealmatch' | 'hideTestingGameplay' | 'hideStreamTime' | 'doNotDisturbStrangers' | 'collapseStrangerMessages' | 'rejectStrangerPk' | 'allowLiveRecording' | 'closeProfileScreenshots';
+const DEFAULT_PRIVACY_SETTINGS: Record<PrivacySettingKey, boolean> = { hideLocation: false, hideOnlineStatus: false, hideDeviceModel: false, hideRecentActiveTime: false, hideRealmatch: false, hideTestingGameplay: false, hideStreamTime: false, doNotDisturbStrangers: false, collapseStrangerMessages: false, rejectStrangerPk: false, allowLiveRecording: false, closeProfileScreenshots: false };
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
-type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
+type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number; comment_count: number; creator_username?: string; creator_display_name?: string };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
-type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; viewer_liked: boolean; comment_count: number; media: Media };
+type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; view_count: number; viewer_liked: boolean; comment_count: number; media: Media };
 
 type FeedPost = PublishedPost & { author: PublicProfile; authorAvatar?: Media | null };
 type PostComment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username: string; display_name: string };
 type PostReactionSummary = { counts: Record<string, number>; mine: string | null };
 type BlockedAccount = { user_id: string; username: string; display_name: string; blocked_at: string };
-type PublicProfile = { id: string; username: string; display_name: string; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null };
+type ProfileSocialLinks = { facebook: string; instagram: string; snapchat: string; youtube: string; x: string };
+type PublicProfile = { id: string; username: string; display_name: string; public_user_id?: string | null; facebook_url?: string | null; instagram_url?: string | null; snapchat_url?: string | null; youtube_url?: string | null; x_url?: string | null; bio: string | null; profession_category: string | null; website_url?: string | null; activity_status?: string | null; is_private?: boolean; account_type?: 'personal' | 'business'; business_name?: string | null; business_category?: string | null; business_description?: string | null; vip_profile_active?: boolean; vip_blue_tick_approved?: boolean; vip_marquee_text?: string; vip_marquee_enabled?: boolean };
 type FollowRequest = { follower_id: string; username: string; display_name: string; requested_at: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
@@ -55,43 +60,99 @@ Notifications.setNotificationHandler({
 
 let C = LIGHT_C;
 
+function VipMarqueeText({ text }: { text: string }) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+
+  useEffect(() => {
+    if (!text || viewportWidth <= 0 || textWidth <= 0) return;
+    const distance = textWidth + 36;
+    translateX.setValue(0);
+    const animation = Animated.loop(Animated.timing(translateX, {
+      toValue: -distance,
+      duration: Math.max(4500, distance * 28),
+      easing: value => value,
+      useNativeDriver: true,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [text, textWidth, translateX, viewportWidth]);
+
+  return (
+    <View
+      onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
+      style={{ width: '100%', height: 20, overflow: 'hidden', justifyContent: 'center' }}
+      accessibilityLabel={text}
+    >
+      <Animated.View style={{ flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
+        <Text
+          onLayout={event => setTextWidth(event.nativeEvent.layout.width)}
+          numberOfLines={1}
+          style={{ color: C.text, fontSize: 13, fontWeight: '800' }}
+        >{text}</Text>
+        <Text numberOfLines={1} style={{ color: C.text, fontSize: 13, fontWeight: '800', marginLeft: 36 }}>{text}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 function LongVideoPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, active, width, height }: { uri: string; active: boolean; width: number; height: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (active) player.play();
     else player.pause();
     return () => player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ width, height }} contentFit="cover" nativeControls={false} />;
 }
 
-function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const height = width;
+function ProfileGalleryImage({ media, width, height, onPress }: { media: Media; width: number; height: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <Image
-        source={{ uri: media.uri }}
-        style={{ width, height }}
-        resizeMode="contain"
-      />
+    <Pressable onPress={onPress} style={{ width, height }}>
+      <Image source={{ uri: media.uri }} style={{ width, height }} contentFit="cover" />
     </Pressable>
   );
 }
 
-function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+function ProfileEdgeGallery({ media, onOpen, emptyMessage = 'No profile media yet', emptyDescription = 'Photos and videos will appear here when available' }: { media: Media[]; onOpen: (item: Media) => void; emptyMessage?: string; emptyDescription?: string }) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
-  const available = media.filter(item => !!item.uri && !item.unavailable);
-  if (!available.length) return null;
+  const galleryRef = useRef<ScrollView | null>(null);
+  const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, PROFILE_MEDIA_GALLERY_LIMIT);
+  useEffect(() => {
+    setActiveIndex(current => available.length ? Math.min(Math.max(current, 0), available.length - 1) : 0);
+  }, [available.length]);
+  const height = Math.min(520, Math.max(420, Math.round(width * 1.18)));
+  const archOpeningWidth = Math.round(width * 0.56);
+  useEffect(() => {
+    if (available.length < 2 || activeIndex < 0) return;
+    const timer = setInterval(() => {
+      setActiveIndex(current => {
+        const next = (current + 1) % available.length;
+        galleryRef.current?.scrollTo({ x: next * width, y: 0, animated: true });
+        return next;
+      });
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [activeIndex, available.length, width]);
+  if (!available.length) return (
+    <View style={{ width, height, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+      <Ionicons name="images-outline" size={38} color={C.muted} />
+      <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>{emptyMessage}</Text>
+      <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center', paddingHorizontal: 28 }}>{emptyDescription}</Text>
+    </View>
+  );
   return (
-    <View style={{ width }}>
+    <View style={{ width, height, backgroundColor: C.bg, overflow: 'hidden' }}>
       <ScrollView
+        ref={galleryRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -101,24 +162,38 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         onMomentumScrollEnd={event => setActiveIndex(getActiveProfileMediaIndex(event.nativeEvent.contentOffset.x, width, available.length))}
       >
         {available.map((item, index) => (
-          <View key={item.storagePath || item.uri} style={{ width }}>
+          <View key={item.storagePath || item.uri} style={{ width, height, backgroundColor: C.panel2 }}>
             {item.type === 'image'
-              ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
-              : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+              ? <ProfileGalleryImage media={item} width={width} height={height} onPress={() => onOpen(item)} />
+              : <Pressable onPress={() => onOpen(item)} style={{ width, height }}>
+                  <ProfileGalleryVideo uri={item.uri} width={width} height={height} active={index === activeIndex} />
                 </Pressable>}
+            <View pointerEvents="none" style={{
+              position: 'absolute',
+              left: Math.round((width - archOpeningWidth) / 2),
+              top: Math.round(height * 0.64),
+              bottom: 0,
+              width: archOpeningWidth,
+              backgroundColor: C.bg,
+              borderTopLeftRadius: Math.round(archOpeningWidth / 2),
+              borderTopRightRadius: Math.round(archOpeningWidth / 2),
+            }} />
           </View>
         ))}
       </ScrollView>
+      {available.length > 1 ? <View pointerEvents="none" style={{ position: 'absolute', right: 18, bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 20, backgroundColor: '#071426B8', borderWidth: 1, borderColor: '#FFFFFF35' }}>
+        {available.map((item, index) => <View key={item.storagePath || item.uri} style={{ width: index === activeIndex ? 18 : 6, height: 6, borderRadius: 4, backgroundColor: index === activeIndex ? '#FFFFFF' : '#FFFFFF88' }} />)}
+      </View> : null}
     </View>
   );
 }
 
-function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, active, onVisibilityChange }: {
-  id: string; uri: string; onPress: () => void; postTop: number; scrollY: number;
+function FeedVideoMedia({ id, uri, onPress, onView, postTop, scrollY, viewportHeight, active, onVisibilityChange }: {
+  id: string; uri: string; onPress: () => void; onView: () => void; postTop: number; scrollY: number;
   viewportHeight: number; active: boolean; onVisibilityChange: (id: string, ratio: number) => void;
 }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  const viewRecorded = useRef(false);
   const [mediaLayout, setMediaLayout] = useState({ y: 0, height: 0 });
   const mediaTop = postTop + mediaLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && postTop >= 0 && mediaLayout.height > 0
@@ -130,10 +205,12 @@ function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, ac
     return () => onVisibilityChange(id, 0);
   }, [id, onVisibilityChange, visibilityRatio]);
   useEffect(() => {
-    if (active && visibilityRatio >= 0.25) player.play();
-    else player.pause();
+    if (active && visibilityRatio >= 0.25) {
+      player.play();
+      if (!viewRecorded.current) { viewRecorded.current = true; onView(); }
+    } else player.pause();
     return () => player.pause();
-  }, [active, player, visibilityRatio]);
+  }, [active, onView, player, visibilityRatio]);
   return <Pressable onLayout={event => setMediaLayout({
     y: event.nativeEvent.layout.y,
     height: event.nativeEvent.layout.height,
@@ -209,7 +286,7 @@ function ProfileMediaSelectionPreview({ media }: { media: Media }) {
     return () => player.pause();
   }, [player]);
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    ? <Image source={{ uri: media.uri }} contentFit="contain" style={{ width: '100%', height: '100%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls />;
 }
 
@@ -227,7 +304,7 @@ function CoverMediaSlide({ media }: { media: Media }) {
     </View>;
   }
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
+    ? <Image source={{ uri: media.uri }} contentFit="contain" style={{ width: '100%', height: '85%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
 }
 
@@ -443,16 +520,7 @@ function ChatEmojiPicker({ onSelect }: { onSelect: (emoji: string) => void }) {
   );
 }
 
-const MEEI_COUNTRY_CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ');
 
-const getCountryDisplayName = (countryCode: string, localeTag?: string) => {
-  try {
-    const DisplayNames = (Intl as any).DisplayNames;
-    return DisplayNames ? (new DisplayNames([localeTag || 'en'], { type: 'region' }).of(countryCode) || countryCode) : countryCode;
-  } catch {
-    return countryCode;
-  }
-};
 
 export default function App() {
   const systemColorScheme = useColorScheme();
@@ -487,6 +555,9 @@ export default function App() {
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
+  const [socialLinks, setSocialLinks] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+  const [socialLinksDraft, setSocialLinksDraft] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+  const [socialLinksVisible, setSocialLinksVisible] = useState(false);
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -520,7 +591,17 @@ export default function App() {
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [ownPublishedPosts, setOwnPublishedPosts] = useState<PublishedPost[]>([]);
   const [otherPublishedPosts, setOtherPublishedPosts] = useState<PublishedPost[]>([]);
-  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
+  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos' | 'longVideos'>('posts');
+  const [vipProfileActive, setVipProfileActive] = useState(false);
+  const [vipBlueTickApproved, setVipBlueTickApproved] = useState(false);
+  const [vipMarqueeText, setVipMarqueeText] = useState('');
+  const [vipMarqueeEnabled, setVipMarqueeEnabled] = useState(false);
+  const [vipMarqueeEditorVisible, setVipMarqueeEditorVisible] = useState(false);
+  const [vipMarqueeDraft, setVipMarqueeDraft] = useState('');
+  const [publicUserId, setPublicUserId] = useState<string | null>(null);
+  const [otherPublicUserId, setOtherPublicUserId] = useState<string | null>(null);
+  const [otherVipProfile, setOtherVipProfile] = useState<Pick<PublicProfile, 'vip_profile_active' | 'vip_blue_tick_approved' | 'vip_marquee_text' | 'vip_marquee_enabled'> | null>(null);
+  const [otherSocialLinks, setOtherSocialLinks] = useState<ProfileSocialLinks>({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
   const [commentPost, setCommentPost] = useState<PublishedPost | null>(null);
   const [postComments, setPostComments] = useState<PostComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
@@ -695,6 +776,134 @@ export default function App() {
   const [customVipVisible, setCustomVipVisible] = useState(false);
   const [selectedCustomVipPlan, setSelectedCustomVipPlan] = useState<'6-month' | '12-month'>('6-month');
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [privacyVisible, setPrivacyVisible] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
+  const [expandedHelpItem, setExpandedHelpItem] = useState<number | null>(null);
+  const [cacheVisible, setCacheVisible] = useState(false);
+  const [cacheClearBusy, setCacheClearBusy] = useState(false);
+  const [versionCheckBusy, setVersionCheckBusy] = useState(false);
+  const [latestRelease, setLatestRelease] = useState<{ version: string; url: string } | null>(null);
+  const shareSettingsPage = async (slug: string, title: string) => {
+    const url = `meetapp://settings/${slug}`;
+    try {
+      await Share.share({ message: `${title} on MEEi\n${url}`, title: `Share ${title}` });
+    } catch (error: any) {
+      Alert.alert('Could not share page', error?.message || 'Please try again.');
+    }
+  };
+  useEffect(() => {
+    const openSharedPage = (url: string | null) => {
+      if (!url) return;
+      const match = url.match(/^meetapp:\/\/settings\/([a-z-]+)\/?$/i);
+      if (!match) return;
+      const page = match[1].toLowerCase();
+      setSettingsVisible(page === 'settings');
+      setPrivacyVisible(page === 'privacy');
+      setHelpVisible(page === 'help-support');
+      setCacheVisible(page === 'storage-cache');
+      setAboutVisible(page === 'about');
+      setLegalVisible(page === 'policies-terms');
+    };
+    let active = true;
+    Linking.getInitialURL().then(url => { if (active) openSharedPage(url); }).catch(() => {});
+    const subscription = Linking.addEventListener('url', event => openSharedPage(event.url));
+    return () => { active = false; subscription.remove(); };
+  }, []);
+  const [privacySettings, setPrivacySettings] = useState<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
+  const privacySettingsRef = useRef<Record<PrivacySettingKey, boolean>>(DEFAULT_PRIVACY_SETTINGS);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem('@meei/privacy-settings-v1').then(raw => {
+      if (!active || !raw) return;
+      try {
+        const saved = JSON.parse(raw) as Partial<Record<PrivacySettingKey, boolean>>;
+        const restored = { ...DEFAULT_PRIVACY_SETTINGS, ...saved };
+        privacySettingsRef.current = restored;
+        setPrivacySettings(restored);
+      } catch { /* Keep safe defaults when saved settings cannot be read. */ }
+    }).catch(error => console.warn('Privacy settings could not be loaded:', error));
+    return () => { active = false; };
+  }, []);
+  const togglePrivacySetting = async (key: PrivacySettingKey) => {
+    const next = { ...privacySettingsRef.current, [key]: !privacySettingsRef.current[key] };
+    privacySettingsRef.current = next;
+    setPrivacySettings(next);
+    try { await AsyncStorage.setItem('@meei/privacy-settings-v1', JSON.stringify(next)); }
+    catch { Alert.alert('Could not save setting', 'Please check device storage and try again.'); }
+  };
+  const manageNotificationPermission = async () => {
+    try {
+      let permission = await Notifications.getPermissionsAsync();
+      if (!permission.granted && permission.status !== 'denied') permission = await Notifications.requestPermissionsAsync();
+      if (permission.granted) {
+        Alert.alert('Notifications enabled', 'MEEi is allowed to send notifications on this device. Individual notification types may still depend on your in-app settings.');
+        return;
+      }
+      Alert.alert('Notifications are off', 'Allow MEEi notifications in Android settings to receive alerts on this device.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => { void Linking.openSettings().catch(() => Alert.alert('Could not open settings', 'Please open Android Settings and allow notifications for MEEi.')); } },
+      ]);
+    } catch (error: any) {
+      Alert.alert('Could not check notifications', error?.message || 'Please try again.');
+    }
+  };
+  const shareSupportDiagnostics = async () => {
+    const details = [
+      'MEEi support request',
+      `App version: ${Constants.expoConfig?.version || 'Unknown'}`,
+      `Build: ${Constants.nativeBuildVersion || 'Not available'}`,
+      `Platform: ${Platform.OS} ${Platform.Version}`,
+      '',
+      'Please describe the issue here:',
+    ].join('\n');
+    try { await Share.share({ message: details, title: 'MEEi support request' }); }
+    catch (error: any) { Alert.alert('Could not open sharing', error?.message || 'Please try again.'); }
+  };
+  const confirmClearCache = () => {
+    Alert.alert(
+      'Clear MEEi image cache?',
+      'This removes temporary cached copies of images from this device. Your original photos, videos, messages, profile content and account data will not be deleted. Images may need to load again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Clear Cache', style: 'destructive', onPress: () => {
+          setCacheClearBusy(true);
+          void Promise.all([Image.clearDiskCache(), Image.clearMemoryCache()])
+            .then(([diskCleared, memoryCleared]) => {
+              if (diskCleared && memoryCleared) Alert.alert('Cache cleared', 'MEEi image cache has been cleared. Your personal data is safe.');
+              else Alert.alert('Cache partially cleared', 'Some cached images may remain. Your personal data has not been changed.');
+            })
+            .catch(error => Alert.alert('Could not clear cache', error?.message || 'Please try again.'))
+            .finally(() => setCacheClearBusy(false));
+        } },
+      ],
+    );
+  };
+  const checkLatestAppVersion = async () => {
+    if (versionCheckBusy) return;
+    setVersionCheckBusy(true);
+    try {
+      const response = await fetch('https://api.github.com/repos/merlinbigolive/MeetApp/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (response.status === 404) {
+        setLatestRelease(null);
+        Alert.alert('No public release yet', 'MEEi has no published public release to compare against yet. Version checking will work after the first release is published.');
+        return;
+      }
+      if (!response.ok) throw new Error(`Version service returned ${response.status}.`);
+      const release = await response.json();
+      const version = String(release?.tag_name || '').trim();
+      const url = String(release?.html_url || '').trim();
+      if (!version || !url) throw new Error('The latest release information is incomplete.');
+      setLatestRelease({ version, url });
+      Alert.alert('Latest MEEi release', `Installed version: ${Constants.expoConfig?.version || 'Unknown'}\nLatest published version: ${version}`);
+    } catch (error: any) {
+      Alert.alert('Version check failed', error?.message || 'Please try again later.');
+    } finally {
+      setVersionCheckBusy(false);
+    }
+  };
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -748,6 +957,7 @@ export default function App() {
     setProfileLoadStatus('loading');
     setProfileLoadError('');
     setLoadedProfileUserId('');
+    setPublicUserId(null);
     const loadCloudProfile = async () => {
       if (!supabase) {
         setProfileLoadError('Cloud profile service is not configured. Please check the app setup.');
@@ -788,12 +998,43 @@ export default function App() {
         setUsername(profileForm.username);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
+        const { data: socialData, error: socialError } = await supabase.from('profiles')
+          .select('facebook_url, instagram_url, snapchat_url, youtube_url, x_url')
+          .eq('id', userId).maybeSingle();
+        if (!active) return;
+        const loadedSocialLinks = {
+          facebook: String(socialData?.facebook_url || ''),
+          instagram: String(socialData?.instagram_url || ''),
+          snapchat: String(socialData?.snapchat_url || ''),
+          youtube: String(socialData?.youtube_url || ''),
+          x: String(socialData?.x_url || ''),
+        };
+        setSocialLinks(loadedSocialLinks);
+        if (socialError) console.warn('Social profile links are unavailable until the social links migration is applied:', socialError.message);
         setOccupation(profileForm.occupation);
         setAccountType(profileForm.accountType);
         setBusinessName(profileForm.businessName);
         setBusinessCategory(profileForm.businessCategory);
         setBusinessDescription(profileForm.businessDescription);
         setIsPrivateAccount(profileForm.isPrivateAccount);
+        // Optional VIP columns are read separately so older databases keep loading safely.
+        const { data: vipData, error: vipDataError } = await supabase.from('profiles')
+          .select('vip_profile_active, vip_blue_tick_approved, vip_marquee_text, vip_marquee_enabled')
+          .eq('id', userId).maybeSingle();
+        if (!active) return;
+        if (!vipDataError && vipData) {
+          setVipProfileActive(!!vipData.vip_profile_active);
+          setVipBlueTickApproved(!!vipData.vip_blue_tick_approved);
+          setVipMarqueeText(String(vipData.vip_marquee_text || '').slice(0, 25));
+          setVipMarqueeEnabled(!!vipData.vip_marquee_enabled);
+        } else {
+          setVipProfileActive(false); setVipBlueTickApproved(false); setVipMarqueeText(''); setVipMarqueeEnabled(false);
+          if (vipDataError) console.warn('VIP profile options are unavailable until the VIP profile migration is applied:', vipDataError.message);
+        }
+        const { data: publicIdData, error: publicIdError } = await supabase.from('profiles').select('public_user_id').eq('id', userId).maybeSingle();
+        if (!active) return;
+        setPublicUserId(!publicIdError && publicIdData?.public_user_id ? String(publicIdData.public_user_id) : null);
+        if (publicIdError) console.warn('Public User ID is unavailable until its migration is applied:', publicIdError.message);
 
         const deviceLocale = Localization.getLocales()[0];
         const deviceCountryCode = (deviceLocale?.regionCode || 'IN').toUpperCase();
@@ -922,12 +1163,12 @@ export default function App() {
         if (!active) return;
         if (engagementResult.error) {
           Alert.alert('Could not load post likes', 'Your posts loaded, but likes could not be refreshed. Please try again later.');
-          setOwnPublishedPosts(validPosts.map(post => ({ ...post, like_count: 0, viewer_liked: false, comment_count: commentCounts[post.id] || 0 })));
+          setOwnPublishedPosts(validPosts.map(post => ({ ...post, like_count: 0, view_count: 0, viewer_liked: false, comment_count: commentCounts[post.id] || 0 })));
         } else {
           const engagementById = new Map<string, any>((engagementResult.data || []).map((item: any) => [item.post_id, item] as [string, any]));
           setOwnPublishedPosts(validPosts.map(post => {
             const engagement = engagementById.get(post.id) as any;
-            return { ...post, like_count: Number(engagement?.like_count || 0), viewer_liked: !!engagement?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
+            return { ...post, like_count: Number(engagement?.like_count || 0), view_count: Number(engagement?.view_count || 0), viewer_liked: !!engagement?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
           }));
         }
       } catch (error: any) {
@@ -1021,20 +1262,30 @@ export default function App() {
         return;
       }
       const rows = (data || []) as SearchVideo[];
-      setPublicVideos(rows);
-      if (rows.length) {
-        const { data: likedRows, error: likedError } = await supabase!.from('post_likes')
-          .select('post_id').in('post_id', rows.map(row => row.id));
-        if (!active) return;
-        if (likedError) {
-          Alert.alert('Could not load likes', likedError.message);
-          setLikedVideoIds([]);
-        } else {
-          setLikedVideoIds((likedRows || []).map(row => row.post_id));
-        }
-      } else {
-        setLikedVideoIds([]);
-      }
+      const viewerSession = await supabase!.auth.getSession();
+      if (!active) return;
+      const viewerId = viewerSession.data.session?.user.id;
+      const [likedResult, commentCounts, creatorResult] = await Promise.all([
+        rows.length && viewerId
+          ? supabase!.from('post_likes').select('post_id').eq('user_id', viewerId).in('post_id', rows.map(row => row.id))
+          : Promise.resolve({ data: [], error: null }),
+        fetchPostCommentCounts(rows.map(row => row.id)),
+        rows.length
+          ? supabase!.from('profiles').select('id, username, display_name').in('id', [...new Set(rows.map(row => row.user_id))])
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!active) return;
+      if (likedResult.error) Alert.alert('Could not load likes', likedResult.error.message);
+      const likedIds = (likedResult.data || []).map((row: any) => row.post_id);
+      setLikedVideoIds(likedIds);
+      const creatorsById = new Map<string, any>((creatorResult.data || []).map((profile: any) => [profile.id, profile]));
+      const enrichedRows = rows.map(row => ({
+        ...row,
+        comment_count: commentCounts[row.id] || 0,
+        creator_username: creatorsById.get(row.user_id)?.username || 'creator',
+        creator_display_name: creatorsById.get(row.user_id)?.display_name || 'MEEi Creator',
+      }));
+      setPublicVideos(enrichedRows);
       const entries = await Promise.all(rows.map(async row => {
         const { data: signed, error: signedError } = await supabase!.storage.from('usay-media').createSignedUrl(row.media_path, 60 * 60);
         return signedError || !signed?.signedUrl ? null : [row.id, signed.signedUrl] as const;
@@ -1104,7 +1355,7 @@ export default function App() {
         }
         return { ...row, author, authorAvatar: avatarMap.get(row.user_id) || null,
           media: preview.media as Media,
-          like_count: 0, viewer_liked: false, comment_count: 0 } as FeedPost;
+          like_count: 0, view_count: 0, viewer_liked: false, comment_count: 0 } as FeedPost;
       }));
       if (!active) return;
       const valid = hydrated.filter((post): post is FeedPost => post !== null);
@@ -1131,7 +1382,7 @@ export default function App() {
         setPostReactionSummaries(reactionMap);
         setFeedPosts(valid.map(post => {
           const item = byId.get(post.id);
-          return { ...post, like_count: Number(item?.like_count || 0), viewer_liked: !!item?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
+          return { ...post, like_count: Number(item?.like_count || 0), view_count: Number(item?.view_count || 0), viewer_liked: !!item?.viewer_liked, comment_count: commentCounts[post.id] || 0 };
         }));
       } else setFeedPosts([]);
       setLoadingFeed(false);
@@ -1179,6 +1430,9 @@ export default function App() {
   useEffect(() => {
     if (!selectedProfile || !supabase) return;
     let active = true;
+    setOtherVipProfile(null);
+    setOtherPublicUserId(null);
+    setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
     const loadOtherProfile = async () => {
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
@@ -1187,6 +1441,8 @@ export default function App() {
         setOtherFollowingCount(0);
         setOtherFollowerCount(0);
         setOtherLikesCount(0);
+        setOtherVipProfile(null);
+        setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
         setLoadingOtherProfile(false);
         return;
       }
@@ -1198,6 +1454,33 @@ export default function App() {
         supabase!.rpc('get_profile_likes_count', { target_user_id: selectedProfile.id }),
       ]);
       if (!active) return;
+      const { data: otherVipData, error: otherVipError } = await supabase!.from('profiles')
+        .select('vip_profile_active, vip_blue_tick_approved, vip_marquee_text, vip_marquee_enabled')
+        .eq('id', selectedProfile.id).maybeSingle();
+      const { data: otherPublicIdData, error: otherPublicIdError } = await supabase!.from('profiles')
+        .select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      const { data: otherSocialData, error: otherSocialError } = await supabase!.from('profiles')
+        .select('facebook_url, instagram_url, snapchat_url, youtube_url, x_url')
+        .eq('id', selectedProfile.id).maybeSingle();
+      if (!active) return;
+      setOtherSocialLinks(!otherSocialError && otherSocialData ? {
+        facebook: String(otherSocialData.facebook_url || ''),
+        instagram: String(otherSocialData.instagram_url || ''),
+        snapchat: String(otherSocialData.snapchat_url || ''),
+        youtube: String(otherSocialData.youtube_url || ''),
+        x: String(otherSocialData.x_url || ''),
+      } : { facebook: '', instagram: '', snapchat: '', youtube: '', x: '' });
+      if (otherSocialError) console.warn('Public social links are unavailable:', otherSocialError.message);
+      setOtherPublicUserId(!otherPublicIdError && otherPublicIdData?.public_user_id ? String(otherPublicIdData.public_user_id) : null);
+      if (otherPublicIdError) console.warn('Public User ID is unavailable for this profile:', otherPublicIdError.message);
+      if (!active) return;
+      setOtherVipProfile(!otherVipError && otherVipData ? {
+        vip_profile_active: !!otherVipData.vip_profile_active,
+        vip_blue_tick_approved: !!otherVipData.vip_blue_tick_approved,
+        vip_marquee_text: String(otherVipData.vip_marquee_text || '').slice(0, 25),
+        vip_marquee_enabled: !!otherVipData.vip_marquee_enabled,
+      } : null);
+      if (otherVipError) console.warn('Public VIP profile data is unavailable:', otherVipError.message);
       if (mediaResult.error) Alert.alert('Could not load profile media', mediaResult.error.message);
       const rows = (mediaResult.data || []) as CloudMediaRow[];
       const hydrated = await Promise.all(rows.map(async row => {
@@ -1362,7 +1645,7 @@ export default function App() {
       mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 0.85,
-      videoMaxDuration: 60,
+      videoMaxDuration: createCategory === 'videos' ? 900 : 60,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
@@ -1371,7 +1654,7 @@ export default function App() {
       Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
       return;
     }
-    setCreateMedia({ uri: asset.uri, type, name: asset.fileName || undefined, size: asset.fileSize || undefined, mimeType: asset.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg') });
+    setCreateMedia({ uri: asset.uri, type, name: asset.fileName || undefined, size: asset.fileSize || undefined, mimeType: asset.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg'), durationMs: typeof asset.duration === 'number' ? asset.duration : undefined });
   };
 
   const publishPost = async () => {
@@ -1381,6 +1664,13 @@ export default function App() {
     if (caption.length > 2000) {
       Alert.alert('Caption too long', 'Captions can contain up to 2,000 characters.');
       return;
+    }
+    if (createMedia.type === 'video' && typeof createMedia.durationMs === 'number') {
+      const maxDurationMs = createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000;
+      if (createMedia.durationMs > maxDurationMs) {
+        Alert.alert('Video duration limit', createCategory === 'videos' ? 'Videos can be up to 15 minutes long.' : 'Reels and other short-video categories can be up to 60 seconds long. Choose Videos for a longer upload.');
+        return;
+      }
     }
     const { data: authData, error: authError } = await client.auth.getSession();
     const userId = authData.session?.user.id;
@@ -1510,6 +1800,7 @@ export default function App() {
     if (error) { Alert.alert('Could not add comment', error.message); return; }
     setCommentDraft('');
     setFeedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
+    setPublicVideos(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     setOwnPublishedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     setOtherPublishedPosts(old => old.map(item => item.id === post.id ? { ...item, comment_count: item.comment_count + 1 } : item));
     void loadPostComments(post.id);
@@ -1590,6 +1881,19 @@ export default function App() {
       return;
     }
     Alert.alert('Report submitted', 'Thank you. Your report has been recorded for moderation review.');
+  };
+
+  const recordPostView = async (postId: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('record_public_post_view', { target_post_id: postId });
+    if (error) { console.warn('Post view could not be recorded:', error.message); return; }
+    const { data, error: countError } = await supabase.rpc('get_profile_post_engagement', { target_post_ids: [postId] });
+    if (countError) { console.warn('Post view total could not be refreshed:', countError.message); return; }
+    const count = Number((data || []).find((item: any) => item.post_id === postId)?.view_count || 0);
+    setFeedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setOwnPublishedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setOtherPublishedPosts(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
+    setPublicVideos(old => old.map(post => post.id === postId ? { ...post, view_count: count } : post));
   };
 
   const togglePublishedPostLike = async (post: PublishedPost, isOtherProfile: boolean) => {
@@ -2345,9 +2649,63 @@ export default function App() {
   };
 
   const openWebsite = () => {
-    const url = website.startsWith('http') ? website : `https://${website}`;
+    const raw = String(website || '').trim();
+    const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      Alert.alert('Website unavailable', 'This profile website is not a valid web address.');
+      return;
+    }
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
   };
+
+  const openProfileSocialLink = (raw: string) => {
+    const value = String(raw || '').trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(value)) {
+      Alert.alert('Social link unavailable', 'This profile link is not a valid web address.');
+      return;
+    }
+    import('react-native').then(({ Linking }) => Linking.openURL(value).catch(() => Alert.alert('Social link', 'This social link could not be opened.')));
+  };
+
+  const saveSocialLinks = async () => {
+    const client = supabase;
+    if (!client || !currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+      Alert.alert('Cannot save links', 'Your signed-in profile could not be verified. Please reopen your profile and try again.');
+      return;
+    }
+    const normalized: ProfileSocialLinks = { facebook: '', instagram: '', snapchat: '', youtube: '', x: '' };
+    for (const key of Object.keys(normalized) as (keyof ProfileSocialLinks)[]) {
+      const raw = socialLinksDraft[key].trim();
+      if (!raw) continue;
+      const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      if (url.length > 2048 || !/^https?:\/\/[^\s]+$/i.test(url)) {
+        Alert.alert('Invalid social link', `Please enter a valid ${key === 'x' ? 'X' : key} URL or leave it blank.`);
+        return;
+      }
+      normalized[key] = url;
+    }
+    const { data, error } = await client.from('profiles').update({
+      facebook_url: normalized.facebook || null,
+      instagram_url: normalized.instagram || null,
+      snapchat_url: normalized.snapchat || null,
+      youtube_url: normalized.youtube || null,
+      x_url: normalized.x || null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', currentUserId).select('id').maybeSingle();
+    if (error) {
+      Alert.alert('Social links not saved', error.message);
+      return;
+    }
+    if (!data) {
+      Alert.alert('Social links not saved', 'Your profile could not be verified for this update.');
+      return;
+    }
+    setSocialLinks(normalized);
+    setSocialLinksVisible(false);
+    Alert.alert('Social links saved', 'Your public social links have been updated.');
+  };
+
+
 
   const MediaTile = ({ media, onPress, onRemove, label, uploading = false }: {
     media?: Media; onPress: () => void; onRemove?: () => void; label: string; uploading?: boolean;
@@ -2368,17 +2726,17 @@ export default function App() {
     </Pressable>
   );
 
-  const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
-    <View style={s.publishedTile}>
+  const PublishedPostTile = ({ post, onPress, onLike, onComments, landscape = false }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void; landscape?: boolean }) => (
+    <View style={[s.publishedTile, landscape && s.publishedTileLandscape]}>
       <Pressable disabled={!!post.media.unavailable} onPress={onPress}>
         {post.media.unavailable
-          ? <View style={[s.publishedVideo, { backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }]}>
+          ? <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape, { backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }]}>
               <Ionicons name="alert-circle-outline" size={28} color={C.muted}/>
               <Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text>
             </View>
           : post.media.type === 'image'
-            ? <Image source={{ uri: post.media.uri }} style={s.publishedImage} />
-            : <View style={s.publishedVideo}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
+            ? <Image source={{ uri: post.media.uri }} style={[s.publishedImage, landscape && s.publishedImageLandscape]} />
+            : <View style={[s.publishedVideo, landscape && s.publishedVideoLandscape]}><Ionicons name="play-circle" size={34} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></View>}
       </Pressable>
       {!!post.caption && <Text style={s.publishedCaption} numberOfLines={2}>{post.caption}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2386,6 +2744,7 @@ export default function App() {
           <Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text>
         </Pressable>
+        {post.post_type === 'video' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="eye-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.view_count.toLocaleString()}</Text></View>}
         <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}>
           <Ionicons name="chatbubble-outline" size={16} color={C.muted}/>
           <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text>
@@ -2395,12 +2754,36 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
+  const saveVipMarquee = async () => {
+    const text = vipMarqueeDraft.trim();
+    if (!supabase || !currentUserId || !vipProfileActive) { Alert.alert('VIP required', 'Marquee editing is available only on an active VIP profile.'); return; }
+    if (text.length > 25) { Alert.alert('Text too long', 'Marquee text can contain up to 25 characters.'); return; }
+    const { error } = await supabase.from('profiles').update({ vip_marquee_text: text }).eq('id', currentUserId);
+    if (error) { Alert.alert('Could not save marquee', error.message); return; }
+    setVipMarqueeText(text); setVipMarqueeEditorVisible(false);
+  };
+
+  const toggleVipMarquee = async () => {
+    if (!supabase || !currentUserId || !vipProfileActive) return;
+    const nextEnabled = !vipMarqueeEnabled;
+    const { error } = await supabase.from('profiles').update({ vip_marquee_enabled: nextEnabled }).eq('id', currentUserId);
+    if (error) { Alert.alert('Could not update marquee', error.message); return; }
+    setVipMarqueeEnabled(nextEnabled);
+  };
+
+  const SharedProfileScreen = ({ media, displayName, bio: profileBio, website: profileWebsite, onWebsitePress, socialLinks: profileSocialLinks, onManageSocialLinks, onOpenSocialLink, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, username: profileUsername, publicUserId: profilePublicUserId, isOwnProfile: profileIsOwn = false, onChangePublicId, identityActions, topLeftAction, topRightAction, vipActive = false, blueTickApproved = false, marqueeText = '', marqueeEnabled = false, canEditMarquee = false, longVideosContent, marqueeEditorVisible = false, marqueeDraft = '', onMarqueeDraftChange, onOpenMarqueeEditor, onCloseMarqueeEditor, onSaveMarquee, onToggleMarquee, statsFollowing, statsFans, postsCount, postsContent, videosContent, contentTab, onContentTabChange, showPosts = true, children }: {
     media: Media[];
     displayName: string;
+    username?: string;
+    publicUserId?: string | null;
+    isOwnProfile?: boolean;
+    onChangePublicId?: () => void;
     bio?: string | null;
     website?: string | null;
     onWebsitePress?: () => void;
+    socialLinks?: ProfileSocialLinks;
+    onManageSocialLinks?: () => void;
+    onOpenSocialLink?: (url: string) => void;
     accountLabel?: string;
     privateLabel?: string;
     businessName?: string | null;
@@ -2408,30 +2791,89 @@ export default function App() {
     businessDescription?: string | null;
     onScroll: (event: any) => void;
     identityActions?: React.ReactNode;
+    topLeftAction?: React.ReactNode;
+    topRightAction?: React.ReactNode;
+    vipActive?: boolean;
+    blueTickApproved?: boolean;
+    marqueeText?: string;
+    marqueeEnabled?: boolean;
+    canEditMarquee?: boolean;
+    longVideosContent?: React.ReactNode;
+    marqueeEditorVisible?: boolean;
+    marqueeDraft?: string;
+    onMarqueeDraftChange?: (value: string) => void;
+    onOpenMarqueeEditor?: () => void;
+    onCloseMarqueeEditor?: () => void;
+    onSaveMarquee?: () => void;
+    onToggleMarquee?: () => void;
     statsFollowing: number;
     statsFans: number;
     postsCount: number;
     postsContent: React.ReactNode;
     videosContent: React.ReactNode;
-    contentTab: 'posts' | 'videos';
-    onContentTabChange: (tab: 'posts' | 'videos') => void;
+    contentTab: 'posts' | 'videos' | 'longVideos';
+    onContentTabChange: (tab: 'posts' | 'videos' | 'longVideos') => void;
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
-      <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>}
+      <View style={{ position: 'relative' }}>
+        <ProfileEdgeGallery
+          media={media}
+          onOpen={setViewer}
+          emptyMessage={privateLabel && !profileIsOwn ? 'This profile is private' : profileIsOwn ? 'Add profile photos or videos' : 'No profile media yet'}
+          emptyDescription={privateLabel && !profileIsOwn ? 'Follow this account and wait for approval to view profile media' : profileIsOwn ? 'Your Reels-style profile media will appear here' : 'Photos and videos will appear here when available'}
+        />
+        {topLeftAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, left: 14, zIndex: 20 }}>{topLeftAction}</View> : null}
+        {topRightAction ? <View style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 30, right: 14, zIndex: 20 }}>{topRightAction}</View> : null}
+      </View>
+      <View style={[s.identity, { paddingTop: 16, marginTop: 12, marginHorizontal: 14, backgroundColor: C.panel, borderRadius: 24, borderWidth: 1, borderColor: C.border, shadowColor: '#102B4A', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 }]}>
+        {!!displayName && <View style={s.nameLine}><Text style={s.name}>{displayName}</Text>{vipActive && blueTickApproved ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#EAF4FF', borderWidth: 1, borderColor: '#B9D9F8' }}><Ionicons name="checkmark-circle" size={14} color="#1D9BF0" /><Text style={{ color: '#1769B8', fontSize: 10, fontWeight: '900' }}>Verified Account</Text></View> : null}</View>}
+        {!!profileUsername && <Text style={s.profileHandle}>@{profileUsername.replace(/^@/, '')}</Text>}
+        {!!profilePublicUserId && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}><Text style={{ color: C.text, fontSize: 13, fontWeight: '900', letterSpacing: 0.5 }}>ID : {profilePublicUserId}</Text>{profileIsOwn ? <Pressable onPress={onChangePublicId} accessibilityRole="button" accessibilityLabel="Change Public User ID" style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: C.accentBorder }}><Text style={{ color: C.cyan, fontSize: 10, fontWeight: '900' }}>Change ID</Text></Pressable> : null}</View>}
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
         {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
+        {(profileSocialLinks && Object.values(profileSocialLinks).some(Boolean)) || onManageSocialLinks ? <View style={{ width: '100%', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1.2 }}>SOCIAL LINKS</Text>
+            {onManageSocialLinks ? <Pressable onPress={onManageSocialLinks} accessibilityRole="button" accessibilityLabel="Manage social links" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: C.accentSoft }}><Ionicons name="create-outline" size={13} color={C.cyan}/><Text style={{ color: C.cyan, fontSize: 10, fontWeight: '900' }}>EDIT</Text></Pressable> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 11 }}>
+            {!!profileSocialLinks?.facebook && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.facebook)} accessibilityRole="link" accessibilityLabel="Facebook" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-facebook" size={20} color="#1877F2"/></Pressable>}
+            {!!profileSocialLinks?.instagram && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.instagram)} accessibilityRole="link" accessibilityLabel="Instagram" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-instagram" size={20} color="#D94B91"/></Pressable>}
+            {!!profileSocialLinks?.snapchat && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.snapchat)} accessibilityRole="link" accessibilityLabel="Snapchat" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-snapchat" size={20} color="#D6B900"/></Pressable>}
+            {!!profileSocialLinks?.youtube && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.youtube)} accessibilityRole="link" accessibilityLabel="YouTube" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Ionicons name="logo-youtube" size={20} color="#FF3333"/></Pressable>}
+            {!!profileSocialLinks?.x && <Pressable onPress={() => onOpenSocialLink?.(profileSocialLinks.x)} accessibilityRole="link" accessibilityLabel="X Link" style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border }}><Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>𝕏</Text></Pressable>}
+          </View>
+        </View> : null}
+        {vipActive && (marqueeEnabled || canEditMarquee) ? <View style={{ marginTop: 12, marginBottom: 2, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#B78BFF66', backgroundColor: '#B78BFF12' }}>
+          {marqueeEnabled && !!marqueeText ? <VipMarqueeText text={marqueeText} /> : canEditMarquee ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Your VIP marquee is currently OFF.</Text> : null}
+          {canEditMarquee ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 8 }}>
+            <Pressable onPress={onOpenMarqueeEditor} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: C.accentSoft }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>{marqueeText ? 'Edit' : 'Write'}</Text></Pressable>
+            <Pressable onPress={onToggleMarquee} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: marqueeEnabled ? '#1E8E5A22' : C.panel2 }}><Text style={{ color: marqueeEnabled ? '#1E9B68' : C.text, fontSize: 11, fontWeight: '800' }}>{marqueeEnabled ? 'ON' : 'OFF'}</Text></Pressable>
+          </View> : null}
+        </View> : null}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} selectedTab={contentTab} onSelectTab={onContentTabChange}>{postsContent}</SharedProfilePosts>}
+      {showPosts && <SharedProfilePosts count={postsCount} videosContent={videosContent} longVideosContent={longVideosContent} selectedTab={contentTab} onSelectTab={onContentTabChange} vipActive={vipActive}>{postsContent}</SharedProfilePosts>}
       {children}
+      <Modal visible={marqueeEditorVisible} transparent animationType="fade" onRequestClose={onCloseMarqueeEditor}>
+        <View style={{ flex: 1, backgroundColor: '#0009', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.border, gap: 14 }}>
+            <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>VIP Marquee Text</Text>
+            <TextInput value={marqueeDraft} onChangeText={value => onMarqueeDraftChange?.(value.slice(0, 25))} maxLength={25} placeholder="Write up to 25 characters" placeholderTextColor={C.muted} style={{ color: C.text, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14 }} />
+            <Text style={{ color: C.muted, fontSize: 11, textAlign: 'right' }}>{marqueeDraft.length}/25</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <Pressable onPress={onCloseMarqueeEditor} style={{ paddingHorizontal: 14, paddingVertical: 10 }}><Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text></Pressable>
+              <Pressable onPress={onSaveMarquee} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 11, backgroundColor: C.cyan }}><Text style={{ color: '#07111A', fontWeight: '900' }}>Save</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 
@@ -2444,15 +2886,20 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void }) => (
-    <View style={s.profileContentSection}>
-      <View style={s.profileContentTabs} accessibilityRole="tablist">
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, selectedTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: selectedTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, selectedTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, selectedTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+  const SharedProfilePosts = ({ count, children, videosContent, selectedTab, onSelectTab, vipActive = false }: { count: number; children: React.ReactNode; videosContent: React.ReactNode; longVideosContent?: React.ReactNode; selectedTab: 'posts' | 'videos' | 'longVideos'; onSelectTab: (tab: 'posts' | 'videos' | 'longVideos') => void; vipActive?: boolean }) => {
+    const safeTab = vipActive && selectedTab === 'videos' ? 'videos' : 'posts';
+    return (
+      <View style={[s.profileContentSection, { marginHorizontal: 14, marginTop: 12, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 16, backgroundColor: C.panel, borderRadius: 24, borderWidth: 1, borderColor: C.border, shadowColor: '#102B4A', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 }]}>
+        {vipActive ? (
+          <View style={s.profileContentTabs} accessibilityRole="tablist">
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'posts' }} onPress={() => onSelectTab('posts')} style={[s.profileContentTab, safeTab === 'posts' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'posts' && s.profileContentTabTextActive]}>POSTS</Text></Pressable>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: safeTab === 'videos' }} onPress={() => onSelectTab('videos')} style={[s.profileContentTab, safeTab === 'videos' && s.profileContentTabActive]}><Text style={[s.profileContentTabText, safeTab === 'videos' && s.profileContentTabTextActive]}>VIDEOS</Text></Pressable>
+          </View>
+        ) : <View style={s.sectionHeading}><Text style={s.sectionTitle}>POSTS</Text><Text style={s.coverCount}>{count}</Text></View>}
+        <View style={s.profileContentBody}>{safeTab === 'posts' ? children : videosContent}</View>
       </View>
-      <View style={s.profileContentBody}>{selectedTab === 'posts' ? <><View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts & Reels</Text><Text style={s.coverCount}>{count}</Text></View>{children}</> : videosContent}</View>
-    </View>
-  );
+    );
+  };
 
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
@@ -2465,9 +2912,16 @@ export default function App() {
     <SharedProfileScreen
       media={covers}
       displayName={name}
-            bio={bio}
+      username={username}
+      publicUserId={publicUserId}
+      isOwnProfile
+      onChangePublicId={() => Alert.alert('Change Public User ID', 'The secure server-side ID change workflow is not active yet. Your current ID has not been changed.')}
+      bio={bio}
       website={website}
       onWebsitePress={openWebsite}
+      socialLinks={socialLinks}
+      onManageSocialLinks={() => { setSocialLinksDraft(socialLinks); setSocialLinksVisible(true); }}
+      onOpenSocialLink={openProfileSocialLink}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
       businessName={accountType === 'business' ? businessName : undefined}
       businessCategory={businessCategory}
@@ -2475,29 +2929,38 @@ export default function App() {
       onScroll={handleProfileScroll}
       statsFollowing={followingCount}
       statsFans={followerCount}
-      postsCount={ownPublishedPosts.length}
+      postsCount={ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')).length}
       contentTab={profileContentTab}
       onContentTabChange={setProfileContentTab}
-      videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      videosContent={ownPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{ownPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => { if (post.post_type === 'video') void recordPostView(post.id); setViewer(post.media); }} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Your video posts will appear here.</Text></View>}
+      longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
+      vipActive={vipProfileActive && vipBlueTickApproved}
+      blueTickApproved={vipBlueTickApproved}
+      marqueeText={vipMarqueeText}
+      marqueeEnabled={vipMarqueeEnabled}
+      canEditMarquee={isOwnProfile && vipProfileActive && vipBlueTickApproved}
+      marqueeEditorVisible={vipMarqueeEditorVisible}
+      marqueeDraft={vipMarqueeDraft}
+      onMarqueeDraftChange={setVipMarqueeDraft}
+      onOpenMarqueeEditor={() => { setVipMarqueeDraft(vipMarqueeText); setVipMarqueeEditorVisible(true); }}
+      onCloseMarqueeEditor={() => setVipMarqueeEditorVisible(false)}
+      onSaveMarquee={() => void saveVipMarquee()}
+      onToggleMarquee={() => void toggleVipMarquee()}
+      postsContent={ownPublishedPosts.some(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')) ? <View style={s.profilePostsGrid}>{ownPublishedPosts.filter(post => !(vipProfileActive && vipBlueTickApproved) || !(post.post_type === 'video' && post.content_category === 'videos')).slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      topLeftAction={isOwnProfile ? <Pressable onPress={() => setSettingsVisible(true)} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#101722E8', borderWidth: 1, borderColor: '#FFFFFF55', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="settings-outline" color="#FFFFFF" size={22}/></Pressable> : undefined}
+      topRightAction={undefined}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable
-              style={[s.secondary, { width: 46, minWidth: 46, height: 44, paddingHorizontal: 0, justifyContent: 'center' }]}
-              onPress={() => setSettingsVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Open settings"
-              hitSlop={8}
-            ><Ionicons name="settings-outline" color={C.text} size={21}/></Pressable>
+            <Pressable style={s.secondary} onPress={() => { void Share.share({ title: 'Share MEEi profile', message: 'Find ' + (name || 'me') + ' on MEEi: @' + username.replace(/^@/, '') }).catch(() => Alert.alert('Share unavailable', 'Please try again.')); }}><Ionicons name="share-social-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Share Profile</Text></Pressable>
           </> : <>
             <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
           </>}
         </View>
-          {isOwnProfile && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 16, borderWidth: 1, borderColor: C.accentBorder, backgroundColor: C.accentSoft, paddingVertical: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          {isOwnProfile && !vipBlueTickApproved && <Pressable onPress={() => { setSelectedCustomVipPlan('6-month'); setCustomVipVisible(true); }} style={{ marginTop: 10, width: '100%', borderRadius: 18, borderWidth: 1, borderColor: '#B78BFF88', backgroundColor: '#F5F0FF', paddingVertical: 15, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <Ionicons name="diamond-outline" size={18} color={C.cyan}/>
-            <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>Custom VIP Profile</Text>
+            <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>Get Verified Account</Text>
           </Pressable>}
         </>}
     >
@@ -2532,27 +2995,36 @@ export default function App() {
       <SharedProfileScreen
         media={otherProfileMedia.covers}
         displayName={selectedProfile.display_name}
-                bio={selectedProfile.bio}
-        website={selectedProfile.website_url}
+        username={selectedProfile.username}
+        publicUserId={otherPublicUserId}
+        bio={!selectedProfile.is_private || following ? selectedProfile.bio : null}
+        website={!selectedProfile.is_private || following ? selectedProfile.website_url : null}
         onWebsitePress={openOtherWebsite}
-        accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
+        socialLinks={!selectedProfile.is_private || following ? otherSocialLinks : undefined}
+        onOpenSocialLink={openProfileSocialLink}
+        accountLabel={!selectedProfile.is_private || following ? (selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined) : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
-        businessName={selectedProfile.business_name}
-        businessCategory={selectedProfile.business_category}
-        businessDescription={selectedProfile.business_description}
+        businessName={!selectedProfile.is_private || following ? selectedProfile.business_name : undefined}
+        businessCategory={!selectedProfile.is_private || following ? selectedProfile.business_category : undefined}
+        businessDescription={!selectedProfile.is_private || following ? selectedProfile.business_description : undefined}
         onScroll={handleProfileScroll}
         statsFollowing={otherFollowingCount}
         statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
+        postsCount={otherPublishedPosts.filter(post => !(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || !(post.post_type === 'video' && post.content_category === 'videos')).length}
         contentTab={profileContentTab}
         onContentTabChange={setProfileContentTab}
-        videosContent={<View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long-form videos are coming soon</Text><Text style={s.hint}>Landscape videos up to 15 minutes will appear here, one below another.</Text></View>}
+        videosContent={otherPublishedPosts.some(post => post.post_type === 'video' && post.content_category === 'videos') ? <View style={s.profileVideosList}>{otherPublishedPosts.filter(post => post.post_type === 'video' && post.content_category === 'videos').sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} landscape onPress={() => { if (post.post_type === 'video') void recordPostView(post.id); setViewer(post.media); }} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <View style={s.profileVideoEmpty}><Ionicons name="videocam-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>No videos yet</Text><Text style={s.hint}>Video posts will appear here.</Text></View>}
+        longVideosContent={<View style={s.profileVideoEmpty}><Ionicons name="film-outline" size={30} color={C.muted}/><Text style={s.sectionTitle}>Long Videos</Text><Text style={s.hint}>VIP creators can showcase landscape videos up to 15 minutes here.</Text></View>}
+        vipActive={!!otherVipProfile?.vip_profile_active && !!otherVipProfile?.vip_blue_tick_approved}
+        blueTickApproved={!!otherVipProfile?.vip_blue_tick_approved}
+        marqueeText={otherVipProfile?.vip_marquee_text || ''}
+        marqueeEnabled={!!otherVipProfile?.vip_marquee_enabled}
+        canEditMarquee={false}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.some(post => !(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || !(post.post_type === 'video' && post.content_category === 'videos')) ? <View style={s.profilePostsGrid}>{otherPublishedPosts.filter(post => !(otherVipProfile?.vip_profile_active && otherVipProfile?.vip_blue_tick_approved) || !(post.post_type === 'video' && post.content_category === 'videos')).slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</View> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
         </View>
         </>}
       >
@@ -2632,16 +3104,18 @@ export default function App() {
                 id={post.id}
                 uri={post.media.uri}
                 onPress={() => setViewer(post.media)}
+                onView={() => void recordPostView(post.id)}
                 postTop={feedPostTops[post.id] ?? -1}
                 scrollY={feedScrollY}
                 viewportHeight={viewportHeight}
                 active={activeVideoId === post.id}
                 onVisibilityChange={reportVideoVisibility}
               /> :
-                <Pressable onPress={() => setViewer(post.media)}><Image source={{uri:post.media.uri}} style={s.feedMedia} resizeMode="cover"/></Pressable>}
+                <Pressable onPress={() => setViewer(post.media)}><Image source={{uri:post.media.uri}} style={s.feedMedia} contentFit="cover"/></Pressable>}
           <View style={s.feedActions}>
             <Pressable onPress={() => void togglePublishedPostLike(post,false)} style={s.feedAction}><Ionicons name={post.viewer_liked?'heart':'heart-outline'} size={23} color={post.viewer_liked?'#E64D72':C.text}/><Text style={s.feedActionText}>{post.like_count}</Text></Pressable>
             <Pressable onPress={() => openPostComments(post)} style={s.feedAction}><Ionicons name="chatbubble-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.comment_count}</Text></Pressable>
+            {post.post_type === 'video' && <View style={s.feedAction}><Ionicons name="eye-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.view_count.toLocaleString()}</Text></View>}
             <Pressable onPress={() => void Share.share({message: (post.caption || 'Check out this post on MEEi') + ' · MEEi'})} style={s.feedAction}><Ionicons name="paper-plane-outline" size={21} color={C.text}/><Text style={s.feedActionText}>Share</Text></Pressable>
             <View style={{flex:1}}/>
             <Pressable disabled={savedPostBusyIds.includes(post.id)} onPress={() => void toggleSavedPost(post.id)} accessibilityRole="button" accessibilityLabel={savedPostIds.includes(post.id) ? 'Remove saved post' : 'Save post'} style={{padding:6}}><Ionicons name={savedPostIds.includes(post.id) ? 'bookmark' : 'bookmark-outline'} size={21} color={savedPostIds.includes(post.id) ? C.pink : C.text}/></Pressable>
@@ -2691,7 +3165,7 @@ export default function App() {
         Alert.alert('Video unavailable', 'This video could not be opened right now.');
         return;
       }
-      void supabase?.rpc('record_public_post_view', { target_post_id: video.id });
+      void recordPostView(video.id);
       setViewer({ uri, type: 'video', storagePath: video.media_path });
     };
     const peopleMode = searchCategory === 'People' || searchCategory === 'Creators';
@@ -2758,14 +3232,30 @@ export default function App() {
 
   const LongVideosScreen = () => {
     const videos = publicVideos.filter(video => video.content_category === 'videos' || video.content_category === 'cinema');
-    return <ScrollView contentContainerStyle={s.longVideosScroll}>
+    return <ScrollView contentContainerStyle={s.longVideosScroll} showsVerticalScrollIndicator={false}>
       <View style={s.feedHeader}><View><Text style={s.pageTitle}>Videos</Text><Text style={s.searchSubtitle}>Long-form videos from MEEi creators</Text></View><View style={s.searchHeaderIcon}><Ionicons name="play" size={20} color={C.cyan}/></View></View>
       <View style={s.searchBox}><Ionicons name="search" size={19} color={C.muted}/><TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder="Search long videos, topics or creators" placeholderTextColor={C.muted} style={s.searchInput}/>{!!profileSearch && <Pressable onPress={()=>setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}</View>
       {loadingVideos ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos…</Text></View> : videos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="film-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>No long videos yet</Text><Text style={s.hint}>Public long-form videos will appear here.</Text></View> :
-        videos.map(video=><Pressable key={video.id} onPress={()=>{const uri=videoUrls[video.id];if(uri){void supabase?.rpc('record_public_post_view',{target_post_id:video.id});setViewer({uri,type:'video',storagePath:video.media_path});}}} style={s.longVideoCard}>
-          {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
-          <View style={{flex:1,gap:5}}><Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text><Text style={s.personUsername}>{video.view_count.toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</Text><Text style={s.personBio}>MEEi creator video</Text></View>
-        </Pressable>)}
+        videos.map(video=><View key={video.id} style={s.longVideoCard}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Play video by @' + video.creator_username} onPress={()=>{const uri=videoUrls[video.id];if(uri){void recordPostView(video.id);setViewer({uri,type:'video',storagePath:video.media_path});}}}>
+            {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
+          </Pressable>
+          <View style={{flex:1,gap:5,paddingTop:10}}>
+            <Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text>
+            <Text style={s.personBio} numberOfLines={1}>{video.creator_display_name} · @{video.creator_username}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:14,rowGap:8,flexWrap:'wrap',marginTop:4}}>
+              <Text style={s.personUsername}><Ionicons name="eye-outline" size={14} color={C.muted}/> {video.view_count.toLocaleString()} views</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Like video, ' + video.like_count + ' likes'} disabled={likeBusyIds.includes(video.id)} onPress={()=>void toggleVideoLike(video)} style={{flexDirection:'row',alignItems:'center',gap:5}}>
+                <Ionicons name={likedVideoIds.includes(video.id) ? 'heart' : 'heart-outline'} size={16} color={likedVideoIds.includes(video.id) ? C.pink : C.muted}/>
+                <Text style={s.personUsername}>{video.like_count.toLocaleString()}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={'View comments, ' + video.comment_count + ' comments'} onPress={()=>openPostComments({ ...video, post_type:'video', visibility:'public', viewer_liked:likedVideoIds.includes(video.id), media:{uri:videoUrls[video.id] || '',type:'video',storagePath:video.media_path} } as PublishedPost)} style={{flexDirection:'row',alignItems:'center',gap:5}}>
+                <Ionicons name="chatbubble-outline" size={15} color={C.muted}/>
+                <Text style={s.personUsername}>{video.comment_count.toLocaleString()}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>)}
     </ScrollView>;
   };
 
@@ -2816,7 +3306,7 @@ export default function App() {
             setLiveJoinCreatorName(creator.display_name || creator.username || 'MEEi Creator');
             setLiveStudioVisible(true);
           }} style={s.liveCard}>
-            {uri ? <Image source={{ uri }} style={s.liveCardImage} resizeMode="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
+            {uri ? <Image source={{ uri }} style={s.liveCardImage} contentFit="cover"/> : <View style={s.liveCardFallback}><Ionicons name="person" size={34} color="#FFFFFF"/></View>}
             <View style={s.liveCardShade}/>
             <View style={s.liveBadge}><View style={s.liveBadgeDot}/><Text style={s.liveBadgeText}>LIVE</Text></View>
             <View style={s.liveCardInfo}><Text style={s.liveCardName} numberOfLines={1}>{creator.display_name}</Text><Text style={s.liveCardMeta} numberOfLines={1}>{countryFlag(creator.country_code)}  {prettyCountryName(creator.country_name)}</Text>{!!creator.title && <Text style={s.liveCardTitle} numberOfLines={1}>{creator.title}</Text>}</View>
@@ -2853,13 +3343,16 @@ export default function App() {
   };
 
     const CreateScreen = () => (
-    <ScrollView contentContainerStyle={s.discoverScroll} keyboardShouldPersistTaps="handled">
-      <Text style={s.pageTitle}>Create</Text>
-      <Text style={s.hint}>Share a photo or video with your MEEi community.</Text>
+    <ScrollView contentContainerStyle={s.createScroll} keyboardShouldPersistTaps="handled">
+      <View style={s.createHero}>
+        <Text style={s.createKicker}>YOUR MOMENT, YOUR STORY</Text>
+        <Text style={s.pageTitle}>Create</Text>
+        <Text style={s.hint}>Share a photo or video with your MEEi community.</Text>
+      </View>
       <Pressable onPress={() => void chooseCreateMedia()} style={s.createPicker}>
-        {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} resizeMode="cover" /> :
+        {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} contentFit="cover" /> :
           createMedia?.type === 'video' ? <View style={s.createVideoPreview}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><Text style={s.primaryText}>VIDEO SELECTED</Text></View> :
-          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 60 seconds</Text></>}
+          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 15 minutes · Reels up to 60 seconds</Text></>}
       </Pressable>
       {createMedia && <Pressable onPress={() => setCreateMedia(null)} style={s.createRemove}><Ionicons name="close-circle" size={18} color={C.muted}/><Text style={s.personUsername}>Remove selected media</Text></Pressable>}
       <View style={s.field}>
@@ -2893,9 +3386,9 @@ export default function App() {
   );
 
   const InboxScreen = () => (
-    <View style={[s.simple, activeChat && { backgroundColor: '#F4F7FA', paddingHorizontal: 12, paddingTop: 8 }]}>
+    <View style={[s.inboxRoot, activeChat && s.inboxChatRoot]}>
       {activeChat ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={s.inboxHeader}>
           <Pressable onPress={() => { setActiveChat(null); setChatMessages([]); void loadInbox(); }} style={{ padding: 6 }}>
             <Ionicons name="arrow-back" size={23} color={C.text}/>
           </Pressable>
@@ -2920,7 +3413,7 @@ export default function App() {
             })}
         </ScrollView>
         {emojiPickerVisible && <ChatEmojiPicker onSelect={emoji => setChatDraft(old => old + emoji)}/>}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 10, borderTopWidth: 1, borderColor: '#E5EBF0', backgroundColor: '#F4F7FA' }}>
+        <View style={s.inboxComposer}>
           <Pressable onPress={() => setEmojiPickerVisible(old => !old)} accessibilityRole="button" accessibilityLabel={emojiPickerVisible ? 'Close emoji picker' : 'Open emoji picker'} style={{ width: 42, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: emojiPickerVisible ? '#E7F4FF' : '#FFFFFF', borderWidth: 1, borderColor: '#E2E9EF' }}>
             <Ionicons name={emojiPickerVisible ? 'close' : 'happy-outline'} size={22} color={C.cyan}/>
           </Pressable>
@@ -2932,7 +3425,7 @@ export default function App() {
         </View>
         {(voiceRecording || voiceStopPending || voiceSending) && <Text style={[s.hint, { paddingTop: 6 }]}>{voiceRecording ? 'Recording… ' + (voiceTranscript || 'Speak now') : voiceSending ? 'Sending voice message…' : 'Finishing recording…'}</Text>}
       </> : <>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={s.inboxHeader}>
           <Text style={s.pageTitle}>Inbox</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Pressable onPress={toggleContactDiscoverability} accessibilityRole="button" accessibilityLabel={contactDiscoverable ? 'Turn off phone discoverability' : 'Let contacts find me'}>
@@ -2998,7 +3491,7 @@ export default function App() {
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
-      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={liveJoinSessionId ? liveJoinCreatorName : name} onFollow={liveJoinSessionId ? () => { const creator = liveCreators.find(item => item.session_id === liveJoinSessionId); if (creator) void toggleFollow({ id: creator.user_id, username: creator.username, display_name: creator.display_name, bio: null, profession_category: creator.profession_category }); } : undefined} isFollowing={liveCreators.some(item => item.session_id === liveJoinSessionId && followedUserIds.includes(item.user_id))} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); }} />
+      <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={liveJoinSessionId ? liveJoinCreatorName : name} onFollow={liveJoinSessionId ? () => { const creator = liveCreators.find(item => item.session_id === liveJoinSessionId); if (creator) void toggleFollow({ id: creator.user_id, username: creator.username, display_name: creator.display_name, bio: null, profession_category: creator.profession_category }); } : undefined} isFollowing={liveCreators.some(item => item.session_id === liveJoinSessionId && followedUserIds.includes(item.user_id))} onOpenGames={() => { setSelectedProfile(null); setTab('Games'); }} onOpenInbox={() => { setSelectedProfile(null); setTab('Inbox'); }} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); setLiveJoinCreatorName(''); }} />
       <View style={{flex:1}}>
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
@@ -3011,31 +3504,36 @@ export default function App() {
       </View>
       <View style={[s.nav, { height: 78 + Math.max(18, safeAreaInsets.bottom), paddingBottom: Math.max(20, safeAreaInsets.bottom + 10) }]}>
         {([
-          { tab: 'Home' as const, label: 'PUBLIC FEED', icon: 'home-outline' as const },
+          { tab: 'Home' as const, label: 'FEED', icon: 'home-outline' as const },
           { tab: 'Search' as const, label: 'SEARCH', icon: 'search-outline' as const },
-          { tab: 'Live' as const, label: 'MEEi LIVE', icon: 'radio-outline' as const },
-        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
-          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
-          <Text style={s.navLabel}>{item.label}</Text>
-        </Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
-          <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
+          { tab: 'Live' as const, label: 'LIVE', icon: 'radio-outline' as const },
+        ]).map(item => {
+          const active = tab === item.tab && !selectedProfile;
+          return <Pressable key={item.tab} accessibilityRole="button" accessibilityState={{ selected: active }} style={[s.navItem, active && s.navItemActive]} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+            <Ionicons name={item.icon} size={22} color={active ? '#55C8FF' : '#D5E2F0'}/>
+            <Text style={[s.navLabel, active && s.navLabelActive]}>{item.label}</Text>
+          </Pressable>;
+        })}
+        <Pressable accessibilityRole="button" accessibilityLabel="Create post or go live" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
+          <View style={s.navCreateButton}><Ionicons name="add" size={32} color="#FFFFFF"/></View>
         </Pressable>
         {([
           { tab: 'Games' as const, label: 'GAMES', icon: 'game-controller-outline' as const },
-          { tab: 'Inbox' as const, label: 'MESSAGE', icon: 'mail-outline' as const },
+          { tab: 'Inbox' as const, label: 'MESSAGES', icon: 'mail-outline' as const },
           { tab: 'Profile' as const, label: 'PROFILE', icon: 'person-outline' as const },
-        ]).map(item => <Pressable key={item.tab} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
-          <Ionicons name={item.icon} size={20} color="#FFFFFF"/>
-          <Text style={s.navLabel}>{item.label}</Text>
-        </Pressable>)}
+        ]).map(item => {
+          const active = tab === item.tab && !selectedProfile;
+          return <Pressable key={item.tab} accessibilityRole="button" accessibilityState={{ selected: active }} style={[s.navItem, active && s.navItemActive]} onPress={() => { setSelectedProfile(null); setTab(item.tab); }}>
+            <Ionicons name={item.icon} size={22} color={active ? '#55C8FF' : '#D5E2F0'}/>
+            <Text style={[s.navLabel, active && s.navLabelActive]}>{item.label}</Text>
+          </Pressable>;
+        })}
       </View>
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <Pressable onPress={() => setBlockedAccountsVisible(false)} style={{ padding: 6 }}><Ionicons name="arrow-back" size={24} color={C.text}/></Pressable>
             <Text style={s.pageTitle}>Blocked Accounts</Text>
-            <View style={{ width: 36 }}/>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
             <Text style={s.hint}>Blocked accounts cannot see your profile or posts, follow you, message you, or appear in your Live discovery. Unblocking does not automatically restore previous follows.</Text>
@@ -3083,42 +3581,42 @@ export default function App() {
         </View>
       </Modal>
       <Modal visible={settingsVisible} animationType="slide" onRequestClose={() => setSettingsVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
-          <View style={{ paddingHorizontal: 18, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={s.settingsRoot}>
+          <View style={s.settingsHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Ionicons name="settings-outline" size={23} color={C.text}/>
               <Text style={s.pageTitle}>Settings</Text>
             </View>
-            <Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable onPress={() => { void shareSettingsPage('settings', 'Settings'); }} accessibilityRole="button" accessibilityLabel="Share Settings page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 7 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setSettingsVisible(false)} accessibilityRole="button" accessibilityLabel="Close settings" style={{ padding: 7 }}><Ionicons name="close" size={25} color={C.text}/></Pressable></View>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 18 }}>
+          <ScrollView contentContainerStyle={s.settingsScroll}>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Account</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                <Ionicons name="person-circle-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Edit profile</Text><Text style={s.hint}>Name, username, bio and profile information</Text></View>
-                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-              </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setEditing(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Account</Text>
+remove edit settings item              <Pressable onPress={() => { setSettingsVisible(false); setPrivacyVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="lock-closed-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Privacy</Text><Text style={s.hint}>Public or private account and profile controls</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Privacy</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Control your visibility, messages and live privacy</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Notifications</Text>
-              <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Notifications</Text>
+              <View style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <Ionicons name="notifications-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Message sound</Text><Text style={s.hint}>Play the MEEi Cuckoo sound for new messages</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Message sound</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Play the MEEi Cuckoo sound for new messages</Text></View>
                 <Pressable onPress={() => { void setMessageNotificationSound(!messageSoundEnabled); }} accessibilityRole="switch" accessibilityState={{ checked: messageSoundEnabled }} style={{ padding: 7 }}>
                   <Ionicons name={messageSoundEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={34} color={messageSoundEnabled ? C.cyan : C.muted}/>
                 </Pressable>
               </View>
+              <Pressable onPress={() => { void manageNotificationPermission(); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="phone-portrait-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800', lineHeight: 21 }]}>Device notification permission</Text><Text style={[s.hint, { fontSize: 13, lineHeight: 19 }]}>Check or enable MEEi notifications in Android settings</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Appearance</Text>
-              <View style={[s.card, { gap: 12 }]}>
-                <Text style={s.hint}>Choose how MEEi looks on this device.</Text>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Appearance</Text>
+              <View style={[s.settingsCard, { gap: 12 }]}>
+                <Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Choose how MEEi looks on this device.</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {(['system','light','dark'] as const).map(mode => <Pressable key={mode} onPress={() => setAppearanceMode(mode)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: themeMode === mode ? C.cyan : C.border, backgroundColor: themeMode === mode ? C.cyan + '18' : C.bg }}>
                     <Text style={{ color: themeMode === mode ? C.cyan : C.text, fontSize: 12, fontWeight: '800' }}>{mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}</Text>
@@ -3127,22 +3625,181 @@ export default function App() {
               </View>
             </View>
             <View style={{ gap: 10 }}>
-              <Text style={s.sectionTitle}>Safety & Legal</Text>
-              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                <Ionicons name="ban-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Blocked accounts</Text><Text style={s.hint}>Manage accounts you have blocked</Text></View>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>App</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setCacheVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="trash-bin-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Storage & Clear Cache</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Clear temporary image cache without deleting personal data</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
-              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-                <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
-                <View style={{ flex: 1 }}><Text style={s.infoText}>Policies & Terms</Text><Text style={s.hint}>Community rules and legal information</Text></View>
+              <Pressable onPress={() => { setSettingsVisible(false); setAboutVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="information-circle-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>About MEEi & Check Version</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>App version, build number and published updates</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={C.muted}/>
               </Pressable>
             </View>
-            <Pressable onPress={() => { setSettingsVisible(false); if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message)); }} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
+            <View style={{ gap: 10 }}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Help & Support</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setHelpVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="headset-outline" size={23} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Help & Support</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Quick answers and a shareable issue report</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={[s.sectionTitle, { fontSize: 17, fontWeight: '900' }]}>Safety & Legal</Text>
+              <Pressable onPress={() => { setSettingsVisible(false); setBlockedAccountsVisible(true); void loadBlockedAccounts(); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="ban-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Blocked accounts</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Manage accounts you have blocked</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+              <Pressable onPress={() => { setSettingsVisible(false); setLegalVisible(true); }} style={[s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <Ionicons name="document-text-outline" size={22} color={C.cyan}/>
+                <View style={{ flex: 1 }}><Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>Policies & Terms</Text><Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>Community rules and legal information</Text></View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted}/>
+              </Pressable>
+            </View>
+            <Pressable onPress={() => Alert.alert('Log out of MEEi?', 'Are you sure you want to log out of this account on this device?', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Log out', style: 'destructive', onPress: () => {
+                if (!supabase) { Alert.alert('Sign out unavailable', 'MEEi account service is not configured.'); return; }
+                void supabase.auth.signOut().then(({ error }) => {
+                  if (error) Alert.alert('Sign out failed', error.message);
+                  else setSettingsVisible(false);
+                }).catch(error => Alert.alert('Sign out failed', error?.message || 'Please try again.'));
+              } },
+            ])} accessibilityRole="button" style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: '#DC4444' }]}>
               <Ionicons name="log-out-outline" size={22} color="#DC4444"/>
-              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Sign out</Text>
+              <Text style={{ color: '#DC4444', fontSize: 14, fontWeight: '800' }}>Log out</Text>
             </Pressable>
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={privacyVisible} animationType="slide" onRequestClose={() => setPrivacyVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setPrivacyVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}>
+              <Ionicons name="chevron-back" size={25} color={C.text}/>
+            </Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Privacy</Text>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('privacy', 'Privacy'); }} accessibilityRole="button" accessibilityLabel="Share Privacy page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setPrivacyVisible(false)} accessibilityRole="button" accessibilityLabel="Close privacy" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 42, gap: 10 }}>
+            {([
+              { key: 'hideLocation', title: 'Hide location', description: 'Do not show your location on your public profile or to other users.' },
+              { key: 'hideOnlineStatus', title: 'Hide your online status', description: 'Hide the online indicator so other users cannot see when you are online.' },
+              { key: 'hideDeviceModel', title: 'Hide your device model', description: 'Do not display the model of the phone or device you are using.' },
+              { key: 'hideRecentActiveTime', title: 'Hide your recent active time', description: 'Hide when you were last active from other users.' },
+              { key: 'hideRealmatch', title: 'Hidden Realmatch Feature Module', description: 'Hide the Realmatch feature module from your MEEi experience.' },
+              { key: 'hideTestingGameplay', title: 'Hide Testing gameplay in profile', description: 'Hide your game activity on your profile. Players you meet in games can contact you only through Stranger Messages, not direct profile chat.' },
+              { key: 'hideStreamTime', title: 'Hide my stream time', description: 'Hide the amount of time you spend live streaming from your profile.' },
+              { key: 'doNotDisturbStrangers', title: 'Do not disturb from strangers', description: "After turning on this feature, you won't be disturbed by any strangers' messages except the official account." },
+              { key: 'collapseStrangerMessages', title: 'Stranger Messages Collapse', description: 'Keep messages from people you do not follow in the collapsed Stranger Messages area.' },
+              { key: 'rejectStrangerPk', title: 'Do not accept strangers’ PK invitations', description: 'Prevent users who are strangers to you from sending you PK battle invitations.' },
+              { key: 'allowLiveRecording', title: 'Live Recording', description: 'Allows recording and posting of highlights while live.' },
+              { key: 'closeProfileScreenshots', title: 'Close screenshots in Profile', description: 'Prevent screenshots of your profile where the device and operating system support this restriction.' },
+            ] as { key: PrivacySettingKey; title: string; description: string }[]).map(item => (
+              <View key={item.key} style={[s.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 }]}>
+                <View style={{ flex: 1, gap: 5 }}>
+                  <Text style={[s.infoText, { fontSize: 16, fontWeight: '800', lineHeight: 22 }]}>{item.title}</Text>
+                  <Text style={[s.hint, { fontSize: 14, lineHeight: 20 }]}>{item.description}</Text>
+                </View>
+                <Pressable onPress={() => { void togglePrivacySetting(item.key); }} accessibilityRole="switch" accessibilityLabel={item.title} accessibilityState={{ checked: privacySettings[item.key] }} style={{ width: 48, height: 29, borderRadius: 16, padding: 3, justifyContent: 'center', backgroundColor: privacySettings[item.key] ? C.cyan : C.border }}>
+                  <View style={{ width: 23, height: 23, borderRadius: 12, backgroundColor: '#FFFFFF', alignSelf: privacySettings[item.key] ? 'flex-end' : 'flex-start' }}/>
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={helpVisible} animationType="slide" onRequestClose={() => setHelpVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setHelpVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Help & Support</Text>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('help-support', 'Help & Support'); }} accessibilityRole="button" accessibilityLabel="Share Help and Support page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setHelpVisible(false)} accessibilityRole="button" accessibilityLabel="Close help" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
+              <View style={{ width: 70, height: 70, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="chatbubbles-outline" size={34} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>How can we help?</Text>
+              <Text style={[s.hint, { textAlign: 'center' }]}>Find quick answers or prepare an issue report to share using an app on your device.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900', marginBottom: 8 }]}>Quick answers</Text>
+              {[
+                { q: 'How do I protect my privacy?', a: 'Open Settings → Privacy. Review each control and switch on the protections you want. Some privacy controls still require server-side enforcement before they can affect other users.' },
+                { q: 'Will Clear Cache delete my photos or chats?', a: 'No. Clear Cache removes temporary cached image copies only. Your original uploads, messages and account data are not intentionally deleted.' },
+                { q: 'Why can’t I see an app update?', a: 'The version checker compares your installed version with the latest public GitHub release. A release must be published before it can detect an update.' },
+                { q: 'How do I report a problem?', a: 'Choose Share issue report below. Your device opens its sharing sheet with basic app version and device platform details. You can add your description and choose where to send it.' },
+              ].map((item, index) => (
+                <View key={item.q} style={{ borderTopWidth: index === 0 ? 0 : 1, borderTopColor: C.border }}>
+                  <Pressable onPress={() => setExpandedHelpItem(expandedHelpItem === index ? null : index)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ flex: 1, color: C.text, fontSize: 14, fontWeight: '800', lineHeight: 20 }}>{item.q}</Text>
+                    <Ionicons name={expandedHelpItem === index ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted}/>
+                  </Pressable>
+                  {expandedHelpItem === index && <Text style={[s.hint, { paddingBottom: 13, lineHeight: 20 }]}>{item.a}</Text>}
+                </View>
+              ))}
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Share an issue report</Text>
+              <Text style={s.hint}>MEEi adds only the installed app version, build number and platform. No password, message content or account token is included.</Text>
+              <Pressable onPress={() => { void shareSupportDiagnostics(); }} style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Share Issue Report</Text></Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={cacheVisible} animationType="slide" onRequestClose={() => setCacheVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setCacheVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>Storage & Cache</Text>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('storage-cache', 'Storage & Cache'); }} accessibilityRole="button" accessibilityLabel="Share Storage and Cache page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setCacheVisible(false)} accessibilityRole="button" accessibilityLabel="Close storage settings" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 24, gap: 8 }]}>
+              <View style={{ width: 70, height: 70, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="phone-portrait-outline" size={34} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Manage temporary storage</Text>
+              <Text style={[s.hint, { textAlign: 'center' }]}>Free up space by removing image copies saved for faster loading.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Clear Cache</Text>
+              <Text style={s.hint}>Clears MEEi's cached images from device memory and disk. Your original uploads, profile photos, videos, messages, drafts and account information are not deleted.</Text>
+              <Pressable disabled={cacheClearBusy} onPress={confirmClearCache} style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center', opacity: cacheClearBusy ? 0.65 : 1 }}>
+                {cacheClearBusy ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Clear Cache Now</Text>}
+              </Pressable>
+            </View>
+            <Text style={[s.hint, { paddingHorizontal: 3 }]}>After clearing, cached images may download again when you view them. MEEi does not clear Android app data or your personal files.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={aboutVisible} animationType="slide" onRequestClose={() => setAboutVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'ios' ? 52 : 20 }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { setAboutVisible(false); setSettingsVisible(true); }} accessibilityRole="button" accessibilityLabel="Back to settings" style={{ position: 'absolute', left: 14, padding: 8 }}><Ionicons name="chevron-back" size={25} color={C.text}/></Pressable>
+            <Text style={[s.pageTitle, { fontSize: 22, letterSpacing: 1.2 }]}>About MEEi</Text>
+            <View style={{ position: 'absolute', right: 10, flexDirection: 'row', alignItems: 'center' }}><Pressable onPress={() => { void shareSettingsPage('about', 'About MEEi'); }} accessibilityRole="button" accessibilityLabel="Share About MEEi page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setAboutVisible(false)} accessibilityRole="button" accessibilityLabel="Close About MEEi" style={{ padding: 8 }}><Ionicons name="close" size={23} color={C.text}/></Pressable></View>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 42, gap: 14 }}>
+            <View style={[s.card, { alignItems: 'center', paddingVertical: 26, gap: 8 }]}>
+              <View style={{ width: 74, height: 74, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.accentBorder }}><Ionicons name="people" size={38} color={C.cyan}/></View>
+              <Text style={{ color: C.text, fontSize: 25, fontWeight: '900', letterSpacing: 2 }}>MEEi</Text>
+              <Text style={s.hint}>Meet people. Share moments.</Text>
+            </View>
+            <View style={s.card}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800' }]}>Installed version</Text><Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{Constants.expoConfig?.version || 'Unknown'}</Text></View>
+              <View style={{ height: 1, backgroundColor: C.border }}/>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={[s.infoText, { fontSize: 15, fontWeight: '800' }]}>Build number</Text><Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{Constants.nativeBuildVersion || 'Not available'}</Text></View>
+              <Text style={s.hint}>Version details are read from the installed app. They do not change until a newer APK is installed.</Text>
+            </View>
+            <View style={s.card}>
+              <Text style={[s.infoText, { fontSize: 16, fontWeight: '900' }]}>Check for Updates</Text>
+              <Text style={s.hint}>Checks the latest public GitHub release. A public release must be published before an update can be detected.</Text>
+              {latestRelease && <Pressable onPress={() => { void Linking.openURL(latestRelease.url).catch(() => Alert.alert('Could not open release', 'Please try again later.')); }} style={{ paddingVertical: 9 }}><Text style={{ color: C.cyan, fontSize: 13, fontWeight: '800' }}>Latest published release: {latestRelease.version} · Open release page</Text></Pressable>}
+              <Pressable disabled={versionCheckBusy} onPress={() => { void checkLatestAppVersion(); }} style={{ minHeight: 46, borderRadius: 14, backgroundColor: C.cyan, alignItems: 'center', justifyContent: 'center', opacity: versionCheckBusy ? 0.65 : 1 }}>
+                {versionCheckBusy ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Check Version Now</Text>}
+              </Pressable>
+            </View>
           </ScrollView>
         </View>
       </Modal>
@@ -3150,7 +3807,7 @@ export default function App() {
         <View style={{ flex:  1, backgroundColor: C.bg }}>
           <View style={{ paddingTop: Platform.OS === 'ios' ? 52 : 18, paddingHorizontal: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View><Text style={s.pageTitle}>Policies & Terms</Text><Text style={s.hint}>MEEi community and account rules</Text></View>
-            <Pressable onPress={() => setLegalVisible(false)} style={{ padding: 8 }}><Ionicons name="close" size={25} color={C.text}/></Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable onPress={() => { void shareSettingsPage('policies-terms', 'Policies & Terms'); }} accessibilityRole="button" accessibilityLabel="Share Policies and Terms page" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8 }}><Ionicons name="paper-plane-outline" size={19} color={C.text}/><Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>Share</Text></Pressable><Pressable onPress={() => setLegalVisible(false)} style={{ padding: 8 }}><Ionicons name="close" size={25} color={C.text}/></Pressable></View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 18 }}>
             <Text style={s.hint}>Draft for review · Last updated: 25 November 2026 · These terms must be reviewed by qualified legal counsel before public launch.</Text>
@@ -3301,45 +3958,82 @@ export default function App() {
         </View>
       </Modal>
       <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
-        <View style={s.modalShade}><ScrollView style={s.editSheet} contentContainerStyle={{paddingBottom:28}}>
-          <View style={s.modalTop}><Text style={s.sectionTitle}>Edit Profile</Text><Pressable onPress={() => setEditing(false)}><Ionicons name="close" size={24} color={C.text}/></Pressable></View>
-          <Text style={s.fieldLabel}>Account type</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip,accountType==='personal'&&s.activityActive]}><Text style={[s.activityText,accountType==='personal'&&{color:C.cyan}]}>Personal</Text></Pressable>
-            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip,accountType==='business'&&s.activityActive]}><Text style={[s.activityText,accountType==='business'&&{color:C.cyan}]}>Professional / Business</Text></Pressable>
-          </View>
-          {accountType === 'business' && <>
-            <Text style={s.hint}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
-            {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Business description'} /></View>
-            )}
-          </>}
-          {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} /></View>
-          )}
-          <Text style={s.hint}>Username: 3–25 lowercase letters, numbers or underscores. Bio: up to 300 characters.</Text>
-          <View style={s.field}>
-            <Text style={s.fieldLabel}>Home country / registered country</Text>
-            <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
-            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor={C.muted} style={s.input}/>
-            <View style={s.activityGrid}>
-              {MEEI_COUNTRY_CODES.map(code => ({code,name:getCountryDisplayName(code,'en')}))
-                .filter(country => !homeCountrySearch.trim() || country.name.toLowerCase().includes(homeCountrySearch.trim().toLowerCase()) || country.code.toLowerCase() === homeCountrySearch.trim().toLowerCase())
-                .slice(0,8)
-                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip,homeCountryCode===country.code&&s.activityActive]}><Text style={[s.activityText,homeCountryCode===country.code&&{color:C.cyan}]}>{country.name}</Text></Pressable>)}
+        <View style={s.modalShade}>
+          <View style={[s.editSheet, { maxHeight: '92%', paddingBottom: 0 }]}>
+            <View style={s.modalTop}>
+              <Text style={s.sectionTitle}>Edit Profile</Text>
+              <Pressable onPress={() => setEditing(false)} accessibilityRole="button" accessibilityLabel="Close Edit Profile"><Ionicons name="close" size={24} color={C.text}/></Pressable>
             </View>
-            <Text style={s.hint}>Selected: {homeCountryName}</Text>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+              <Text style={s.fieldLabel}>Profile Type</Text>
+              <View style={s.activityGrid}>
+                <Pressable onPress={() => { if (vipProfileActive && vipBlueTickApproved) Alert.alert('Profile type', 'Your Verified Account is active.'); }} style={[s.activityChip, !(vipProfileActive && vipBlueTickApproved) && s.activityActive]}>
+                  <Text style={[s.activityText, !(vipProfileActive && vipBlueTickApproved) && { color: C.cyan }]}>Personal</Text>
+                </Pressable>
+                <Pressable onPress={() => { if (!(vipProfileActive && vipBlueTickApproved)) Alert.alert('Verified Account', 'Verified Account activation requires the MEEi application and approval process.'); }} style={[s.activityChip, vipProfileActive && vipBlueTickApproved && s.activityActive]}>
+                  <Text style={[s.activityText, vipProfileActive && vipBlueTickApproved && { color: C.cyan }]}>Verified</Text>
+                </Pressable>
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Name</Text>
+                <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>User ID</Text>
+                <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="Your MEEi username" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Bio</Text>
+                <TextInput value={bio} onChangeText={setBio} placeholder="Tell people about yourself" placeholderTextColor={C.muted} style={[s.input, { minHeight: 88, textAlignVertical: 'top' }]} multiline maxLength={300} />
+              </View>
+              <View style={s.field}>
+                <Text style={s.fieldLabel}>Website</Text>
+                <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder="https://example.com" placeholderTextColor={C.muted} style={s.input} />
+              </View>
+              <Text style={s.fieldLabel}>Account Privacy</Text>
+              <View style={s.activityGrid}>
+                <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip, !isPrivateAccount && s.activityActive]}><Text style={[s.activityText, !isPrivateAccount && { color: C.cyan }]}>Public Account</Text></Pressable>
+                <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip, isPrivateAccount && s.activityActive]}><Text style={[s.activityText, isPrivateAccount && { color: C.cyan }]}>Private Account</Text></Pressable>
+              </View>
+              {vipProfileActive && vipBlueTickApproved ? <>
+                <View style={{ height: 1, backgroundColor: C.border, marginVertical: 16 }}/>
+                <Text style={s.fieldLabel}>Marquee Scrolling</Text>
+                <TextInput value={vipMarqueeDraft} onChangeText={value => setVipMarqueeDraft(value.slice(0, 25))} maxLength={25} placeholder="Write up to 25 characters" placeholderTextColor={C.muted} style={s.input}/>
+                <Text style={[s.hint, { textAlign: 'right' }]}>{vipMarqueeDraft.length}/25</Text>
+                <View style={s.activityGrid}>
+                  <Pressable onPress={() => void saveVipMarquee()} style={s.activityChip}><Text style={s.activityText}>Save Marquee</Text></Pressable>
+                  <Pressable onPress={() => void toggleVipMarquee()} style={[s.activityChip, vipMarqueeEnabled && s.activityActive]}><Text style={[s.activityText, vipMarqueeEnabled && { color: C.cyan }]}>{vipMarqueeEnabled ? 'Marquee ON' : 'Marquee OFF'}</Text></Pressable>
+                </View>
+              </> : null}
+              <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }, { marginTop: 18 }]} disabled={savingProfile} onPress={saveProfile}>
+                <Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save Profile'}</Text>
+              </Pressable>
+            </ScrollView>
           </View>
-          <Text style={s.fieldLabel}>Account privacy</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip,!isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,!isPrivateAccount&&{color:C.cyan}]}>Public account</Text></Pressable>
-            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip,isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,isPrivateAccount&&{color:C.cyan}]}>Private account</Text></Pressable>
+        </View>
+      </Modal>
+      <Modal visible={socialLinksVisible} transparent animationType="slide" onRequestClose={() => setSocialLinksVisible(false)}>
+        <View style={s.modalShade}>
+          <View style={[s.editSheet, { maxHeight: '88%' }]}>
+            <View style={s.modalTop}>
+              <View><Text style={s.sectionTitle}>Social Links</Text><Text style={s.hint}>Only links you add will appear on your public profile.</Text></View>
+              <Pressable onPress={() => setSocialLinksVisible(false)} accessibilityRole="button" accessibilityLabel="Close Social Links"><Ionicons name="close" size={24} color={C.text}/></Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              {([
+                ['facebook', 'Facebook URL', 'https://facebook.com/yourprofile'],
+                ['instagram', 'Instagram URL', 'https://instagram.com/yourprofile'],
+                ['snapchat', 'Snapchat URL', 'https://snapchat.com/add/username'],
+                ['youtube', 'YouTube URL', 'https://youtube.com/@yourchannel'],
+                ['x', 'X Link', 'https://x.com/username'],
+              ] as const).map(([key, label, placeholder]) => <View key={key} style={s.field}>
+                <Text style={s.fieldLabel}>{label}</Text>
+                <TextInput value={socialLinksDraft[key]} onChangeText={value => setSocialLinksDraft(previous => ({ ...previous, [key]: value }))} autoCapitalize="none" keyboardType="url" placeholder={placeholder} placeholderTextColor={C.muted} style={s.input}/>
+              </View>)}
+              <Pressable style={[s.primary, { marginTop: 10 }]} onPress={() => void saveSocialLinks()}><Text style={s.primaryText}>Save Social Links</Text></Pressable>
+            </ScrollView>
           </View>
-          <Text style={s.hint}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
-          <Text style={s.fieldLabel}>Activity status</Text>
-          <View style={s.activityGrid}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip,activity===x&&s.activityActive]}><Text style={[s.activityText,activity===x&&{color:C.cyan}]}>{x}</Text></Pressable>)}</View>
-          <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }]} disabled={savingProfile} onPress={saveProfile}><Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save profile'}</Text></Pressable>
-        </ScrollView></View>
+        </View>
       </Modal>
       <Modal visible={coverExpanded} transparent animationType="fade" onRequestClose={()=>setCoverExpanded(false)}>
         <View style={s.coverViewer}>
@@ -3429,7 +4123,7 @@ export default function App() {
       <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={()=>setViewer(null)}>
         <View style={s.viewer}><Pressable style={s.viewerClose} onPress={()=>setViewer(null)}><Ionicons name="close" size={26} color="#fff"/></Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
-            ? <Image source={{uri:viewer.uri}} resizeMode="contain" style={{width:'100%',height:'82%'}}/>
+            ? <Image source={{uri:viewer.uri}} contentFit="contain" style={{width:'100%',height:'82%'}}/>
             : viewer ? <CoverMediaSlide media={viewer}/> : null}
         </View>
       </Modal>
@@ -3445,14 +4139,14 @@ const createStyles = (palette: typeof LIGHT_C) => {
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
   feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  feedComposer:{flexDirection:'row',alignItems:'center',gap:10,padding:14,borderRadius:20,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:C.cyan,shadowOpacity:0.07,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:2},
-  feedPost:{backgroundColor:C.panel,borderRadius:22,borderWidth:1,borderColor:C.border,padding:14,gap:12,shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
+  feedComposer:{flexDirection:'row',alignItems:'center',gap:11,padding:15,borderRadius:22,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:C.cyan,shadowOpacity:0.09,shadowRadius:15,shadowOffset:{width:0,height:6},elevation:3},
+  feedPost:{backgroundColor:C.panel,borderRadius:25,borderWidth:1,borderColor:C.border,padding:15,gap:13,shadowColor:'#102B4A',shadowOpacity:0.09,shadowRadius:19,shadowOffset:{width:0,height:7},elevation:3},
   feedPostHeader:{flexDirection:'row',alignItems:'center',gap:8},feedFollowButton:{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:'#EAF5FF'},feedFollowText:{color:C.cyan,fontSize:11,fontWeight:'800'},feedCaption:{color:C.text,fontSize:13,lineHeight:19},
-  feedMedia:{width:'100%',height:340,borderRadius:22,backgroundColor:'#EAF5FF',overflow:'hidden'},
+  feedMedia:{width:'100%',height:350,borderRadius:23,backgroundColor:'#EAF5FF',overflow:'hidden'},
   feedActions:{flexDirection:'row',alignItems:'center',gap:17,paddingTop:2},feedAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},feedActionText:{color:C.text,fontSize:11,fontWeight:'700'},
   longVideosScroll:{padding:18,paddingTop:50,paddingBottom:30,gap:14},
   longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,overflow:'hidden',shadowColor:'#000000',shadowOpacity:0.08,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
-  longVideoThumb:{width:132,height:90,borderRadius:16,backgroundColor:'#EAF5FF',overflow:'hidden'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
+  longVideoThumb:{width:144,height:81,borderRadius:16,backgroundColor:'#EAF5FF',overflow:'hidden'},longVideoThumbFallback:{width:144,height:81,borderRadius:16,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
   searchHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   searchSubtitle:{color:C.muted,fontSize:12,marginTop:3},
   searchHeaderIcon:{width:42,height:42,borderRadius:21,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center'},
@@ -3497,7 +4191,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   liveEmpty:{minHeight:300,alignItems:'center',justifyContent:'center',gap:10,paddingHorizontal:24},
   liveEmptyIcon:{width:78,height:78,borderRadius:39,backgroundColor:'#EAF5FF',alignItems:'center',justifyContent:'center',marginBottom:4},
   liveGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
-  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:22,overflow:'hidden',backgroundColor:'#76B8DA',borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.16,shadowRadius:14,shadowOffset:{width:0,height:6},elevation:4},
+  liveCard:{width:'48.5%',aspectRatio:.78,borderRadius:25,overflow:'hidden',backgroundColor:'#76B8DA',borderWidth:1,borderColor:C.border,shadowColor:'#102B4A',shadowOpacity:0.18,shadowRadius:18,shadowOffset:{width:0,height:7},elevation:5},
   liveCardImage:{width:'100%',height:'100%'},
   liveCardFallback:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#6FAFD0'},
   liveCardShade:{...StyleSheet.absoluteFillObject,backgroundColor:'#061A2B30'},
@@ -3508,7 +4202,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   liveCardName:{color:'#FFFFFF',fontSize:13,fontWeight:'900'},
   liveCardMeta:{color:'#FFFFFF',fontSize:9,fontWeight:'700'},
   liveCardTitle:{color:'#FFFFFF',fontSize:10,textShadowColor:'#000A',textShadowRadius:4},
-  searchBox:{minHeight:52,borderWidth:1,borderColor:C.border,borderRadius:18,paddingHorizontal:15,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.panel2,shadowColor:C.cyan,shadowOpacity:0.05,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:1},
+  searchBox:{minHeight:54,borderWidth:1,borderColor:C.border,borderRadius:20,paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:11,backgroundColor:C.panel,shadowColor:C.cyan,shadowOpacity:0.07,shadowRadius:13,shadowOffset:{width:0,height:5},elevation:2},
   searchInput:{flex:1,color:C.text,fontSize:14,paddingVertical:10},searchCategories:{gap:8,paddingVertical:3},
   searchCategory:{paddingHorizontal:16,paddingVertical:10,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
   searchCategoryActive:{backgroundColor:C.accentSoft,borderColor:C.accentBorder},searchCategoryText:{color:C.muted,fontSize:12,fontWeight:'700'},searchCategoryTextActive:{color:C.cyan},
@@ -3537,7 +4231,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   coverVideoText:{color:'#FFFFFF',fontSize:10,fontWeight:'900',letterSpacing:1},
   coverEmpty:{backgroundColor:C.accentSoft,gap:8},coverEmptyText:{color:C.cyan,fontSize:12,fontWeight:'800'},
   coverRemove:{position:'absolute',top:12,right:14,width:30,height:30,borderRadius:15,backgroundColor:'#0008',alignItems:'center',justifyContent:'center'},
-  dragHint:{color:C.muted,fontSize:10,marginTop:9},section:{backgroundColor:C.panel,borderRadius:22,padding:16,gap:14,borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
+  dragHint:{color:C.muted,fontSize:10,marginTop:9},section:{backgroundColor:C.panel,borderRadius:24,padding:17,gap:14,borderWidth:1,borderColor:C.border,shadowColor:'#102B4A',shadowOpacity:0.08,shadowRadius:17,shadowOffset:{width:0,height:6},elevation:3},
   sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   coverViewer:{flex:1,backgroundColor:'#03050A',justifyContent:'center'},
   coverViewerClose:{position:'absolute',top:48,right:18,zIndex:3,width:42,height:42,borderRadius:22,backgroundColor:'#263442',alignItems:'center',justifyContent:'center'},
@@ -3549,11 +4243,11 @@ const createStyles = (palette: typeof LIGHT_C) => {
   mutedSmall:{color:C.muted,fontSize:11,marginTop:3},coverCount:{color:C.cyan,fontWeight:'800',fontSize:12},
   businessTag:{flexDirection:'row',alignItems:'center',gap:5,marginTop:5,paddingHorizontal:10,paddingVertical:5,borderRadius:12,backgroundColor:C.accentSoft},businessTagText:{color:C.cyan,fontSize:10,fontWeight:'800'},businessInfo:{alignItems:'center',gap:4,marginTop:7,maxWidth:'90%'},businessName:{color:C.text,fontSize:15,fontWeight:'900'},
   commentsBackdrop:{flex:1,backgroundColor:'#0007',justifyContent:'flex-end'},commentsSheet:{height:'72%',backgroundColor:C.panel,borderTopLeftRadius:22,borderTopRightRadius:22,paddingHorizontal:18,paddingTop:16,paddingBottom:20},commentsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:10,borderBottomWidth:1,borderBottomColor:C.border},commentsPostCaption:{color:C.muted,fontSize:12,paddingTop:9},commentsList:{flex:1},commentRow:{flexDirection:'row',alignItems:'flex-start',gap:10},commentAvatar:{width:32,height:32,borderRadius:16,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center'},commentAvatarText:{color:C.cyan,fontSize:13,fontWeight:'800'},commentAuthor:{color:C.text,fontSize:12,fontWeight:'800'},commentUsername:{color:C.muted,fontSize:10,fontWeight:'500'},commentBody:{color:C.text,fontSize:13,lineHeight:18},commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderTopWidth:1,borderTopColor:C.border,paddingTop:10},commentInput:{flex:1,minHeight:42,maxHeight:92,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:13,paddingVertical:9,color:C.text,fontSize:13},commentSend:{width:40,height:40,borderRadius:20,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
-  mediaRow:{flexDirection:'row',gap:8},publishedTile:{width:118,gap:5},publishedImage:{width:118,height:132,borderRadius:22,overflow:'hidden',backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.border},publishedVideo:{width:118,height:132,borderRadius:22,overflow:'hidden',backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.border},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  mediaRow:{flexDirection:'row',gap:8},publishedTile:{width:'48.7%',gap:9,marginBottom:13,padding:9,borderRadius:22,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:'#102B4A',shadowOpacity:0.08,shadowRadius:15,shadowOffset:{width:0,height:5},elevation:3},publishedImage:{width:'100%',height:190,borderRadius:14,overflow:'hidden',backgroundColor:C.accentSoft},publishedVideo:{width:'100%',height:190,borderRadius:14,overflow:'hidden',backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},publishedCaption:{color:C.text,fontSize:11,lineHeight:16,fontWeight:'600'},profilePostsGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',paddingTop:4},profileVideosList:{gap:12,paddingTop:4},profileHandle:{color:C.muted,fontSize:12,fontWeight:'700',letterSpacing:0.35,marginTop:4},publishedTileLandscape:{width:'100%',marginBottom:0},publishedImageLandscape:{width:'100%',height:undefined,aspectRatio:16/9,borderRadius:14,overflow:'hidden',backgroundColor:C.accentSoft},publishedVideoLandscape:{width:'100%',height:undefined,aspectRatio:16/9,borderRadius:14,overflow:'hidden',backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   tileImage:{width:'100%',height:'100%'},tileLabel:{color:C.muted,fontSize:10,marginTop:5,fontWeight:'700'},
   videoTile:{alignItems:'center',justifyContent:'center',gap:4},videoText:{color:C.cyan,fontSize:9,fontWeight:'900'},
   remove:{position:'absolute',top:5,right:5,width:23,height:23,borderRadius:12,backgroundColor:'#0009',alignItems:'center',justifyContent:'center'},
-  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:20,paddingBottom:24,paddingHorizontal:18,marginHorizontal:14,marginTop:12,position:'relative',overflow:'hidden',backgroundColor:C.panel,borderRadius:24,borderWidth:1,borderColor:C.border,shadowColor:'#000000',shadowOpacity:0.07,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
+  hint:{color:C.muted,fontSize:10,lineHeight:15},identity:{alignItems:'center',paddingTop:22,paddingBottom:20,paddingHorizontal:22,marginHorizontal:0,marginTop:0,position:'relative',overflow:'visible',backgroundColor:C.bg,borderRadius:0,borderWidth:0,borderColor:'transparent',shadowOpacity:0,elevation:0},
   coverBackdrop:{position:'absolute',top:0,left:0,right:0,height:190,backgroundColor:'#B9E2F8',overflow:'hidden'},
   coverBackdropImage:{width:'100%',height:'100%',resizeMode:'cover'},
   coverBackdropVideo:{width:'100%',height:'100%',backgroundColor:'#70B6D8',alignItems:'center',justifyContent:'center'},
@@ -3568,13 +4262,13 @@ const createStyles = (palette: typeof LIGHT_C) => {
   verified:{width:17,height:17,borderRadius:9,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
   username:{color:C.muted,fontSize:12,marginTop:4},bio:{color:C.subtleText,fontSize:12,lineHeight:18,textAlign:'center',marginTop:8,maxWidth:310},
   websiteLine:{flexDirection:'row',alignItems:'center',gap:7,marginTop:10,paddingHorizontal:13,paddingVertical:9,borderRadius:14,backgroundColor:C.accentSoft,borderWidth:1,borderColor:C.accentBorder},website:{color:C.cyan,fontSize:12,fontWeight:'800'},
-  stats:{flexDirection:'row',borderWidth:1,borderColor:C.border,borderRadius:20,backgroundColor:C.panel,paddingVertical:16,paddingHorizontal:5,shadowColor:'#000000',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2},
+  stats:{flexDirection:'row',marginHorizontal:16,marginTop:8,borderWidth:1,borderColor:C.border,borderRadius:22,backgroundColor:C.panel,paddingVertical:16,paddingHorizontal:5,shadowColor:'#000000',shadowOpacity:0.05,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
   stat:{flex:1,alignItems:'center'},statNum:{color:C.text,fontSize:17,fontWeight:'900'},statLabel:{color:C.muted,fontSize:10,marginTop:4},
-  actions:{flexDirection:'row',gap:10},primary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,shadowColor:C.pink,shadowOpacity:0.18,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  actions:{flexDirection:'row',gap:10},primary:{flex:1,minHeight:50,borderRadius:17,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,shadowColor:C.pink,shadowOpacity:0.2,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:3},
   primaryText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{flex:1,minHeight:48,borderRadius:16,backgroundColor:C.panel2,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},
   secondaryText:{color:C.text,fontSize:13,fontWeight:'800'},infoLine:{flexDirection:'row',alignItems:'center',gap:10},infoText:{color:C.subtleText,fontSize:12},
-  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#05070D',borderTopWidth:1,borderColor:'#26334A',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
-  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:'#171D2B',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:'#FFFFFF',shadowOpacity:0.48,shadowRadius:9,elevation:5},navLabel:{fontSize:8,color:'#FFFFFF',fontWeight:'900',letterSpacing:0.35,textShadowColor:'#FFFFFF',textShadowOffset:{width:0,height:0},textShadowRadius:5},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
+  footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:'#071426',borderTopWidth:1,borderColor:'#1C3856',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:4,paddingBottom:4},
+  navItem:{flex:1,minWidth:0,minHeight:56,alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:1,paddingBottom:2,borderRadius:13},navItemActive:{backgroundColor:'#102A43'},navCreateItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',paddingBottom:2},navCreateButton:{width:52,height:52,borderRadius:26,backgroundColor:'#168FE5',borderWidth:2,borderColor:'#DDF4FF',alignItems:'center',justifyContent:'center',marginTop:-17,shadowColor:'#36B8FF',shadowOpacity:0.55,shadowRadius:12,elevation:8},navLabel:{fontSize:9,color:'#D5E2F0',fontWeight:'800',letterSpacing:0.2},navLabelActive:{color:'#55C8FF'},createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
   simple:{flex:1,backgroundColor:C.bg,padding:20,paddingTop:55,gap:18},modalShade:{flex:1,backgroundColor:'#000B',justifyContent:'flex-end'},
   editSheet:{maxHeight:'90%',backgroundColor:C.panel,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20},
   modalTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:16},
@@ -3586,6 +4280,17 @@ const createStyles = (palette: typeof LIGHT_C) => {
   viewerClose:{position:'absolute',top:48,right:20,zIndex:2,width:42,height:42,borderRadius:22,backgroundColor:C.panel,alignItems:'center',justifyContent:'center'},
   videoPreview:{alignItems:'center',gap:12,padding:25},
   createPicker:{minHeight:220,borderWidth:1,borderColor:C.border,borderStyle:'dashed',borderRadius:18,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',gap:9,overflow:'hidden'},
+  createScroll:{paddingHorizontal:18,paddingTop:28,paddingBottom:34,gap:18},
+  createHero:{padding:19,borderRadius:25,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,gap:7,shadowColor:'#123B67',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:3},
+  createKicker:{color:C.cyan,fontSize:10,fontWeight:'900',letterSpacing:2},
+  inboxRoot:{flex:1,backgroundColor:C.bg,paddingHorizontal:17,paddingTop:26,paddingBottom:16,gap:14},
+  inboxChatRoot:{paddingHorizontal:12,paddingTop:10,backgroundColor:C.bg},
+  inboxHeader:{minHeight:62,flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:C.panel,borderWidth:1,borderColor:C.border,shadowColor:'#123B67',shadowOpacity:0.07,shadowRadius:13,shadowOffset:{width:0,height:4},elevation:2},
+  inboxComposer:{flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderRadius:22,borderWidth:1,borderColor:C.border,backgroundColor:C.panel,shadowColor:'#123B67',shadowOpacity:0.06,shadowRadius:12,shadowOffset:{width:0,height:3},elevation:2},
+  settingsRoot:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='ios'?52:20},
+  settingsHeader:{paddingHorizontal:18,paddingBottom:15,borderBottomWidth:1,borderBottomColor:C.border,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:C.panel},
+  settingsScroll:{padding:18,paddingBottom:42,gap:20},
+  settingsCard:{backgroundColor:C.panel,borderRadius:23,borderWidth:1,borderColor:C.border,padding:16,gap:13,shadowColor:'#123B67',shadowOpacity:0.09,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:3},
   createPreview:{width:'100%',height:260},createVideoPreview:{width:'100%',height:220,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:8},
   createRemove:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-end'}, 
   });

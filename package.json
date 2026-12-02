@@ -42,7 +42,8 @@
     "expo-localization": "~17.0.9",
     "expo-asset": "~12.0.14",
     "expo-web-browser": "~15.0.11",
-    "expo-crypto": "~15.0.9"
+    "expo-crypto": "~15.0.9",
+    "expo-image": "~3.0.11"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
@@ -50,6 +51,11 @@
     "@types/react": "~19.1.10"
   },
   "overrides": {
+    "expo": {
+      "@expo/cli": {
+        "tar": "7.5.21"
+      }
+    },
     "image-size": "npm:image-size-next@1.2.2",
     "decode-uri-component": "0.5.1",
     "postcss": "8.5.23"

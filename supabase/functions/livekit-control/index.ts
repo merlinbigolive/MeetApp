@@ -62,7 +62,8 @@ Deno.serve(async (request) => {
   // Keep operational protections on viewer, chat, moderation, heartbeat and PK actions.
   const livekitRateLimitActions = new Set([
     "join", "moderate", "heartbeat",
-    "pk_invite", "pk_respond", "pk_join", "pk_moderate", "pk_end", "pk_inbox", "chat_join",
+    "pk_invite", "pk_respond", "pk_join", "pk_moderate", "pk_end", "pk_inbox",
+    "official_pk_create", "official_pk_respond", "official_pk_start", "official_pk_inbox", "chat_join",
   ]);
   if (livekitRateLimitActions.has(action)) {
     const { data: rateAllowed, error: rateLimitError } = await authClient.rpc(
@@ -93,6 +94,13 @@ Deno.serve(async (request) => {
         });
       }
       return boost;
+    };
+
+    const markOfficialPkUnavailable = async (requestId: string, expectedStatus: "pending" | "accepted") => {
+      const { error } = await admin.from("live_official_pk_requests")
+        .update({ status: "unavailable", ended_at: new Date().toISOString() })
+        .eq("id", requestId).eq("status", expectedStatus);
+      if (error) throw error;
     };
 
     const issueToken = async (roomName: string, canPublish: boolean, displayName?: string) => {
@@ -334,6 +342,182 @@ Deno.serve(async (request) => {
       return json({ ok: true, membership_id: membershipId });
     }
 
+    if (action === "pk_preferences_get") {
+      const { data: preferences, error } = await admin.from("user_privacy_settings")
+        .select("receive_1v1_pk_requests,receive_official_pk_requests")
+        .eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return json({
+        receive_1v1_pk_requests: preferences?.receive_1v1_pk_requests ?? true,
+        receive_official_pk_requests: preferences?.receive_official_pk_requests ?? true,
+      });
+    }
+
+    if (action === "pk_preferences_update") {
+      const key = String(body.preference || "");
+      const enabled = body.enabled;
+      if (!["receive_1v1_pk_requests", "receive_official_pk_requests"].includes(key) ||
+          typeof enabled !== "boolean") {
+        return json({ error: "Choose a valid PK request preference." }, 400);
+      }
+      const { error: ensureError } = await admin.from("user_privacy_settings")
+        .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (ensureError) throw ensureError;
+      const { error } = await admin.from("user_privacy_settings")
+        .update({ [key]: enabled, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+      if (error) throw error;
+      return json({ ok: true, preference: key, enabled });
+    }
+
+    if (action === "official_pk_create") {
+      const targetSessionId = String(body.target_session_id || "");
+      const scheduledLocalTime = String(body.scheduled_local_time || "");
+      const senderTimezone = String(body.sender_timezone || "");
+      const durationMinutes = Number(body.duration_minutes);
+      const localTimeIsValid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(scheduledLocalTime) && Number.isFinite(Date.parse(`${scheduledLocalTime}Z`));
+      if (!/^[0-9a-f-]{36}$/i.test(targetSessionId) ||
+          !localTimeIsValid ||
+          !senderTimezone || ![5, 10, 15, 30].includes(durationMinutes)) {
+        return json({ error: "Choose a live host, future date/time, valid time zone and 5, 10, 15 or 30 minute duration." }, 400);
+      }
+      const { data: ownSession, error: ownError } = await admin.from("live_sessions")
+        .select("id,user_id,provider_room_name,last_heartbeat_at")
+        .eq("user_id", user.id).eq("status", "live").maybeSingle();
+      if (ownError) throw ownError;
+      const { data: targetSession, error: targetError } = await admin.from("live_sessions")
+        .select("id,user_id,provider_room_name,last_heartbeat_at")
+        .eq("id", targetSessionId).eq("status", "live").maybeSingle();
+      if (targetError) throw targetError;
+      if (!targetSession) return json({ error: "Selected host is no longer Live." }, 409);
+      const { data: targetAccess, error: targetAccessError } = await authClient.rpc("check_live_entry", {
+        target_session_id: targetSession.id,
+      });
+      if (targetAccessError) throw targetAccessError;
+      if (!targetAccess?.[0]?.allowed) return json({ error: "You are not allowed to send an Official PK request to this creator." }, 403);
+      for (const session of [ownSession, targetSession]) {
+        if (!session?.provider_room_name ||
+            Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
+          return json({ error: "Both creators must currently be Live to schedule an Official PK." }, 409);
+        }
+        const participants = await rooms.listParticipants(session.provider_room_name);
+        const creator = participants.find((p: any) => p.identity === session.user_id);
+        if (!creator || !hasVideoTrack(creator)) {
+          return json({ error: "Both creators must have their cameras publishing to schedule an Official PK." }, 409);
+        }
+      }
+      const { data: requestId, error } = await admin.rpc("create_live_official_pk_request_server", {
+        actor_id: user.id,
+        target_session_id: targetSessionId,
+        selected_local_time: scheduledLocalTime,
+        selected_sender_timezone: senderTimezone,
+        selected_duration_minutes: durationMinutes,
+      });
+      if (error) throw error;
+      return json({ ok: true, request_id: requestId, status: "pending" });
+    }
+
+    if (action === "official_pk_inbox") {
+      const { error: expiryError } = await admin.from("live_official_pk_requests")
+        .update({ status: "expired", ended_at: new Date().toISOString() })
+        .eq("status", "pending")
+        .lte("scheduled_at", new Date().toISOString());
+      if (expiryError) throw expiryError;
+      const { data, error } = await authClient.rpc("list_my_live_official_pk_requests");
+      if (error) throw error;
+      return json({ requests: Array.isArray(data) ? data : [] });
+    }
+
+    if (action === "official_pk_respond") {
+      const requestId = String(body.request_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(requestId) || typeof body.accept !== "boolean") {
+        return json({ error: "Invalid Official PK response." }, 400);
+      }
+      if (body.accept === true) {
+        const { data: requestRow, error: requestError } = await admin.from("live_official_pk_requests")
+          .select("id,sender_id,recipient_id,sender_session_id,recipient_session_id,status")
+          .eq("id", requestId).maybeSingle();
+        if (requestError) throw requestError;
+        if (!requestRow || requestRow.recipient_id !== user.id || requestRow.status !== "pending") {
+          return json({ error: "This Official PK request is not available to your account." }, 403);
+        }
+        const { data: sessions, error: sessionsError } = await admin.from("live_sessions")
+          .select("id,user_id,status,provider_room_name,last_heartbeat_at")
+          .in("id", [requestRow.sender_session_id, requestRow.recipient_session_id]);
+        if (sessionsError) throw sessionsError;
+        if (!sessions || sessions.length !== 2) {
+          await markOfficialPkUnavailable(requestId, "pending");
+          return json({ error: "One creator's Live session has ended. Please reschedule." }, 409);
+        }
+        for (const session of sessions) {
+          if (session.status !== "live" || !session.provider_room_name ||
+              Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
+            await markOfficialPkUnavailable(requestId, "pending");
+            return json({ error: "A creator's Live session is no longer available. Please reschedule." }, 409);
+          }
+          const participants = await rooms.listParticipants(session.provider_room_name);
+          const creator = participants.find((p: any) => p.identity === session.user_id);
+          if (!creator || !hasVideoTrack(creator)) {
+            await markOfficialPkUnavailable(requestId, "pending");
+            return json({ error: "A creator is no longer publishing video. Please reschedule." }, 409);
+          }
+        }
+      }
+      const { data, error } = await admin.rpc("respond_live_official_pk_request_server", {
+        actor_id: user.id,
+        target_request_id: requestId,
+        accept_request: body.accept,
+      });
+      if (error) throw error;
+      return json({ ok: data === true, accepted: body.accept, status: data ? (body.accept ? "accepted" : "rejected") : "unavailable" });
+    }
+
+    if (action === "official_pk_start") {
+      const requestId = String(body.request_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "Invalid Official PK request." }, 400);
+      const { data: requestRow, error: requestError } = await admin.from("live_official_pk_requests")
+        .select("id,sender_id,recipient_id,sender_session_id,recipient_session_id,scheduled_at,status,battle_id")
+        .eq("id", requestId).maybeSingle();
+      if (requestError) throw requestError;
+      if (!requestRow || ![requestRow.sender_id, requestRow.recipient_id].includes(user.id)) {
+        return json({ error: "This Official PK request is not available to your account." }, 403);
+      }
+      if (requestRow.status === "started" && requestRow.battle_id) {
+        return json({ ok: true, battle_id: requestRow.battle_id, status: "started" });
+      }
+      if (requestRow.status !== "accepted" || new Date(requestRow.scheduled_at).getTime() > Date.now()) {
+        return json({ error: "This Official PK is not accepted or its scheduled time has not arrived." }, 409);
+      }
+      const { data: sessions, error: sessionsError } = await admin.from("live_sessions")
+        .select("id,user_id,status,provider_room_name,last_heartbeat_at")
+        .in("id", [requestRow.sender_session_id, requestRow.recipient_session_id]);
+      if (sessionsError) throw sessionsError;
+      if (!sessions || sessions.length !== 2) {
+        await markOfficialPkUnavailable(requestId, "accepted");
+        return json({ error: "Both creators must be Live at the scheduled time. Please reschedule." }, 409);
+      }
+      for (const session of sessions) {
+        if (session.status !== "live" || !session.provider_room_name ||
+            Date.now() - new Date(session.last_heartbeat_at).getTime() > 90_000) {
+          await markOfficialPkUnavailable(requestId, "accepted");
+          return json({ error: "A creator's Live session is no longer available. This Official PK cannot start." }, 409);
+        }
+        const participants = await rooms.listParticipants(session.provider_room_name);
+        const creator = participants.find((p: any) => p.identity === session.user_id);
+        if (!creator || !hasVideoTrack(creator)) {
+          await markOfficialPkUnavailable(requestId, "accepted");
+          return json({ error: "Both creators must be publishing video at the scheduled time. Please reschedule." }, 409);
+        }
+      }
+      const { data: battleId, error } = await admin.rpc("start_live_official_pk_server", {
+        actor_id: user.id,
+        target_request_id: requestId,
+      });
+      if (error) throw error;
+      if (!battleId) return json({ error: "A creator is unavailable or already in another PK. Please reschedule." }, 409);
+      return json({ ok: true, battle_id: battleId, status: "started" });
+    }
+
     if (action === "pk_inbox") {
       const { data, error } = await authClient.rpc("list_my_live_pk_invites");
       if (error) throw error;
@@ -343,8 +527,8 @@ Deno.serve(async (request) => {
     if (action === "pk_invite") {
       const opponentSessionId = String(body.opponent_session_id || "");
       const durationMinutes = Number(body.duration_minutes);
-      if (!/^[0-9a-f-]{36}$/i.test(opponentSessionId) || ![5, 10, 15].includes(durationMinutes)) {
-        return json({ error: "Choose a Live creator and a 5, 10 or 15 minute PK." }, 400);
+      if (!/^[0-9a-f-]{36}$/i.test(opponentSessionId) || ![3, 5, 10, 15].includes(durationMinutes)) {
+        return json({ error: "Choose a Live creator and a 3, 5, 10 or 15 minute 1V1 PK." }, 400);
       }
       const { data: ownSession, error: ownError } = await admin.from("live_sessions")
         .select("id,user_id,status,provider_room_name,last_heartbeat_at")
@@ -365,6 +549,14 @@ Deno.serve(async (request) => {
       if (opponentAccessError) throw opponentAccessError;
       if (!opponentAccess?.[0]?.allowed) {
         return json({ error: "You are not allowed to invite this creator." }, 403);
+      }
+      const { data: opponentPkPreferences, error: opponentPkPreferencesError } = await admin
+        .from("user_privacy_settings")
+        .select("receive_1v1_pk_requests")
+        .eq("user_id", opponentSession.user_id).maybeSingle();
+      if (opponentPkPreferencesError) throw opponentPkPreferencesError;
+      if (opponentPkPreferences?.receive_1v1_pk_requests === false) {
+        return json({ error: "This creator is not receiving 1V1 PK requests right now." }, 403);
       }
       const { data: globallyBlocked, error: globalBlockError } = await authClient.rpc("is_blocked_for_current_user", {
         other_user_id: opponentSession.user_id,
@@ -392,6 +584,14 @@ Deno.serve(async (request) => {
       const accept = body.accept === true;
       if (!/^[0-9a-f-]{36}$/i.test(battleId)) return json({ error: "Invalid PK invitation." }, 400);
       if (accept) {
+        const { data: ownPkPreferences, error: ownPkPreferencesError } = await admin
+          .from("user_privacy_settings")
+          .select("receive_1v1_pk_requests")
+          .eq("user_id", user.id).maybeSingle();
+        if (ownPkPreferencesError) throw ownPkPreferencesError;
+        if (ownPkPreferences?.receive_1v1_pk_requests === false) {
+          return json({ error: "Turn on 1V1 PK requests to accept this invitation." }, 403);
+        }
         const { data: battle, error: battleError } = await admin.from("live_pk_battles")
           .select("id,session_a_id,session_b_id,creator_a_id,creator_b_id,invited_by,status")
           .eq("id", battleId).maybeSingle();

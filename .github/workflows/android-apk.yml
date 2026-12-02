@@ -35,6 +35,35 @@ jobs:
       - name: Install dependencies from lockfile
         run: npm ci --no-audit --no-fund
 
+      - name: Capture exact native dependency resolution
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/dependency-diagnostics
+          cp package-lock.json artifacts/dependency-diagnostics/package-lock.json
+          npm ls --all --json > artifacts/dependency-diagnostics/npm-dependency-tree.json || true
+          node - <<'NODE'
+          const p = require('./package.json');
+          const lock = require('./package-lock.json');
+          const names = ['@livekit/react-native', '@livekit/react-native-webrtc', 'livekit-client', 'react-native', 'expo'];
+          const resolved = {};
+          for (const name of names) {
+            resolved[name] = lock.packages?.['node_modules/' + name]?.version ?? 'NOT_RESOLVED';
+          }
+          console.log(JSON.stringify({ lockfileVersion: lock.lockfileVersion, root: p.name, resolved }, null, 2));
+          require('node:fs').writeFileSync(
+            'artifacts/dependency-diagnostics/native-dependency-versions.json',
+            JSON.stringify({ lockfileVersion: lock.lockfileVersion, root: p.name, resolved }, null, 2)
+          );
+          NODE
+
+      - name: Upload dependency diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: meei-native-dependency-diagnostics
+          path: artifacts/dependency-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Validate standalone preview profile
         run: |
           node -e "const p=require('./eas.json').build.preview; if (p.developmentClient || p.android?.buildType !== 'apk') process.exit(1); console.log('Standalone APK profile confirmed (developmentClient is not enabled).')"

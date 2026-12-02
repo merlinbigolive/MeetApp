@@ -1,0 +1,14 @@
+const fs = require("fs");
+const assert = require("assert");
+const app = fs.readFileSync("App.tsx", "utf8");
+const live = fs.readFileSync("LiveBroadcastModal.tsx", "utf8");
+const catalog = fs.readFileSync("countryCatalog.ts", "utf8");
+assert(app.includes("MEEI_COUNTRY_CODES, getCountryDisplayName"));
+assert(live.includes("MEEI_COUNTRY_CODES, getCountryDisplayName"));
+assert(catalog.includes("AD AE AF") && catalog.includes("ZA ZM ZW"));
+assert(live.includes('country_filter: selectedCountryCode'));
+assert(live.includes("setPkCountryPickerVisible(true)"));
+assert(live.includes("Search country or code"));
+assert(live.includes("item.user_id !== authData.user?.id"));
+assert(live.includes("Connect"));
+console.log("1V1 PK country selector regression checks passed.");
