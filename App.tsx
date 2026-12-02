@@ -68,19 +68,9 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
-  const [ratio, setRatio] = useState(1);
-  const height = width / ratio;
   return (
-    <Pressable onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <Image
-        source={{ uri: media.uri }}
-        style={{ width, height }}
-        resizeMode="contain"
-        onLoad={event => {
-          const source = event.nativeEvent.source;
-          if (source?.width > 0 && source?.height > 0) setRatio(source.width / source.height);
-        }}
-      />
+    <Pressable onPress={onPress} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101820' }}>
+      <Image source={{ uri: media.uri }} style={{ width, height: 360 }} resizeMode="cover" />
     </Pressable>
   );
 }
@@ -88,7 +78,7 @@ function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: n
 function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
-  const available = media.filter(item => !!item.uri && !item.unavailable);
+  const available = media.filter(item => !!item.uri && !item.unavailable).slice(0, 4);
   if (!available.length) return null;
   return (
     <View style={{ width }}>
@@ -2390,17 +2380,17 @@ export default function App() {
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
+      <View style={[s.identity, { marginTop: -62, marginHorizontal: 14, paddingTop: 22, paddingBottom: 22, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#101820F2', borderWidth: 1, borderColor: '#FFFFFF20', zIndex: 2, elevation: 8 }]}>
+        <View style={s.nameLine}><Text style={[s.name, { color: '#FFFFFF', fontSize: 27, letterSpacing: -0.6 }]}>{displayName}</Text></View>
         {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
           {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
         </View>}
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
+        <Text style={[s.username, { color: '#B8C3CC', letterSpacing: 1 }]}>{profileUsername.replace(/[@#]/g, '')}</Text>
         {identityActions}
         {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
         {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
+        {!!profileBio && <Text style={[s.bio, { color: '#E0E6EB' }]}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
       </View>
