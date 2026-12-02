@@ -2396,13 +2396,14 @@ export default function App() {
   }) => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { marginTop: -72, marginHorizontal: 12, paddingTop: 20, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 26, backgroundColor: '#0B0A08F7', borderWidth: 1, borderColor: '#B99A5A88', zIndex: 2, elevation: 14, shadowColor: '#B58A3A', shadowOpacity: 0.24, shadowRadius: 22 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: 10 }}>
+      <View style={[s.identity, { marginTop: -88, marginHorizontal: 12, paddingTop: 21, paddingBottom: 20, paddingHorizontal: 20, borderRadius: 28, backgroundColor: '#101014E8', borderWidth: 1, borderColor: '#FFFFFF2B', zIndex: 2, elevation: 16, shadowColor: '#B58A3A', shadowOpacity: 0.30, shadowRadius: 26, overflow: 'hidden' }]}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 18, right: 18, height: 1, backgroundColor: '#E7D4A566' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 7, marginBottom: 10 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D6B66B' }} />
           <Text style={{ color: '#D6B66B', fontSize: 9, fontWeight: '900', letterSpacing: 2.1 }}>MEEi MEMBER PROFILE</Text>
         </View>
-        <View style={s.nameLine}><Text style={[s.name, { color: '#FFFFFF', fontSize: 30, letterSpacing: -0.9, textAlign: 'center' }]} numberOfLines={2}>{displayName}</Text></View>
-        <Text style={[s.username, { color: '#B7AA8E', letterSpacing: 1.25, marginTop: 5 }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
+        <View style={[s.nameLine, { justifyContent: 'flex-start' }]}><Text style={[s.name, { color: '#FFFFFF', fontSize: 32, letterSpacing: -0.9, textAlign: 'left' }]} numberOfLines={2}>{displayName}</Text></View>
+        <Text style={[s.username, { color: '#D0C4AB', letterSpacing: 0.55, marginTop: 5, textAlign: 'left', alignSelf: 'flex-start' }]}>@{profileUsername.replace(/[@#]/g, '')}</Text>
         {!!profilePublicUserId && <View style={{ marginTop: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20, backgroundColor: '#211B10', borderWidth: 1, borderColor: '#A8894D' }}>
           <Ionicons name="finger-print-outline" size={14} color={resolvePublicUserIdColor(profileTheme)} />
           <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 12, fontWeight: '900', letterSpacing: 0.7 }}>ID : {profilePublicUserId}</Text>
