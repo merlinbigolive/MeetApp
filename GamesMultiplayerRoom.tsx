@@ -243,7 +243,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
                       <Text style={s.tokenChoiceText}>Token {token + 1}</Text>
                       <Text style={s.muted}>{progress < 0 ? "Home" : progress === 57 ? "Finished" : "Position " + progress}</Text>
                     </Pressable>
-                  )))}
+                  ))}
                 </View>
               </>
             ) : (
