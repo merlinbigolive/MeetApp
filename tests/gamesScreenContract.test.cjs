@@ -22,6 +22,9 @@ test('Ludo and Chess remain free, fixed-size multiplayer games with text-only ch
   assert.match(screen, /FREE TO PLAY/);
   assert.match(room, /TEXT ONLY/);
   assert.match(room, /games-chat/);
+  assert.match(room, /GAME_CHAT_EMOJIS = \["😁", "😍", "🥳", "🤪", "😡", "🤬", "🧐", "👋"\]/);
+  assert.match(room, /Open emoji picker/);
+  assert.match(room, /addChatEmoji/);
   assert.doesNotMatch(room, /voice chat|voice call|audio call|microphone/i);
 });
 
