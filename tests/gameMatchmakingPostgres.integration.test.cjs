@@ -173,6 +173,16 @@ test('game matchmaking queue and match creation are private and transaction-safe
     );
   });
 
+  await t.test('a user cannot hold waiting tickets in both game queues', async () => {
+    await psql(asService(`select public.games_queue_join('${U1}', 'ludo');`));
+    await assert.rejects(
+      psql(asService(`select public.games_queue_join('${U1}', 'chess');`)),
+      /waiting ticket for another game/i,
+    );
+    const ludoLeft = await psql(asService(`select public.games_queue_leave('${U1}', 'ludo');`));
+    assert.equal(ludoLeft.stdout.trim().split(/\\r?\\n/).at(-1), 't');
+  });
+
   await t.test('leaving the queue cancels only a waiting ticket', async () => {
     const joined = await psql(asService(`select public.games_queue_join('${U1}', 'chess');`));
     assert.match(joined.stdout.trim().split(/\r?\n/).at(-1), /^[0-9a-f-]{36}$/i);
