@@ -20,6 +20,8 @@ export default function GamesScreen() {
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
   const [matchmakingSettingsVisible, setMatchmakingSettingsVisible] = useState(false);
 
+  const openGame = (kind: GameKind) => setActiveGame(kind);
+
   useEffect(() => {
     let active = true;
     if (!supabase) return () => { active = false; };
