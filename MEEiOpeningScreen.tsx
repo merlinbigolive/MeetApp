@@ -36,10 +36,13 @@ const THEME = {
 
 export interface MEEiOpeningScreenProps {
   onContinueWithGmail?: () => void;
+  onIntroComplete?: () => void;
   isSigningIn?: boolean;
 }
 
-export function useMEEiOpeningAnimations() {
+export function useMEEiOpeningAnimations(onIntroComplete?: () => void) {
+  const introCompleteRef = useRef(onIntroComplete);
+  introCompleteRef.current = onIntroComplete;
   const naughtyPhase = useRef(new Animated.Value(0)).current;
   const morphProgress = useRef(new Animated.Value(0)).current;
   const uiReveal = useRef(new Animated.Value(0)).current;
@@ -97,7 +100,9 @@ export function useMEEiOpeningAnimations() {
       Animated.timing(uiReveal, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
     ]);
     introRef.current = intro;
-    intro.start();
+    intro.start(({ finished }) => {
+      if (finished) introCompleteRef.current?.();
+    });
   };
 
   useEffect(() => {
@@ -223,8 +228,8 @@ export function PersianCatMascot({ anim, onReplay }: PersianCatMascotProps) {
   );
 }
 
-export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = false }: MEEiOpeningScreenProps) {
-  const anim = useMEEiOpeningAnimations();
+export default function MEEiOpeningScreen({ onContinueWithGmail, onIntroComplete, isSigningIn = false }: MEEiOpeningScreenProps) {
+  const anim = useMEEiOpeningAnimations(onIntroComplete);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 700;
