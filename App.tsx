@@ -20,7 +20,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { supabase } from './supabase';
 import { validateProfile } from './profileValidation';
 import { selectActiveVideo } from './videoPlayback';
-import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { buildProfileMediaUpdate, buildProfileUpdate, isMissingPublicUserIdColumn, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolveProfileThemePalette, resolvePublicUserIdColor } from './meeiTheme';
@@ -687,11 +687,28 @@ export default function App() {
         }
         setOpeningVisible(false);
         setCurrentUserId(userId);
-        const { data, error } = await supabase
+        let data: any = null;
+        let error: any = null;
+        const profileResult = await supabase
           .from('profiles')
           .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
+        data = profileResult.data;
+        error = profileResult.error;
+
+        // The Public User ID migration may not be deployed to every environment yet.
+        // Keep core profile loading available, but never invent or locally assign an ID.
+        if (error && isMissingPublicUserIdColumn(error)) {
+          console.warn('Public User ID migration is not applied; loading the core profile without that field.');
+          const coreProfileResult = await supabase
+            .from('profiles')
+            .select('username, display_name, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+            .eq('id', userId)
+            .maybeSingle();
+          data = coreProfileResult.data;
+          error = coreProfileResult.error;
+        }
         if (!active) return;
         if (error || !data) {
           console.warn('Profile details could not be loaded:', error?.message || 'No profile row found.');
