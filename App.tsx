@@ -272,7 +272,8 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
 
       const callback = ExpoLinking.parse(browserResult.url);
       const queryParams = callback.queryParams || {};
-      const fragmentParams = new URLSearchParams((callback.fragment || '').replace(/^#/, ''));
+      const fragment = browserResult.url.split('#')[1] || '';
+      const fragmentParams = new URLSearchParams(fragment);
       const readParam = (source: Record<string, unknown> | URLSearchParams, key: string): string | null => {
         const value = source instanceof URLSearchParams ? source.get(key) : source[key];
         if (typeof value === 'string' && value.length > 0) return value;
