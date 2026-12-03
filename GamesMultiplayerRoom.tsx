@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "./supabase";
 import GamesAnnouncementMarquee from "./GamesAnnouncementMarquee";
 
@@ -94,6 +94,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [userId, setUserId] = useState("");
+  const [promotionPending, setPromotionPending] = useState<{ from: string; to: string } | null>(null);
 
   const gameType = game?.toLowerCase() as "ludo" | "chess" | undefined;
   const loadSnapshot = useCallback(async (id: string) => {
@@ -203,21 +204,12 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
     if (isOwnPiece(piece)) { setSelected([row, col]); return; }
 
     const from = files[fromCol] + (8 - fromRow);
-    const submitMove = (promotion: "q" | "r" | "b" | "n" = "q") => {
-      void perform({ action: "move", from, to: square, promotion });
-    };
     const promotionRank = myColor === "white" ? 0 : 7;
     if (movingPiece.toLowerCase() === "p" && row === promotionRank) {
-      Alert.alert("Promote your pawn", "Choose the piece for promotion.", [
-        { text: "Queen", onPress: () => submitMove("q") },
-        { text: "Rook", onPress: () => submitMove("r") },
-        { text: "Bishop", onPress: () => submitMove("b") },
-        { text: "Knight", onPress: () => submitMove("n") },
-        { text: "Cancel", style: "cancel", onPress: () => setSelected(null) },
-      ]);
+      setPromotionPending({ from, to: square });
       return;
     }
-    submitMove();
+    void perform({ action: "move", from, to: square, promotion: "q" });
   };
   const ownSeat = state?.players?.findIndex((p: any) => p.userId === userId) ?? -1;
 
@@ -301,11 +293,50 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
           </ScrollView>
         )}
       </View>
+      <Modal visible={!!promotionPending} transparent animationType="fade" onRequestClose={() => setPromotionPending(null)}>
+        <View style={s.promotionOverlay}>
+          <View style={s.promotionCard}>
+            <Text style={s.promotionTitle}>Promote your pawn</Text>
+            <Text style={s.promotionHint}>Choose your new chess piece.</Text>
+            <View style={s.promotionChoices}>
+              {([
+                ["q", "Queen", "♛"],
+                ["r", "Rook", "♜"],
+                ["b", "Bishop", "♝"],
+                ["n", "Knight", "♞"],
+              ] as const).map(([promotion, label, symbol]) => (
+                <Pressable key={promotion} style={s.promotionChoice} onPress={() => {
+                  const move = promotionPending;
+                  setPromotionPending(null);
+                  setSelected(null);
+                  if (move) void perform({ action: "move", from: move.from, to: move.to, promotion });
+                }}>
+                  <Text style={s.promotionSymbol}>{symbol}</Text>
+                  <Text style={s.promotionLabel}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => { setPromotionPending(null); setSelected(null); }} style={s.promotionCancel}>
+              <Text style={s.promotionCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }
 
 const s = StyleSheet.create({
+  promotionOverlay: { flex: 1, backgroundColor: "#10213B88", justifyContent: "center", alignItems: "center", padding: 22 },
+  promotionCard: { width: "100%", maxWidth: 360, backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18, gap: 12 },
+  promotionTitle: { color: "#14233B", fontSize: 18, fontWeight: "900", textAlign: "center" },
+  promotionHint: { color: "#71819A", fontSize: 12, textAlign: "center" },
+  promotionChoices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  promotionChoice: { flex: 1, minWidth: "45%", minHeight: 76, borderWidth: 1, borderColor: "#DCE7F5", borderRadius: 13, alignItems: "center", justifyContent: "center", gap: 3 },
+  promotionSymbol: { color: "#14233B", fontSize: 25 },
+  promotionLabel: { color: "#14233B", fontSize: 11, fontWeight: "800" },
+  promotionCancel: { paddingVertical: 10, alignItems: "center" },
+  promotionCancelText: { color: "#71819A", fontSize: 12, fontWeight: "800" },
   page: { flex: 1, backgroundColor: "#F4F7FC" },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderColor: "#DCE7F5" },
   back: { width: 38, height: 38, borderRadius: 14, backgroundColor: "#EAF2FC", alignItems: "center", justifyContent: "center" },
