@@ -1,0 +1,53 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { patchTarExtractSource } = require('../scripts/patch-expo-tar8');
+
+const legacyExpoCliSource = `
+async function extractNpmTarballAsync(stream, props) {
+  const { cwd, strip, name, fileList = [], filter } = props;
+  await ensureDirectoryAsync(cwd);
+  const hash = crypto.createHash(props.checksumAlgorithm ?? "md5");
+  const transformStream = new PassThrough();
+  transformStream.on("data", (chunk) => {
+    hash.update(chunk);
+  });
+  await pipeline(
+    stream,
+    transformStream,
+    tarExtract(
+      {
+        cwd,
+        filter,
+        onentry: createEntryResolver(name),
+        strip: strip ?? 1,
+      },
+      fileList
+    )
+  );
+  return hash.digest("hex");
+}
+`;
+
+test('adapts Expo CLI tar extraction to tar v8 Web Streams without dropping hash or filters', () => {
+  const patched = patchTarExtractSource(legacyExpoCliSource);
+  assert.match(patched, /Readable\.toWeb\(stream\)/);
+  assert.match(patched, /new TransformStream/);
+  assert.match(patched, /hash\.update\(chunk\)/);
+  assert.match(patched, /onEntry: createEntryResolver\(name\)/);
+  assert.match(patched, /input,/);
+  assert.match(patched, /filter,/);
+  assert.match(patched, /fileList,/);
+  assert.doesNotMatch(patched, /await pipeline\(/);
+});
+
+test('tar v8 compatibility patch is idempotent', () => {
+  const once = patchTarExtractSource(legacyExpoCliSource);
+  assert.equal(patchTarExtractSource(once), once);
+});
+
+test('fails closed when the Expo CLI extraction implementation differs', () => {
+  assert.throws(
+    () => patchTarExtractSource('async function unrelated() {}'),
+    /refusing an unverified patch/,
+  );
+});
