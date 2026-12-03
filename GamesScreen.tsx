@@ -7,130 +7,211 @@ type Props = {
   onPlayChess: () => void;
 };
 
+function LudoArtwork() {
+  const colors = ['#FF647C', '#F4F6FC', '#F4C85A', '#F4F6FC', '#F4F6FC', '#F4F6FC', '#65D6A3', '#F4F6FC', '#69AFFF'];
+  return (
+    <View style={styles.ludoBoard}>
+      {colors.map((color, index) => (
+        <View key={index} style={[styles.ludoCell, { backgroundColor: color }]}>
+          {index === 0 || index === 2 || index === 6 || index === 8 ? (
+            <View style={[styles.ludoHome, { borderColor: color }]}>
+              <View style={styles.ludoDot} />
+            </View>
+          ) : null}
+        </View>
+      ))}
+      <View style={styles.ludoCenter}>
+        <Ionicons name="dice-outline" size={35} color="#102033" />
+      </View>
+    </View>
+  );
+}
+
+function ChessArtwork() {
+  const pieces = ['♜', '♞', '♝', '♛', '♚', '♝', '♞', '♜', '♟', '♟', '♟', '♟', '♟', '♟', '♟', '♟'];
+  return (
+    <View style={styles.chessBoard}>
+      {Array.from({ length: 64 }, (_, index) => {
+        const row = Math.floor(index / 8);
+        const col = index % 8;
+        const piece = row === 0 ? pieces[col] : row === 1 ? pieces[col + 8] : row === 6 ? '♙' : row === 7 ? ['♖', '♘', '♗', '♕', '♔', '♗', '♘', '♖'][col] : '';
+        return (
+          <View key={index} style={[styles.chessSquare, (row + col) % 2 === 0 ? styles.chessLight : styles.chessDark]}>
+            {piece ? <Text style={[styles.chessPiece, row < 2 ? styles.blackPiece : styles.whitePiece]}>{piece}</Text> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function GameCard({
+  title, subtitle, players, icon, accent, children, onPress,
+}: {
+  title: string; subtitle: string; players: string; icon: keyof typeof Ionicons.glyphMap;
+  accent: string; children: React.ReactNode; onPress: () => void;
+}) {
+  return (
+    <View style={styles.gameCard}>
+      <View style={[styles.artPanel, { backgroundColor: accent }]}>
+        <View style={styles.artGlow} />
+        {children}
+        <View style={styles.artLabel}><Text style={styles.artLabelText}>MEEi ORIGINAL</Text></View>
+      </View>
+      <View style={styles.cardContent}>
+        <View style={styles.cardTopLine}>
+          <View style={styles.titleWrap}>
+            <Text style={styles.gameTitle}>{title}</Text>
+            <Text style={styles.gameSubtitle}>{subtitle}</Text>
+          </View>
+          <View style={styles.freePill}><Text style={styles.freeText}>FREE</Text></View>
+        </View>
+        <View style={styles.cardMeta}>
+          <View style={styles.metaItem}>
+            <Ionicons name="people-outline" size={15} color="#9FB0C7" />
+            <Text style={styles.metaText}>{players}</Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#9FB0C7" />
+            <Text style={styles.metaText}>Text chat</Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Ionicons name={icon} size={15} color="#9FB0C7" />
+            <Text style={styles.metaText}>Online</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.playButton, pressed && styles.playPressed]}>
+          <Text style={styles.playButtonText}>Play Now</Text>
+          <Ionicons name="arrow-forward" size={18} color="#07111E" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
+        <View style={styles.topBar}>
+          <View style={styles.brandMark}><Ionicons name="game-controller" size={22} color="#B9E2FF" /></View>
+          <View style={styles.topBadge}><View style={styles.statusDot} /><Text style={styles.topBadgeText}>PLAY ZONE</Text></View>
+        </View>
+
+        <View style={styles.hero}>
+          <Text style={styles.eyebrow}>WELCOME TO</Text>
+          <Text style={styles.pageTitle}>MEEi Games</Text>
+          <Text style={styles.heroCopy}>A little friendly competition makes every connection more fun.</Text>
+        </View>
+
+        <View style={styles.promiseStrip}>
+          <View style={styles.promiseIcon}><Ionicons name="shield-checkmark" size={17} color="#83E0BA" /></View>
+          <View style={styles.promiseTextWrap}>
+            <Text style={styles.promiseTitle}>100% Free to play</Text>
+            <Text style={styles.promiseSub}>No diamonds · No entry fees · No betting</Text>
+          </View>
+          <Ionicons name="checkmark-circle" size={19} color="#83E0BA" />
+        </View>
+
+        <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.title}>MEEi Games</Text>
-            <Text style={styles.subtitle}>Play together. Keep it friendly.</Text>
+            <Text style={styles.sectionTitle}>Pick your game</Text>
+            <Text style={styles.sectionSubtitle}>Choose a table and make your move</Text>
           </View>
-          <View style={styles.headerIcon}>
-            <Ionicons name="game-controller-outline" size={23} color="#A8D8FF" />
-          </View>
+          <View style={styles.countPill}><Text style={styles.countText}>02 GAMES</Text></View>
         </View>
 
-        <View style={styles.notice}>
-          <Ionicons name="shield-checkmark-outline" size={17} color="#8BD7B5" />
-          <Text style={styles.noticeText}>Free to play · No Diamonds · No betting · No voice calls</Text>
-        </View>
+        <GameCard
+          title="Ludo"
+          subtitle="Roll the dice. Race to home."
+          players="4 players"
+          icon="dice-outline"
+          accent="#182A3C"
+          onPress={onPlayLudo}
+        >
+          <LudoArtwork />
+        </GameCard>
 
-        <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>Choose a game</Text>
-          <Text style={styles.sectionHint}>Two games, one place</Text>
-        </View>
+        <GameCard
+          title="Chess"
+          subtitle="Think ahead. Own the board."
+          players="2 players"
+          icon="trophy-outline"
+          accent="#202B3A"
+          onPress={onPlayChess}
+        >
+          <ChessArtwork />
+        </GameCard>
 
-        <View style={styles.gameCard}>
-          <View style={[styles.art, styles.ludoArt]}>
-            <View style={styles.ludoGrid}>
-              <View style={[styles.ludoCell, { backgroundColor: '#FF647C' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#F5C85B' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
-              <View style={[styles.ludoCenter]}><Ionicons name="grid-outline" size={31} color="#172033" /></View>
-              <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#65D6A3' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
-              <View style={[styles.ludoCell, { backgroundColor: '#68A9FF' }]} />
-            </View>
-          </View>
-          <View style={styles.cardBody}>
-            <View style={styles.cardTitleRow}>
-              <Text style={styles.gameTitle}>Ludo</Text>
-              <Text style={styles.freeTag}>FREE</Text>
-            </View>
-            <Text style={styles.description}>Bring four players together for a classic Ludo match.</Text>
-            <View style={styles.metaRow}>
-              <View style={styles.metaItem}><Ionicons name="people-outline" size={15} color="#A8B7CC" /><Text style={styles.metaText}>4 players</Text></View>
-              <View style={styles.metaItem}><Ionicons name="chatbubble-ellipses-outline" size={15} color="#A8B7CC" /><Text style={styles.metaText}>Text chat</Text></View>
-            </View>
-            <Pressable accessibilityRole="button" onPress={onPlayLudo} style={({ pressed }) => [styles.playButton, pressed && styles.pressed]}>
-              <Text style={styles.playText}>Play Now</Text><Ionicons name="arrow-forward" size={17} color="#07111E" />
-            </Pressable>
+        <View style={styles.rulesCard}>
+          <View style={styles.rulesIcon}><Ionicons name="chatbubbles-outline" size={19} color="#A8D8FF" /></View>
+          <View style={styles.rulesCopy}>
+            <Text style={styles.rulesTitle}>Play fair. Stay connected.</Text>
+            <Text style={styles.rulesText}>Text chat is available in matches. Voice and video calls are not part of MEEi Games.</Text>
           </View>
         </View>
-
-        <View style={styles.gameCard}>
-          <View style={[styles.art, styles.chessArt]}>
-            <View style={styles.chessBoard}>
-              {Array.from({ length: 16 }, (_, i) => (
-                <View key={i} style={[styles.chessSquare, (Math.floor(i / 4) + i % 4) % 2 === 0 ? styles.chessLight : styles.chessDark]}>
-                  {i === 1 || i === 2 ? <Text style={{ fontSize: 24, color: "#182337", fontWeight: "900" }}>♞</Text> : null}
-                  {i === 13 || i === 14 ? <Text style={{ fontSize: 23, color: "#E9F1FF", fontWeight: "900" }}>♟</Text> : null}
-                </View>
-              ))}
-            </View>
-          </View>
-          <View style={styles.cardBody}>
-            <View style={styles.cardTitleRow}>
-              <Text style={styles.gameTitle}>Chess</Text>
-              <Text style={styles.freeTag}>FREE</Text>
-            </View>
-            <Text style={styles.description}>Challenge one opponent in a focused game of strategy.</Text>
-            <View style={styles.metaRow}>
-              <View style={styles.metaItem}><Ionicons name="people-outline" size={15} color="#A8B7CC" /><Text style={styles.metaText}>2 players</Text></View>
-              <View style={styles.metaItem}><Ionicons name="chatbubble-ellipses-outline" size={15} color="#A8B7CC" /><Text style={styles.metaText}>Text chat</Text></View>
-            </View>
-            <Pressable accessibilityRole="button" onPress={onPlayChess} style={({ pressed }) => [styles.playButton, pressed && styles.pressed]}>
-              <Text style={styles.playText}>Play Now</Text><Ionicons name="arrow-forward" size={17} color="#07111E" />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.footer}>
-          <Ionicons name="information-circle-outline" size={17} color="#8FA3BD" />
-          <Text style={styles.footerText}>Online matchmaking and live rooms will activate after the secure game backend is connected. No fake opponents or demo matches.</Text>
-        </View>
+        <Text style={styles.footer}>MEEi GAMES  ·  GOOD GAMES, GOOD CONNECTIONS</Text>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0B0D14' },
-  content: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 28, gap: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
-  title: { color: '#F4F7FC', fontSize: 25, fontWeight: '900', letterSpacing: -0.5 },
-  subtitle: { color: '#9BA9BD', fontSize: 12, marginTop: 5 },
-  headerIcon: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#152235', borderWidth: 1, borderColor: '#263D58', alignItems: 'center', justifyContent: 'center' },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 13, backgroundColor: '#10221F', borderWidth: 1, borderColor: '#24473F' },
-  noticeText: { color: '#B9D8CE', fontSize: 11, fontWeight: '700', flexShrink: 1 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 3 },
-  sectionTitle: { color: '#F4F7FC', fontSize: 17, fontWeight: '900' },
-  sectionHint: { color: '#8593A8', fontSize: 11 },
-  gameCard: { overflow: 'hidden', borderRadius: 20, backgroundColor: '#121925', borderWidth: 1, borderColor: '#263246' },
-  art: { height: 148, alignItems: 'center', justifyContent: 'center' },
-  ludoArt: { backgroundColor: '#192337' },
-  ludoGrid: { width: 114, height: 114, borderRadius: 14, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', borderWidth: 3, borderColor: '#E8EEF8' },
-  ludoCell: { width: '33.333%', height: '33.333%' },
-  ludoCenter: { position: 'absolute', width: 38, height: 38, borderRadius: 12, backgroundColor: '#E8EEF8', top: 35, left: 35, alignItems: 'center', justifyContent: 'center' },
-  chessArt: { backgroundColor: '#1D2939' },
-  chessBoard: { width: 116, height: 116, flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: '#E7EDF7', borderRadius: 5, overflow: 'hidden' },
-  chessSquare: { width: '25%', height: '25%', alignItems: 'center', justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: '#080D16' },
+  content: { paddingHorizontal: 17, paddingTop: 14, paddingBottom: 34, gap: 17 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandMark: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#14263A', borderWidth: 1, borderColor: '#294560', alignItems: 'center', justifyContent: 'center' },
+  topBadge: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#14251F', borderColor: '#29483B', borderWidth: 1, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 30 },
+  statusDot: { width: 6, height: 6, borderRadius: 4, backgroundColor: '#83E0BA' },
+  topBadgeText: { color: '#A9DCC8', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  hero: { paddingTop: 5, paddingBottom: 1, gap: 5 },
+  eyebrow: { color: '#83BDE8', fontSize: 10, fontWeight: '900', letterSpacing: 2 },
+  pageTitle: { color: '#F5F8FE', fontSize: 31, fontWeight: '900', letterSpacing: -1 },
+  heroCopy: { color: '#9BAAC0', fontSize: 12, lineHeight: 18, maxWidth: 300 },
+  promiseStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 15, backgroundColor: '#10231F', borderWidth: 1, borderColor: '#25483D' },
+  promiseIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#19372F', alignItems: 'center', justifyContent: 'center' },
+  promiseTextWrap: { flex: 1, gap: 2 },
+  promiseTitle: { color: '#C8F0DF', fontSize: 12, fontWeight: '900' },
+  promiseSub: { color: '#91BBAA', fontSize: 10 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
+  sectionTitle: { color: '#F4F7FC', fontSize: 18, fontWeight: '900' },
+  sectionSubtitle: { color: '#8798AE', fontSize: 10, marginTop: 3 },
+  countPill: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, backgroundColor: '#17263A', borderWidth: 1, borderColor: '#2A405B' },
+  countText: { color: '#A9CFF0', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  gameCard: { borderRadius: 21, overflow: 'hidden', backgroundColor: '#111A27', borderWidth: 1, borderColor: '#26374C' },
+  artPanel: { height: 160, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  artGlow: { position: 'absolute', width: 220, height: 130, borderRadius: 110, backgroundColor: '#456B8C', opacity: 0.17, transform: [{ rotate: '-18deg' }] },
+  artLabel: { position: 'absolute', right: 12, top: 12, backgroundColor: 'rgba(5,12,22,0.62)', borderWidth: 1, borderColor: '#50647A', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 7 },
+  artLabelText: { color: '#C3D4E8', fontSize: 8, fontWeight: '900', letterSpacing: 1.1 },
+  ludoBoard: { width: 118, height: 118, borderWidth: 3, borderColor: '#E7EEF8', borderRadius: 13, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', elevation: 7 },
+  ludoCell: { width: '33.333%', height: '33.333%', alignItems: 'center', justifyContent: 'center' },
+  ludoHome: { width: 22, height: 22, borderWidth: 2, borderRadius: 7, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  ludoDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#27384D' },
+  ludoCenter: { position: 'absolute', left: 39, top: 39, width: 34, height: 34, borderRadius: 11, backgroundColor: '#F4F7FC', alignItems: 'center', justifyContent: 'center' },
+  chessBoard: { width: 128, height: 128, borderWidth: 2, borderColor: '#E7EEF8', borderRadius: 5, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', elevation: 7 },
+  chessSquare: { width: '12.5%', height: '12.5%', alignItems: 'center', justifyContent: 'center' },
   chessLight: { backgroundColor: '#DCE6F3' },
   chessDark: { backgroundColor: '#66809D' },
-  cardBody: { padding: 16, gap: 10 },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  gameTitle: { color: '#F4F7FC', fontSize: 20, fontWeight: '900' },
-  freeTag: { color: '#9CE5C5', fontSize: 10, fontWeight: '900', letterSpacing: 1, backgroundColor: '#17372F', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  description: { color: '#A8B7CC', fontSize: 12, lineHeight: 18 },
-  metaRow: { flexDirection: 'row', gap: 18, marginTop: 1 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { color: '#A8B7CC', fontSize: 11, fontWeight: '600' },
-  playButton: { marginTop: 5, minHeight: 46, borderRadius: 13, backgroundColor: '#A8D8FF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
-  playText: { color: '#07111E', fontSize: 13, fontWeight: '900' },
-  footer: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingTop: 3 },
-  footerText: { flex: 1, color: '#8FA3BD', fontSize: 11, lineHeight: 17 },
+  chessPiece: { fontSize: 13, fontWeight: '900', includeFontPadding: false },
+  blackPiece: { color: '#172337' },
+  whitePiece: { color: '#FFFFFF', textShadowColor: '#26364A', textShadowRadius: 2 },
+  cardContent: { padding: 15, gap: 12 },
+  cardTopLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleWrap: { gap: 3 },
+  gameTitle: { color: '#F4F7FC', fontSize: 21, fontWeight: '900' },
+  gameSubtitle: { color: '#9AAAC0', fontSize: 11 },
+  freePill: { backgroundColor: '#17382F', borderWidth: 1, borderColor: '#2D6552', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 6 },
+  freeText: { color: '#9DE7C6', fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
+  cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  metaText: { color: '#A4B4C9', fontSize: 10, fontWeight: '700' },
+  playButton: { minHeight: 46, borderRadius: 13, backgroundColor: '#A8D8FF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  playPressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
+  playButtonText: { color: '#07111E', fontSize: 13, fontWeight: '900' },
+  rulesCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 13, borderRadius: 15, backgroundColor: '#121E2D', borderWidth: 1, borderColor: '#253A51' },
+  rulesIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#1A3048', alignItems: 'center', justifyContent: 'center' },
+  rulesCopy: { flex: 1, gap: 4 },
+  rulesTitle: { color: '#DDEBFA', fontSize: 11, fontWeight: '900' },
+  rulesText: { color: '#95A8BF', fontSize: 10, lineHeight: 16 },
+  footer: { color: '#667990', fontSize: 8, fontWeight: '900', letterSpacing: 1.3, textAlign: 'center', marginTop: 1 },
 });
