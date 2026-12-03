@@ -8,6 +8,9 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#4B26F5"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.meetapp.social",
