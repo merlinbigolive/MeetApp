@@ -13,6 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 const THEME = {
   // Preserve the existing Gemini-supplied background colour.
   bgPrimary: '#4B26F5',
+  bgGlow: '#6E4CFF',
   meeWhite: '#FFFFFF',
   taglineColor: 'rgba(255, 255, 255, 0.88)',
   buttonBg: '#FFFFFF',
@@ -29,13 +30,25 @@ export default function MEEiOpeningScreen({
   onContinueWithGmail,
   isSigningIn = false,
 }: MEEiOpeningScreenProps) {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 700;
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={THEME.bgPrimary} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.ambientGlow,
+          {
+            top: height * 0.18,
+            width: Math.min(width * 0.72, 300),
+            height: Math.min(width * 0.72, 300),
+            borderRadius: Math.min(width * 0.72, 300) / 2,
+          },
+        ]}
+      />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View
           style={[
@@ -80,7 +93,13 @@ export default function MEEiOpeningScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: THEME.bgPrimary },
-  safeArea: { flex: 1, paddingHorizontal: 26 },
+  ambientGlow: {
+    position: 'absolute',
+    alignSelf: 'center',
+    backgroundColor: THEME.bgGlow,
+    opacity: 0.4,
+  },
+  safeArea: { flex: 1, zIndex: 2, paddingHorizontal: 26 },
   centerStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   brandBlock: { width: '100%', alignItems: 'center' },
   logoMee: {
