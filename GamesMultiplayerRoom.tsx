@@ -149,7 +149,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
     if (!roomId) return;
     void loadSnapshot(roomId); void loadChat(roomId);
     const poll = setInterval(() => { void loadSnapshot(roomId); void loadChat(roomId); }, 1800);
-    const channel = supabase?.channel("game-room:" + roomId)
+    const channel = supabase?.channel("game-room:" + roomId, { config: { private: true } })
       .on("broadcast", { event: "game_update" }, () => { void loadSnapshot(roomId); })
       .subscribe();
     return () => { clearInterval(poll); if (channel) void supabase?.removeChannel(channel); };
