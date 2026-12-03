@@ -10,7 +10,7 @@ const action = readFileSync(join(root, 'supabase/functions/games-action/index.ts
 const matchmaking = readFileSync(join(root, 'supabase/functions/games-matchmaking/index.ts'), 'utf8');
 
 test('Games page keeps the approved upper-left MEEi Games heading and only Ludo and Chess cards', () => {
-  assert.match(screen, /<Text style=\{styles\.title\}>MEEi Games<\/Text>/);
+  assert.match(screen, /<Text style=\{styles\.title\}><Text style=\{styles\.brandWord\}>MEEi<\/Text> Games<\/Text>/);
   assert.match(screen, /setActiveGame\('Ludo'\)/);
   assert.match(screen, /setActiveGame\('Chess'\)/);
   assert.doesNotMatch(screen, /PLAY TOGETHER|Choose a game and invite your friends\./);
