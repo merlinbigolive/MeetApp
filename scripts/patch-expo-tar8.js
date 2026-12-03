@@ -91,8 +91,9 @@ function main() {
 
   const original = fs.readFileSync(cliFile, 'utf8');
   const patched = patchTarExtractSource(original);
-  const markerAt = patched.indexOf('MEEI_TAR8_COMPAT');
-  if (markerAt >= 0) console.log('Patched Expo CLI extraction snippet:\\n' + patched.slice(markerAt - 120, markerAt + 1000));
+  const patchedLines = patched.split(/\\r?\\n/);
+  const markerLine = patchedLines.findIndex(line => line.includes('MEEI_TAR8_COMPAT'));
+  if (markerLine >= 0) console.log('Patched Expo CLI extraction snippet:\\n' + patchedLines.slice(Math.max(0, markerLine - 5), markerLine + 22).join('\\n'));
   if (patched !== original) {
     fs.writeFileSync(cliFile, patched);
     console.log('Applied Expo CLI tar v8 Web Streams compatibility patch (tar ' + tarVersion + ').');
