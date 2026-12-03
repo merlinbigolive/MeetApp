@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/meei-premium-profile-rebuild
+      - fix/meei-opening-google-auth-safe-area
 
 permissions:
   contents: read
