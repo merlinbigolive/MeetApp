@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, G } from 'react-native-svg';
 
 const THEME = {
   bgPrimary: '#4B26F5',
@@ -173,20 +173,60 @@ interface PersianCatMascotProps {
 
 export function PersianCatMascot({ anim, onReplay }: PersianCatMascotProps) {
   return (
-    <Pressable onPress={onReplay} accessibilityRole="button" accessibilityLabel="Replay naughty MeMu kitten intro">
+    <Pressable onPress={onReplay} accessibilityRole="button" accessibilityLabel="Replay naughty Persian cat intro">
       <Animated.View style={[styles.catContainer, { transform: [
         { translateY: Animated.add(anim.catTranslateY, anim.floatAnim) },
-        { translateX: anim.pupilShiftX },
-        { translateX: anim.pawSwipeAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
         { scale: anim.catScale },
         { rotate: anim.headRotate },
       ] }]}>
-        <Animated.Image
-          source={require('./assets/meemu_kitten.webp')}
-          resizeMode="contain"
-          style={styles.catImage}
-          accessibilityLabel="MeMu white kitten mascot"
-        />
+        <Animated.View style={[styles.svgLayer, { opacity: anim.persianFurDetailsOpacity }]}>
+          <Svg width={200} height={200} viewBox="0 0 200 200">
+            <Path d="M 148 142 C 178 134, 184 96, 162 84 C 150 78, 142 90, 152 100 C 160 108, 156 124, 140 130 Z" fill={THEME.persianCreamShade} />
+            <Path d="M 48 76 L 40 36 C 39 30, 46 27, 51 31 L 78 52 Z" fill={THEME.persianCream} />
+            <Path d="M 51 69 L 46 41 L 70 56 Z" fill={THEME.persianInnerEar} />
+            <Path d="M 152 76 L 160 36 C 161 30, 154 27, 149 31 L 122 52 Z" fill={THEME.persianCream} />
+            <Path d="M 149 69 L 154 41 L 130 56 Z" fill={THEME.persianInnerEar} />
+            <Ellipse cx="100" cy="108" rx="66" ry="56" fill={THEME.persianCream} />
+            <Ellipse cx="100" cy="144" rx="52" ry="24" fill={THEME.persianCreamShade} />
+            <Ellipse cx="54" cy="116" rx="11" ry="6.5" fill={THEME.persianCheekBlush} opacity={0.75} />
+            <Ellipse cx="146" cy="116" rx="11" ry="6.5" fill={THEME.persianCheekBlush} opacity={0.75} />
+            <G stroke={THEME.persianWhisker} strokeWidth="2.4" strokeLinecap="round">
+              <Path d="M 40 105 L 16 100" /><Path d="M 40 113 L 15 115" />
+              <Path d="M 160 105 L 184 100" /><Path d="M 160 113 L 185 115" />
+            </G>
+          </Svg>
+        </Animated.View>
+        <View style={styles.faceFeatures}>
+          <View style={styles.eyesRow}>
+            {[anim.leftEyeScaleY, anim.rightEyeScaleY].map((eyeScale, index) => (
+              <Animated.View key={index} style={[styles.bigBlueEye, { transform: [{ scaleY: eyeScale }] }]}>
+                <View style={styles.blueIris}>
+                  <Animated.View style={[styles.darkPupil, { transform: [
+                    { translateX: anim.pupilShiftX }, { translateY: anim.pupilShiftY },
+                  ] }]}>
+                    <View style={styles.eyeCatchlightBig} /><View style={styles.eyeCatchlightSmall} />
+                  </Animated.View>
+                </View>
+              </Animated.View>
+            ))}
+          </View>
+          <View style={styles.noseMouthStack}>
+            <Svg width={48} height={26} viewBox="0 0 48 26">
+              <Ellipse cx="24" cy="7" rx="5.5" ry="4" fill={THEME.tinyPinkNose} />
+              <Circle cx="22.3" cy="5.8" r="1.5" fill={THEME.tinyPinkNoseHighlight} />
+              <Path d="M 17 14.5 Q 20.5 19.5 24 14 Q 27.5 19.5 31 14.5" fill="none" stroke="#4A3F35" strokeWidth="2.4" strokeLinecap="round" />
+            </Svg>
+            <Animated.View style={[styles.tongueBlep, { opacity: anim.blepAnim, transform: [
+              { translateY: anim.blepTranslateY }, { scale: anim.blepScale },
+            ] }]} />
+          </View>
+        </View>
+        <Animated.View pointerEvents="none" style={[styles.naughtyPaw, { opacity: anim.pawSwipeAnim, transform: [
+          { translateX: anim.pawTranslateX }, { translateY: anim.pawTranslateY }, { rotate: anim.pawRotate },
+        ] }]}>
+          <View style={styles.pawPadMain} />
+          <View style={styles.toeBeansRow}><View style={styles.toeBean} /><View style={styles.toeBean} /><View style={styles.toeBean} /></View>
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
