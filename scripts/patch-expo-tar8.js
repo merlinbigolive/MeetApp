@@ -4,7 +4,8 @@ const path = require('node:path');
 function patchTarExtractSource(source) {
   if (source.includes('MEEI_TAR8_COMPAT')) return source;
 
-  const blockStart = source.indexOf('const transformStream = new PassThrough();');
+  const blockMatch = source.match(/const transformStream = new (?:[\\w$]+\\.)?PassThrough\\(\\);/);
+  const blockStart = blockMatch ? blockMatch.index : -1;
   if (blockStart === -1) {
     // A newer Expo CLI may already use the tar v8 Web Streams API.
     if (source.includes('input:') && source.includes('Readable.toWeb')) return source;
