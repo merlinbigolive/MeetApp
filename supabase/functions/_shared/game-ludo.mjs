@@ -103,6 +103,6 @@ export function applyLudoAction(inputState, actorUserId, action, randomUint32 = 
   state.status = won ? "completed" : "active";
   state.dice = null;
   if (!won && dice !== 6 && !captured) nextTurn(state);
-  else if (!won) state.consecutiveSixes = 0;
+  else if (!won && dice !== 6) state.consecutiveSixes = 0;
   return { state, result: { captured, won, nextTurnUserId: state.players[state.turn]?.userId || null } };
 }
