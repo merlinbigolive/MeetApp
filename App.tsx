@@ -257,7 +257,11 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
   }, []);
 
   const handleGoogleSignIn = async () => {
-    if (!supabase || googleSignInLock.current) return;
+    if (googleSignInLock.current) return;
+    if (!supabase) {
+      Alert.alert('Sign-in unavailable', 'MEEi secure sign-in is not configured on this build. Please try again after the app setup is completed.');
+      return;
+    }
     googleSignInLock.current = true;
     setGoogleSigningIn(true);
     try {
