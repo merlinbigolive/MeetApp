@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import GamesMarqueeAdminPanel from './GamesMarqueeAdminPanel';
 import GamesBirthdaySettings from './GamesBirthdaySettings';
+import GamesMatchmakingSettings from './GamesMatchmakingSettings';
 import GamesMultiplayerRoom from './GamesMultiplayerRoom';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -17,6 +18,7 @@ export default function GamesScreen() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPanelVisible, setAdminPanelVisible] = useState(false);
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
+  const [matchmakingSettingsVisible, setMatchmakingSettingsVisible] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +44,9 @@ export default function GamesScreen() {
         </View>
 
         <View style={styles.utilityRow}>
+          <Pressable onPress={() => setMatchmakingSettingsVisible(true)} style={styles.utilityButton}>
+            <Text style={styles.utilityText}>⚖️ Matchmaking preferences</Text>
+          </Pressable>
           <Pressable onPress={() => setBirthdaySettingsVisible(true)} style={styles.utilityButton}>
             <Text style={styles.utilityText}>🎂 Birthday settings</Text>
           </Pressable>
@@ -107,6 +112,7 @@ export default function GamesScreen() {
 
       <GamesMarqueeAdminPanel visible={adminPanelVisible} onClose={() => setAdminPanelVisible(false)} />
       <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
+      <GamesMatchmakingSettings visible={matchmakingSettingsVisible} onClose={() => setMatchmakingSettingsVisible(false)} />
 
       <GamesMultiplayerRoom game={activeGame} onClose={() => setActiveGame(null)} />
     </View>
