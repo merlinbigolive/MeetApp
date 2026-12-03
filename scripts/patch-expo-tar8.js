@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 function patchTarExtractSource(source) {
   if (source.includes('MEEI_TAR8_COMPAT')) return source;
@@ -84,6 +85,7 @@ function main() {
 
   const tarVersion = findTarPackageVersion(path.dirname(cliFile));
   const tarMajor = Number.parseInt(String(tarVersion).split('.')[0], 10);
+  const nodeMajor = Number.parseInt(process.versions.node.split('.')[0], 10);
   if (tarMajor < 8) {
     console.log('Expo CLI tar compatibility patch not needed; installed tar is ' + tarVersion + '.');
     return;
@@ -91,15 +93,17 @@ function main() {
   if (tarMajor !== 8) {
     throw new Error('Unsupported tar major version ' + tarVersion + '; review Expo CLI extraction compatibility.');
   }
+  if (nodeMajor < 22) {
+    throw new Error('tar v8 requires Node 22 or newer; current Node is ' + process.versions.node + '.');
+  }
 
   const original = fs.readFileSync(cliFile, 'utf8');
   const patched = patchTarExtractSource(original);
-  const patchedLines = patched.split('\n');
-  const markerLine = patchedLines.findIndex(line => line.includes('MEEI_TAR8_COMPAT'));
-  if (markerLine >= 0) console.log('Patched Expo CLI extraction snippet:\n' + patchedLines.slice(Math.max(0, markerLine - 5), markerLine + 22).join('\n'));
+  // Parse-check the real installed Expo CLI file before writing it.
+  new vm.Script(patched, { filename: cliFile });
   if (patched !== original) {
     fs.writeFileSync(cliFile, patched);
-    console.log('Applied Expo CLI tar v8 Web Streams compatibility patch (tar ' + tarVersion + ').');
+    console.log('Applied and syntax-checked Expo CLI tar v8 Web Streams compatibility patch (tar ' + tarVersion + ').');
   } else {
     console.log('Expo CLI already uses the tar v8-compatible extraction API (tar ' + tarVersion + ').');
   }
