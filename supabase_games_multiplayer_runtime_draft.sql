@@ -181,3 +181,27 @@ revoke all on function public.games_apply_action(uuid, uuid, bigint, jsonb, json
 grant execute on function public.games_initialize_room(uuid, uuid) to service_role;
 grant execute on function public.games_get_room_snapshot(uuid, uuid) to service_role;
 grant execute on function public.games_apply_action(uuid, uuid, bigint, jsonb, jsonb) to service_role;
+
+
+-- Private Realtime broadcast receive policy. Clients can receive only
+-- notification events for rooms where their authenticated user is an active member.
+drop policy if exists "MEEi game members can receive game updates" on realtime.messages;
+create policy "MEEi game members can receive game updates"
+on realtime.messages
+for select
+to authenticated
+using (
+  extension = 'broadcast'
+  and realtime.topic() like 'game-room:%'
+  and exists (
+    select 1
+    from private.game_room_players rp
+    where rp.room_id = case
+      when split_part(realtime.topic(), ':', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      then split_part(realtime.topic(), ':', 2)::uuid
+      else null
+    end
+      and rp.user_id = auth.uid()
+      and rp.left_at is null
+  )
+);
