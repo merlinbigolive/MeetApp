@@ -36,12 +36,17 @@ function applyChessAction(stateInput: Record<string, unknown>, actorUserId: stri
   const color = chess.turn();
   const currentPlayer = players.find(player => player.color === (color === "w" ? "white" : "black"));
   if (!currentPlayer || currentPlayer.userId !== actorUserId) throw new Error("It is not your turn.");
-  const move = chess.move({
-    from: action.from,
-    to: action.to,
-    ...(action.promotion === "q" || action.promotion === "r" || action.promotion === "b" || action.promotion === "n"
-      ? { promotion: action.promotion } : {}),
-  });
+  let move;
+  try {
+    move = chess.move({
+      from: action.from,
+      to: action.to,
+      ...(action.promotion === "q" || action.promotion === "r" || action.promotion === "b" || action.promotion === "n"
+        ? { promotion: action.promotion } : {}),
+    });
+  } catch {
+    throw new Error("That is not a legal chess move.");
+  }
   if (!move) throw new Error("That is not a legal chess move.");
   const isOver = chess.isGameOver();
   const checkmate = chess.isCheckmate();
