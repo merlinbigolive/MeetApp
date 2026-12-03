@@ -14,7 +14,6 @@ function Root() {
   const [openingVisible, setOpeningVisible] = useState(true);
   const [hasSession, setHasSession] = useState(false);
   const [sessionResolved, setSessionResolved] = useState(false);
-  const [introCompleted, setIntroCompleted] = useState(false);
 
   useEffect(() => {
     if (!supabase) { setSessionResolved(true); return; }
@@ -35,9 +34,11 @@ function Root() {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
+  // Existing signed-in users should enter the app without being trapped
+  // behind the Gmail welcome screen on every launch.
   useEffect(() => {
-    if (sessionResolved && hasSession && introCompleted) setOpeningVisible(false);
-  }, [sessionResolved, hasSession, introCompleted]);
+    if (sessionResolved && hasSession) setOpeningVisible(false);
+  }, [sessionResolved, hasSession]);
 
   return (
     <SafeAreaProvider>
@@ -46,7 +47,6 @@ function Root() {
         {openingVisible && (
           <MEEiOpeningExperience
             onComplete={() => setOpeningVisible(false)}
-            onIntroComplete={() => setIntroCompleted(true)}
           />
         )}
       </View>
