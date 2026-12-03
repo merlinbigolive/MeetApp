@@ -35,12 +35,7 @@ export default function GamesScreen() {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.kicker}>PLAY TOGETHER</Text>
-            <Text style={styles.title}>MEEi Games</Text>
-            <Text style={styles.subtitle}>Choose a game and invite your friends.</Text>
-          </View>
-          <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>MEEi</Text></View>
+          <Text style={styles.title}>MEEi Games</Text>
         </View>
 
         <View style={styles.utilityRow}>
@@ -123,11 +118,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F4F7FC' },
   content: { padding: 17, paddingTop: 26, paddingBottom: 30, gap: 17 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
-  kicker: { color: '#3B7EC9', fontSize: 10, fontWeight: '900', letterSpacing: 2 },
   title: { color: COLORS.ink, fontSize: 32, fontWeight: '900', marginTop: 3 },
-  subtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
-  headerBadge: { width: 52, height: 52, borderRadius: 17, backgroundColor: COLORS.navy, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#49658C' },
-  headerBadgeText: { color: '#DCEBFF', fontSize: 15, fontWeight: '900', letterSpacing: 1.5 },
   utilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   utilityButton: { backgroundColor: '#EAF2FC', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
   utilityText: { color: '#2B6EB8', fontSize: 10, fontWeight: '900' },
