@@ -18,7 +18,7 @@ const M4 = '20000000-0000-4000-8000-000000000006';
 const U1 = '20000000-0000-4000-8000-000000000007';
 
 async function psql(sql, options = {}) {
-  const args = ['-X', '-v', 'ON_ERROR_STOP=1', '--dbname', databaseUrl];
+  const args = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--dbname', databaseUrl];
   if (options.file) args.push('-f', options.file);
   else args.push('-A', '-t', '-c', sql);
   return execFileAsync('psql', args, { env: process.env, maxBuffer: 4 * 1024 * 1024 });
@@ -180,7 +180,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
       /waiting ticket for another game/i,
     );
     const ludoLeft = await psql(asService(`select public.games_queue_leave('${U1}', 'ludo');`));
-    assert.equal(ludoLeft.stdout.trim().split(/\\r?\\n/).at(-1), 't');
+    assert.equal(ludoLeft.stdout.trim().split(/\r?\n/).at(-1), 't');
   });
 
   await t.test('leaving the queue cancels only a waiting ticket', async () => {
