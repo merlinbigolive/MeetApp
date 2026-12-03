@@ -459,13 +459,10 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
             backgroundColor: '#EAF6FF',
           }}
         />
-        <View style={{ width: '100%', minHeight: mascotHeight * 0.8, justifyContent: 'flex-start' }}>
+        <View style={{ width: '100%', height: mascotHeight, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View
             pointerEvents="none"
             style={{
-              position: 'absolute',
-              right: -18,
-              top: compact ? 0 : 8,
               width: mascotWidth,
               height: mascotHeight,
               opacity: mascotOpacity,
