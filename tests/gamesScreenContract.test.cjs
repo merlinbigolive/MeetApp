@@ -32,3 +32,12 @@ test('game actions are authenticated and the server validates Ludo and Chess mov
   assert.match(action, /games_apply_action/);
   assert.match(matchmaking, /games_create_match_from_queue/);
 });
+
+test('Chess UI supports all four promotion choices and selects only the current player pieces', () => {
+  assert.match(room, /if \(!isMyTurn \|\| busy\) return/);
+  assert.match(room, /const isOwnPiece =/);
+  for (const promotion of ['q', 'r', 'b', 'n']) {
+    assert.match(room, new RegExp('\\\\["' + promotion + '"'));
+  }
+  assert.match(room, /Promote your pawn/);
+});
