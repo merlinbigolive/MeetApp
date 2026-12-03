@@ -81,7 +81,7 @@ export default function MEEiOpeningScreen({
                 accessibilityRole="button"
                 accessibilityLabel="Gmail"
               >
-                <Svg width={24} height={24} viewBox="0 0 48 48} style={{ marginRight: 12 }}>
+                <Svg width={24} height={24} viewBox="0 0 48 48" style={{ marginRight: 12 }}>
                   <Path fill="#4285F4" d="M6 12.5A4.5 4.5 0 0 1 10.5 8h1.2L24 18.2 36.3 8h1.2a4.5 4.5 0 0 1 4.5 4.5v23a4.5 4.5 0 0 1-4.5 4.5H10.5A4.5 4.5 0 0 1 6 35.5z" />
                   <Path fill="#EA4335" d="M6 12.5A4.5 4.5 0 0 1 10.5 8h1.2L24 18.2 36.3 8h1.2a4.5 4.5 0 0 1 4.5 4.5L24 27.2z" />
                   <Path fill="#34A853" d="M41.9 11.2 27 23.5l14.9 12z" />
