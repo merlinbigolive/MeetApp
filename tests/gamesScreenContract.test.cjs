@@ -37,7 +37,7 @@ test('Chess UI supports all four promotion choices and selects only the current 
   assert.match(room, /if \(!isMyTurn \|\| busy\) return/);
   assert.match(room, /const isOwnPiece =/);
   for (const promotion of ['q', 'r', 'b', 'n']) {
-    assert.match(room, new RegExp('\\\\["' + promotion + '"'));
+    assert.ok(room.includes('["' + promotion + '"'), 'missing promotion choice ' + promotion);
   }
   assert.match(room, /Promote your pawn/);
 });
