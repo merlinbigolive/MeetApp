@@ -8,7 +8,7 @@ const appSource = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
 const authGateSource = readFileSync(join(__dirname, '..', 'AuthGate.tsx'), 'utf8');
 
 test('opening experience waits for the restored Supabase session before appearing', () => {
-  assert.match(rootSource, /useState<'checking' \| 'visible' \| 'hidden'>\('checking'\)/);
+  assert.match(rootSource, /useState\('checking'\)/);
   assert.match(rootSource, /supabase\.auth\.getSession\(\)/);
   assert.match(rootSource, /openingState === 'visible'/);
   assert.match(rootSource, /data\.session \? 'hidden' : 'visible'/);
