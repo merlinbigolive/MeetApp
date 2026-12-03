@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/meei-premium-profile-rebuild
+      - fix/meei-opening-google-auth-safe-area
   pull_request:
     branches:
       - main
