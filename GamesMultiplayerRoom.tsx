@@ -255,7 +255,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
                       style={[s.square, { backgroundColor: (r + c) % 2 ? "#7794B8" : "#E8EEF6", borderWidth: selected?.[0] === r && selected?.[1] === c ? 3 : 0 }]}>
                       <Text style={[s.piece, { color: piece && piece === piece.toUpperCase() ? "#FFFFFF" : "#172A46" }]}>{piece}</Text>
                     </Pressable>
-                  ))}
+                  )))}
                 </View>
                 <Text style={s.muted}>Tap your piece, then its destination. Legal moves are checked by the game server.</Text>
               </>
