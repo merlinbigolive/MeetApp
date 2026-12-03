@@ -7,7 +7,7 @@ async function extractNpmTarballAsync(stream, props) {
   const { cwd, strip, name, fileList = [], filter } = props;
   await ensureDirectoryAsync(cwd);
   const hash = crypto.createHash(props.checksumAlgorithm ?? "md5");
-  const transformStream = new stream_1.PassThrough();
+  const transformStream = new (_stream().PassThrough)();
   transformStream.on("data", (chunk) => {
     hash.update(chunk);
   });
