@@ -56,6 +56,18 @@ Deno.serve(async (request) => {
     const body = await request.json();
     const action = String(body?.action || "");
 
+    if (action === "get_preferences") {
+      const { data, error } = await admin.rpc("games_get_my_matchmaking_profile", {
+        p_user_id: userId,
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : null;
+      return json({
+        gender_matchmaking_opt_in: row?.opted_in === true,
+        matchmaking_gender: row?.matching_gender || "undisclosed",
+      });
+    }
+
     if (action === "set_preferences") {
       if (typeof body.gender_matchmaking_opt_in !== "boolean") {
         return json({ error: "Choose whether to opt in to gender-balanced matchmaking." }, 400);
