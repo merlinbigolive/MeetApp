@@ -58,3 +58,14 @@ test('game chat verifies membership server-side and derives sender username from
   assert.match(sql, /char_length\(btrim\(p_body\)\) > 300/i);
   assert.match(config, /\[functions\.games-chat\]\s+verify_jwt = false/i);
 });
+
+
+test('matchmaking preference lookup and writes are private, authenticated, and user-scoped', () => {
+  assert.match(source, /action === "get_preferences"/);
+  assert.match(source, /games_get_my_matchmaking_profile/);
+  assert.match(source, /p_user_id: userId/);
+  assert.match(source, /action === "set_preferences"/);
+  assert.match(source, /auth\.getUser\(jwt\)/);
+  assert.match(sql, /create or replace function public\.games_get_my_matchmaking_profile/);
+  assert.match(sql, /revoke all on function public\.games_get_my_matchmaking_profile\(uuid\) from public, anon, authenticated/i);
+});
