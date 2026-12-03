@@ -22,7 +22,7 @@ test('startup renders the welcome experience before mounting the authenticated a
 
 test('opening elements enter progressively without changing the approved Gmail button', () => {
   assert.match(opening, /buttonOpacity/);
-  assert.match(opening, /Animated\.delay\(760\)/);
+  assert.match(opening, /Animated\.delay\(980\)/);
   assert.match(opening, /Social, Live, Gossip, Fun/);
   assert.match(opening, /Continue With Gmail/);
   assert.match(opening, /#4B26F5/);
