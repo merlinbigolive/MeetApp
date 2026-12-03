@@ -11,7 +11,7 @@ import { supabase } from './supabase';
 registerGlobals();
 
 function Root() {
-  const [openingState, setOpeningState] = useState<'checking' | 'visible' | 'hidden'>('checking');
+  const [openingState, setOpeningState] = useState('checking');
 
   useEffect(() => {
     if (!supabase) {
