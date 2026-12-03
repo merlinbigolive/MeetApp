@@ -8,6 +8,13 @@ function isProfileSessionOwner(sessionUserId, loadedProfileUserId) {
     && sessionUserId === loadedProfileUserId;
 }
 
+function isMissingPublicUserIdColumn(error) {
+  const code = error && typeof error.code === 'string' ? error.code : '';
+  const message = error && typeof error.message === 'string' ? error.message : '';
+  return /public_user_id/i.test(message)
+    && (code === '42703' || code === 'PGRST204' || /does not exist|schema cache|could not find/i.test(message));
+}
+
 function mapProfileRecord(record) {
   const rawStatus = typeof record.activity_status === 'string' ? record.activity_status.toLowerCase() : '';
   const status = PROFILE_ACTIVITY_STATUSES.has(rawStatus) ? rawStatus : '';
@@ -109,4 +116,4 @@ async function resolveProfileMediaPreview(record, createSignedUrl) {
   }
 }
 
-module.exports = { isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
+module.exports = { isProfileSessionOwner, isMissingPublicUserIdColumn, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
