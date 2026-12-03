@@ -33,3 +33,29 @@ create table if not exists public.profiles (
 );
 
 alter table public.profiles add column if not exists country_code text;
+
+
+-- Minimal Supabase Auth/Realtime compatibility objects for runtime SQL tests.
+create or replace function auth.uid()
+returns uuid
+language sql
+stable
+as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+$$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to public;
+
+create schema if not exists realtime;
+create table if not exists realtime.messages (extension text not null);
+alter table realtime.messages enable row level security;
+create or replace function realtime.topic()
+returns text
+language sql
+stable
+as $$
+  select current_setting('realtime.topic', true);
+$$;
+grant usage on schema realtime to authenticated, service_role;
+grant select on realtime.messages to authenticated;
+grant execute on function realtime.topic() to public;
