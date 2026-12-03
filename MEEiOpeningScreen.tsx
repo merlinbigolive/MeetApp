@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
+  Animated,
+  Easing,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -11,9 +13,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 
 const THEME = {
-  // Preserve the existing Gemini-supplied background colour.
+  // Preserve the Gemini-supplied background colour.
   bgPrimary: '#4B26F5',
-  bgGlow: '#6E4CFF',
   meeWhite: '#FFFFFF',
   taglineColor: 'rgba(255, 255, 255, 0.88)',
   buttonBg: '#FFFFFF',
@@ -30,25 +31,43 @@ export default function MEEiOpeningScreen({
   onContinueWithGmail,
   isSigningIn = false,
 }: MEEiOpeningScreenProps) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 700;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoLift = useRef(new Animated.Value(16)).current;
+  const logoScale = useRef(new Animated.Value(0.94)).current;
+  const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const taglineLift = useRef(new Animated.Value(10)).current;
+
+  useEffect(() => {
+    const entrance = Animated.parallel([
+      Animated.timing(logoOpacity, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(logoLift, { toValue: 0, duration: 850, easing: Easing.out(Easing.back(1.15)), useNativeDriver: true }),
+      Animated.spring(logoScale, { toValue: 1, friction: 6, tension: 55, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.delay(260),
+        Animated.parallel([
+          Animated.timing(taglineOpacity, { toValue: 1, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(taglineLift, { toValue: 0, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]),
+      ]),
+    ]);
+    entrance.start();
+    const float = Animated.loop(Animated.sequence([
+      Animated.timing(logoLift, { toValue: -3, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(logoLift, { toValue: 0, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    float.start();
+    return () => {
+      entrance.stop();
+      float.stop();
+    };
+  }, [logoOpacity, logoLift, logoScale, taglineOpacity, taglineLift]);
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={THEME.bgPrimary} />
-      <View
-        pointerEvents="none"
-        style={[
-          styles.ambientGlow,
-          {
-            top: height * 0.18,
-            width: Math.min(width * 0.72, 300),
-            height: Math.min(width * 0.72, 300),
-            borderRadius: Math.min(width * 0.72, 300) / 2,
-          },
-        ]}
-      />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View
           style={[
@@ -61,8 +80,22 @@ export default function MEEiOpeningScreen({
           ]}
         >
           <View style={styles.brandBlock}>
-            <Text style={styles.logoMee}>MEEi</Text>
-            <Text style={styles.tagline}>Social, Live, Gossip, Fun</Text>
+            <Animated.Text
+              style={[
+                styles.logoMee,
+                { opacity: logoOpacity, transform: [{ translateY: logoLift }, { scale: logoScale }] },
+              ]}
+            >
+              MEEi
+            </Animated.Text>
+            <Animated.Text
+              style={[
+                styles.tagline,
+                { opacity: taglineOpacity, transform: [{ translateY: taglineLift }] },
+              ]}
+            >
+              Social, Live, Gossip, Fun
+            </Animated.Text>
             <View style={[styles.loginButtonWrapper, { marginTop: compact ? 16 : 22 }]}>
               <Pressable
                 onPress={onContinueWithGmail}
@@ -93,12 +126,6 @@ export default function MEEiOpeningScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: THEME.bgPrimary },
-  ambientGlow: {
-    position: 'absolute',
-    alignSelf: 'center',
-    backgroundColor: THEME.bgGlow,
-    opacity: 0.4,
-  },
   safeArea: { flex: 1, zIndex: 2, paddingHorizontal: 26 },
   centerStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   brandBlock: { width: '100%', alignItems: 'center' },
