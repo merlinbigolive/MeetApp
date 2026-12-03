@@ -40,6 +40,8 @@ export default function MEEiOpeningScreen({
   const logoScale = useRef(new Animated.Value(0.94)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const taglineLift = useRef(new Animated.Value(10)).current;
+  const buttonOpacity = useRef(new Animated.Value(0)).current;
+  const buttonLift = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
     const entrance = Animated.parallel([
@@ -53,6 +55,13 @@ export default function MEEiOpeningScreen({
           Animated.timing(taglineLift, { toValue: 0, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         ]),
       ]),
+      Animated.sequence([
+        Animated.delay(760),
+        Animated.parallel([
+          Animated.timing(buttonOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+          Animated.timing(buttonLift, { toValue: 0, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]),
+      ]),
     ]);
     entrance.start();
     const float = Animated.loop(Animated.sequence([
@@ -64,7 +73,7 @@ export default function MEEiOpeningScreen({
       entrance.stop();
       float.stop();
     };
-  }, [logoOpacity, logoLift, logoFloat, logoScale, taglineOpacity, taglineLift]);
+  }, [logoOpacity, logoLift, logoFloat, logoScale, taglineOpacity, taglineLift, buttonOpacity, buttonLift]);
 
   return (
     <View style={styles.root}>
@@ -97,7 +106,7 @@ export default function MEEiOpeningScreen({
             >
               Social, Live, Gossip, Fun
             </Animated.Text>
-            <View style={[styles.loginButtonWrapper, { marginTop: compact ? 16 : 22 }]}>
+            <Animated.View style={[styles.loginButtonWrapper, { marginTop: compact ? 16 : 22, opacity: buttonOpacity, transform: [{ translateY: buttonLift }] }]}>
               <Pressable
                 onPress={onContinueWithGmail}
                 disabled={!onContinueWithGmail || isSigningIn}
@@ -117,7 +126,7 @@ export default function MEEiOpeningScreen({
                 </Svg>
                 <Text style={styles.gmailButtonText}>Continue With Gmail</Text>
               </Pressable>
-            </View>
+            </Animated.View>
           </View>
         </View>
       </SafeAreaView>
