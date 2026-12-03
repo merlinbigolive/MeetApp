@@ -141,3 +141,22 @@ test('does not retry a non-unique database failure with a fallback username', as
   );
   assert.equal(inserts, 1);
 });
+
+test('uses Google provider full_name or name metadata for the first MEEi profile', () => {
+  assert.equal(
+    buildProfileBootstrapPayloads({
+      id: user.id,
+      email: 'creator@example.com',
+      user_metadata: { full_name: 'Google Creator' },
+    }).primary.display_name,
+    'Google Creator',
+  );
+  assert.equal(
+    buildProfileBootstrapPayloads({
+      id: user.id,
+      email: 'creator@example.com',
+      user_metadata: { name: 'Google Name' },
+    }).primary.display_name,
+    'Google Name',
+  );
+});
