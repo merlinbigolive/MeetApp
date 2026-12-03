@@ -180,21 +180,12 @@ export function PersianCatMascot({ anim, onReplay }: PersianCatMascotProps) {
         { rotate: anim.headRotate },
       ] }]}>
         <Animated.View style={[styles.svgLayer, { opacity: anim.persianFurDetailsOpacity }]}>
-          <Svg width={200} height={200} viewBox="0 0 200 200">
-            <Path d="M 148 142 C 178 134, 184 96, 162 84 C 150 78, 142 90, 152 100 C 160 108, 156 124, 140 130 Z" fill={THEME.persianCreamShade} />
-            <Path d="M 48 76 L 40 36 C 39 30, 46 27, 51 31 L 78 52 Z" fill={THEME.persianCream} />
-            <Path d="M 51 69 L 46 41 L 70 56 Z" fill={THEME.persianInnerEar} />
-            <Path d="M 152 76 L 160 36 C 161 30, 154 27, 149 31 L 122 52 Z" fill={THEME.persianCream} />
-            <Path d="M 149 69 L 154 41 L 130 56 Z" fill={THEME.persianInnerEar} />
-            <Ellipse cx="100" cy="108" rx="66" ry="56" fill={THEME.persianCream} />
-            <Ellipse cx="100" cy="144" rx="52" ry="24" fill={THEME.persianCreamShade} />
-            <Ellipse cx="54" cy="116" rx="11" ry="6.5" fill={THEME.persianCheekBlush} opacity={0.75} />
-            <Ellipse cx="146" cy="116" rx="11" ry="6.5" fill={THEME.persianCheekBlush} opacity={0.75} />
-            <G stroke={THEME.persianWhisker} strokeWidth="2.4" strokeLinecap="round">
-              <Path d="M 40 105 L 16 100" /><Path d="M 40 113 L 15 115" />
-              <Path d="M 160 105 L 184 100" /><Path d="M 160 113 L 185 115" />
-            </G>
-          </Svg>
+          <Animated.Image
+            source={require('./assets/meemu_kitten.webp')}
+            resizeMode="contain"
+            style={styles.kittenImage}
+            accessibilityLabel="Approved MeMu kitten mascot"
+          />
         </Animated.View>
         <View style={styles.faceFeatures}>
           <View style={styles.eyesRow}>
@@ -284,6 +275,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, zIndex: 2, paddingHorizontal: 26 },
   centerStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   catContainer: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center' },
+  kittenImage: { width: 200, height: 200 },
   catImage: { width: 200, height: 200 },
   svgLayer: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   faceFeatures: { alignItems: 'center', justifyContent: 'center', marginTop: 12 },
