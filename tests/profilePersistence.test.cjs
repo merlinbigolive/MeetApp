@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileCountry } = require('../profilePersistence');
+const { mapProfileRecord, isMissingPublicUserIdColumn, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileCountry } = require('../profilePersistence');
 
 test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
@@ -237,4 +237,19 @@ test('profile writes require the same signed-in account whose profile was loaded
   assert.equal(isProfileSessionOwner(null, 'user-a'), false);
   assert.equal(isProfileSessionOwner('user-a', null), false);
   assert.equal(isProfileSessionOwner('', 'user-a'), false);
+});
+
+test('detects only a missing public_user_id column for the profile fallback', () => {
+  assert.equal(isMissingPublicUserIdColumn({
+    code: '42703', message: 'column profiles.public_user_id does not exist',
+  }), true);
+  assert.equal(isMissingPublicUserIdColumn({
+    code: 'PGRST204', message: "Could not find the 'public_user_id' column in the schema cache",
+  }), true);
+  assert.equal(isMissingPublicUserIdColumn({
+    code: '42501', message: 'permission denied for table profiles',
+  }), false);
+  assert.equal(isMissingPublicUserIdColumn({
+    code: '42703', message: 'column profiles.username does not exist',
+  }), false);
 });
