@@ -8,6 +8,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgUri } from 'react-native-svg';
+import * as WebBrowser from 'expo-web-browser';
+import * as ExpoLinking from 'expo-linking';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -245,8 +248,11 @@ function CoverMediaSlide({ media }: { media: Media }) {
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
   const [visible, setVisible] = useState(true);
   const { width, height } = useWindowDimensions();
-  const mascotX = useRef(new Animated.Value(Math.min(width * 0.72, 280))).current;
-  const mascotOpacity = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
+  const [googleSigningIn, setGoogleSigningIn] = useState(false);
+  const googleSignInLock = useRef(false);
+  const mascotX = useRef(new Animated.Value(Math.min(width * 0.22, 80))).current;
+  const mascotOpacity = useRef(new Animated.Value(1)).current;
   const mascotFloat = useRef(new Animated.Value(0)).current;
   const brandOpacity = useRef(new Animated.Value(0)).current;
   const brandY = useRef(new Animated.Value(18)).current;
@@ -351,6 +357,52 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
     });
   };
 
+  const handleGoogleSignIn = async () => {
+    if (!supabase || googleSignInLock.current) return;
+    googleSignInLock.current = true;
+    setGoogleSigningIn(true);
+    try {
+      const redirectTo = 'meetapp://auth/callback';
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error('Google sign-in could not create an authorization URL.');
+
+      const browserResult = await WebBrowser.openAuthSessionAsync(data.url, redirectTo, {
+        showInRecents: false,
+        toolbarColor: '#087FEA',
+      });
+      if (browserResult.type !== 'success') return;
+
+      const callback = ExpoLinking.parse(browserResult.url);
+      const params = callback.queryParams || {};
+      const code = typeof params.code === 'string' ? params.code : null;
+      const oauthError = typeof params.error_description === 'string'
+        ? params.error_description
+        : typeof params.error === 'string' ? params.error : null;
+      if (!code) {
+        throw new Error(oauthError || 'Google did not return a valid sign-in code.');
+      }
+
+      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      if (exchangeError) throw exchangeError;
+      continueIntoApp();
+    } catch (error: any) {
+      Alert.alert(
+        'Google sign-in failed',
+        error?.message || 'Unable to complete secure Google sign-in. Please try again.'
+      );
+    } finally {
+      googleSignInLock.current = false;
+      if (mountedRef.current) setGoogleSigningIn(false);
+    }
+  };
+
   if (!visible) return null;
 
   const mascotWidth = Math.min(Math.max(width * 0.52, 164), 238);
@@ -376,8 +428,8 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
           flex: 1,
           overflow: 'hidden',
           backgroundColor: '#F7FBFF',
-          paddingTop: compact ? 42 : 58,
-          paddingBottom: compact ? 28 : 40,
+          paddingTop: Math.max(insets.top + 16, compact ? 42 : 58),
+          paddingBottom: Math.max(insets.bottom + 16, compact ? 28 : 40),
           paddingHorizontal: 24,
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -429,6 +481,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
           </Animated.View>
         </View>
 
+        <View style={{ width: '100%', alignItems: 'center', gap: compact ? 18 : 22 }}>
         <Animated.View
           style={{
             width: '100%',
@@ -477,7 +530,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Continue with Gmail"
-            onPress={() => Alert.alert('Google sign-in not connected yet', 'This button is ready for the Gmail sign-in design, but secure Google OAuth is not connected. No sign-in will be attempted yet.')}
+            onPress={() => void handleGoogleSignIn()} disabled={googleSigningIn}
             style={{
               width: '100%',
               maxWidth: 340,
@@ -506,6 +559,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
             </Text>
           </Pressable>
         </Animated.View>
+        </View>
       </View>
     </Animated.View>
   );
@@ -3228,6 +3282,7 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: C.panel }}>
       <View style={s.nav}>
         {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
@@ -3245,6 +3300,7 @@ export default function App() {
           <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
         </Pressable>)}
       </View>
+      </SafeAreaView>
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
