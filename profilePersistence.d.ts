@@ -13,6 +13,7 @@ export type ProfileForm = {
   isPrivateAccount: boolean; activity: string; countryCode: string; countryName: string;
 };
 export function isProfileSessionOwner(sessionUserId: string | null | undefined, loadedProfileUserId: string | null | undefined): boolean;
+export function isMissingPublicUserIdColumn(error: unknown): boolean;
 export function mapProfileRecord(record: ProfileRecord): ProfileForm;
 export function buildProfileUpdate(profile: ProfileForm, updatedAt: string): Record<string, string | boolean | null>;
 export type ProfileMediaUpdateInput = {
