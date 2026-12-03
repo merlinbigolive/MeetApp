@@ -596,3 +596,26 @@ revoke all on function public.games_send_chat_message(uuid, uuid, text) from pub
 revoke all on function public.games_list_chat_messages(uuid, uuid, bigint, integer) from public, anon, authenticated;
 grant execute on function public.games_send_chat_message(uuid, uuid, text) to service_role;
 grant execute on function public.games_list_chat_messages(uuid, uuid, bigint, integer) to service_role;
+
+
+create or replace function public.games_get_my_matchmaking_profile(p_user_id uuid)
+returns table (matching_gender text, opted_in boolean)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null then
+    raise exception 'User identity required' using errcode = '22023';
+  end if;
+  return query
+  select coalesce(mp.matching_gender, 'undisclosed'), coalesce(mp.opted_in, false)
+  from (select p_user_id as user_id) requested
+  left join private.game_matchmaking_profiles mp on mp.user_id = requested.user_id;
+end;
+$$;
+revoke all on function public.games_get_my_matchmaking_profile(uuid) from public, anon, authenticated;
+grant execute on function public.games_get_my_matchmaking_profile(uuid) to service_role;
