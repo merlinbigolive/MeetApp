@@ -257,7 +257,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, onIntroComplete
             ], marginTop: compact ? 16 : 22 }]}>
               <Pressable onPress={onContinueWithGmail} onPressIn={onPressIn} onPressOut={onPressOut}
                 disabled={!onContinueWithGmail || isSigningIn} style={[styles.gmailButton, (!onContinueWithGmail || isSigningIn) && { opacity: 0.78 }]}
-                accessibilityRole="button" accessibilityLabel="Continue with Gmail">
+                accessibilityRole="button" accessibilityLabel="Gmail">
                 <Svg width={24} height={24} viewBox="0 0 48 48" style={{ marginRight: 12 }}>
                   <Path fill="#4285F4" d="M6 12.5A4.5 4.5 0 0 1 10.5 8h1.2L24 18.2 36.3 8h1.2a4.5 4.5 0 0 1 4.5 4.5v23a4.5 4.5 0 0 1-4.5 4.5H10.5A4.5 4.5 0 0 1 6 35.5z" />
                   <Path fill="#EA4335" d="M6 12.5A4.5 4.5 0 0 1 10.5 8h1.2L24 18.2 36.3 8h1.2a4.5 4.5 0 0 1 4.5 4.5L24 27.2z" />
@@ -265,7 +265,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, onIntroComplete
                   <Path fill="#FBBC04" d="M6.1 11.2 21 23.5 6.1 35.5z" />
                   <Path fill="#C5221F" d="M6 35.5 21 23.5l3 2.5 3-2.5 15 12a4.5 4.5 0 0 1-4.5 4.5H10.5A4.5 4.5 0 0 1 6 35.5z" />
                 </Svg>
-                <Text style={styles.gmailButtonText}>{isSigningIn ? 'Connecting to Google…' : 'Continue With GMail'}</Text>
+                <Text style={styles.gmailButtonText}>{isSigningIn ? 'Connecting to Google…' : 'Gmail'}</Text>
               </Pressable>
             </Animated.View>
           </Animated.View>
