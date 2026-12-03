@@ -2835,8 +2835,27 @@ export default function App() {
     </ScrollView>;
     return <ScrollView contentContainerStyle={s.liveScroll}>
       <View style={s.liveHeader}>
-        <Text style={s.liveMainTitle}>MEEi LIVE HOSTS</Text>
+        <Text style={s.liveMainTitle}>MEEi Live</Text>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Live House, ID LiveHouse"
+        onPress={() => Alert.alert('Live House', 'The Live House room is reserved in the MEEi Live layout. Its live room connection will be enabled when the dedicated room backend is ready.')}
+        style={{ minHeight: 176, borderRadius: 22, padding: 18, marginBottom: 18, overflow: 'hidden', backgroundColor: '#14243A', borderWidth: 1, borderColor: '#315274', justifyContent: 'space-between' }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#203B57', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}>
+            <Ionicons name="radio-outline" size={14} color="#A8D8FF" />
+            <Text style={{ color: '#CBE7FF', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>FEATURED ROOM</Text>
+          </View>
+          <Ionicons name="expand-outline" size={19} color="#A8D8FF" />
+        </View>
+        <View style={{ gap: 5 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900', letterSpacing: -0.4 }}>Live House</Text>
+          <Text style={{ color: '#B9CBE0', fontSize: 12 }}>ID - LiveHouse</Text>
+          <Text style={{ color: '#91A9C4', fontSize: 11, marginTop: 5 }}>MEEi’s featured community live room</Text>
+        </View>
+      </Pressable>
       <View style={s.liveSectionHeader}><Text style={s.liveSectionTitle}>Countries & regions</Text><Pressable onPress={() => setLiveCountryPage('all')}><Text style={s.liveMoreText}>MORE  ›</Text></Pressable></View>
       <View style={s.liveFeaturedGrid}>{featuredCountries.map(country => <Pressable key={country.code} onPress={() => {setLiveCountry(country.code);setLiveCountryPage('country');}} style={s.liveFeaturedCountry}><Text style={s.liveFeaturedFlag}>{countryFlag(country.code)}</Text><Text style={s.liveFeaturedName}>{country.name}</Text></Pressable>)}</View>
       <View style={s.liveSectionHeader}><Text style={s.liveSectionTitle}>Trending</Text><Ionicons name="options-outline" size={22} color={C.text}/></View>
