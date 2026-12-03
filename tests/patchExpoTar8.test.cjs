@@ -33,7 +33,7 @@ test('adapts Expo CLI tar extraction to tar v8 Web Streams without dropping hash
   assert.match(patched, /Readable\.toWeb\(stream\)/);
   assert.match(patched, /new TransformStream/);
   assert.match(patched, /hash\.update\(chunk\)/);
-  assert.match(patched, /onEntry: createEntryResolver\(name\)/);
+  assert.match(patched, /onEntry: \(0, _createFileTransform\.createEntryResolver\)\(name\)/);
   assert.match(patched, /input,/);
   assert.match(patched, /filter,/);
   assert.match(patched, /fileList,/);
