@@ -232,6 +232,19 @@ begin
     raise exception 'Invalid matchmaking request' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+
+  -- A player may wait in only one game queue at a time. Without this guard,
+  -- a rapid Ludo-to-Chess switch could leave a stale second ticket behind.
+  if exists (
+    select 1
+    from private.game_matchmaking_queue q
+    where q.user_id = p_user_id
+      and q.status = 'waiting'
+      and q.game_type <> p_game_type
+  ) then
+    raise exception 'Player already has a waiting ticket for another game' using errcode = '23505';
+  end if;
+
   if exists (
     select 1
     from private.game_room_players rp
