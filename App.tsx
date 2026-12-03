@@ -24,6 +24,7 @@ import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, map
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolveProfileThemePalette, resolvePublicUserIdColor } from './meeiTheme';
+import MEEiOpeningScreen from './MEEiOpeningScreen';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -246,116 +247,14 @@ function CoverMediaSlide({ media }: { media: Media }) {
 }
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
-  const [visible, setVisible] = useState(true);
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [googleSigningIn, setGoogleSigningIn] = useState(false);
   const googleSignInLock = useRef(false);
-  const mascotX = useRef(new Animated.Value(Math.min(width * 0.22, 80))).current;
-  const mascotOpacity = useRef(new Animated.Value(1)).current;
-  const mascotFloat = useRef(new Animated.Value(0)).current;
-  const brandOpacity = useRef(new Animated.Value(0)).current;
-  const brandY = useRef(new Animated.Value(18)).current;
-  const ctaOpacity = useRef(new Animated.Value(0)).current;
-  const ctaY = useRef(new Animated.Value(16)).current;
-  const exitOpacity = useRef(new Animated.Value(1)).current;
-  const entranceRef = useRef<Animated.CompositeAnimation | null>(null);
-  const idleRef = useRef<Animated.CompositeAnimation | null>(null);
-  const startedRef = useRef(false);
   const mountedRef = useRef(true);
-  const completingRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
-    let cancelled = false;
-
-    const showImmediately = () => {
-      entranceRef.current?.stop();
-      idleRef.current?.stop();
-      mascotX.setValue(0);
-      mascotOpacity.setValue(1);
-      brandOpacity.setValue(1);
-      brandY.setValue(0);
-      ctaOpacity.setValue(1);
-      ctaY.setValue(0);
-    };
-
-    const startEntrance = () => {
-      if (cancelled || !mountedRef.current || startedRef.current) return;
-      startedRef.current = true;
-      const sequence = Animated.sequence([
-        Animated.parallel([
-          Animated.timing(brandOpacity, { toValue: 1, duration: 480, useNativeDriver: true }),
-          Animated.timing(brandY, { toValue: 0, duration: 480, useNativeDriver: true }),
-        ]),
-        Animated.parallel([
-          Animated.timing(mascotOpacity, { toValue: 1, duration: 380, useNativeDriver: true }),
-          Animated.spring(mascotX, { toValue: 0, damping: 14, stiffness: 105, useNativeDriver: true }),
-        ]),
-        Animated.parallel([
-          Animated.timing(ctaOpacity, { toValue: 1, duration: 420, useNativeDriver: true }),
-          Animated.timing(ctaY, { toValue: 0, duration: 420, useNativeDriver: true }),
-        ]),
-      ]);
-      entranceRef.current = sequence;
-      sequence.start(({ finished }) => {
-        if (!finished || cancelled || !mountedRef.current) return;
-        const idle = Animated.loop(Animated.sequence([
-          Animated.timing(mascotFloat, { toValue: -5, duration: 1200, useNativeDriver: true }),
-          Animated.timing(mascotFloat, { toValue: 0, duration: 1200, useNativeDriver: true }),
-        ]));
-        idleRef.current = idle;
-        idle.start();
-      });
-    };
-
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(reduceMotion => {
-        if (cancelled || !mountedRef.current) return;
-        if (reduceMotion) {
-          startedRef.current = true;
-          showImmediately();
-        } else {
-          startEntrance();
-        }
-      })
-      .catch(() => startEntrance());
-
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduceMotion => {
-      if (!mountedRef.current) return;
-      if (reduceMotion) {
-        startedRef.current = true;
-        showImmediately();
-      } else if (!startedRef.current) {
-        startEntrance();
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      mountedRef.current = false;
-      subscription.remove();
-      entranceRef.current?.stop();
-      idleRef.current?.stop();
-      entranceRef.current = null;
-      idleRef.current = null;
-    };
-  }, [brandOpacity, brandY, ctaOpacity, ctaY, mascotFloat, mascotOpacity, mascotX]);
-
-  const continueIntoApp = () => {
-    if (completingRef.current) return;
-    completingRef.current = true;
-    idleRef.current?.stop();
-    Animated.timing(exitOpacity, {
-      toValue: 0,
-      duration: 260,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (!finished || !mountedRef.current) return;
-      setVisible(false);
-      onComplete?.();
-    });
-  };
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const handleGoogleSignIn = async () => {
     if (!supabase || googleSignInLock.current) return;
@@ -365,17 +264,14 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
       const redirectTo = 'meetapp://auth/callback';
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
+        options: { redirectTo, skipBrowserRedirect: true },
       });
       if (error) throw error;
       if (!data.url) throw new Error('Google sign-in could not create an authorization URL.');
 
       const browserResult = await WebBrowser.openAuthSessionAsync(data.url, redirectTo, {
         showInRecents: false,
-        toolbarColor: '#087FEA',
+        toolbarColor: '#4B26F5',
       });
       if (browserResult.type !== 'success') return;
 
@@ -385,180 +281,24 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
       const oauthError = typeof params.error_description === 'string'
         ? params.error_description
         : typeof params.error === 'string' ? params.error : null;
-      if (!code) {
-        throw new Error(oauthError || 'Google did not return a valid sign-in code.');
-      }
+      if (!code) throw new Error(oauthError || 'Google did not return a valid sign-in code.');
 
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
-      continueIntoApp();
+      onComplete?.();
     } catch (error: any) {
-      Alert.alert(
-        'Google sign-in failed',
-        error?.message || 'Unable to complete secure Google sign-in. Please try again.'
-      );
+      Alert.alert('Google sign-in failed', error?.message || 'Unable to complete secure Google sign-in. Please try again.');
     } finally {
       googleSignInLock.current = false;
       if (mountedRef.current) setGoogleSigningIn(false);
     }
   };
 
-  if (!visible) return null;
-
-  const mascotWidth = Math.min(Math.max(width * 0.52, 164), 238);
-  const mascotHeight = mascotWidth * 1.245;
-  const compact = height < 700;
-
   return (
-    <Animated.View
-      pointerEvents="auto"
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 1000,
-        opacity: exitOpacity,
-        backgroundColor: '#FFFFFF',
-      }}
-    >
-      <View
-        style={{
-          flex: 1,
-          overflow: 'hidden',
-          backgroundColor: '#F7FBFF',
-          paddingTop: Math.max(insets.top + 16, compact ? 42 : 58),
-          paddingBottom: Math.max(insets.bottom + 16, compact ? 28 : 40),
-          paddingHorizontal: 24,
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: -width * 0.46,
-            right: -width * 0.38,
-            width: width * 1.08,
-            height: width * 1.08,
-            borderRadius: width,
-            backgroundColor: '#DDF1FF',
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            bottom: -width * 0.55,
-            left: -width * 0.48,
-            width: width * 1.12,
-            height: width * 1.12,
-            borderRadius: width,
-            backgroundColor: '#EAF6FF',
-          }}
-        />
-        <View style={{ width: '100%', height: mascotHeight, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              width: mascotWidth,
-              height: mascotHeight,
-              opacity: mascotOpacity,
-              transform: [{ translateX: mascotX }, { translateY: mascotFloat }],
-            }}
-          >
-            <Animated.Image
-              source={require('./assets/cuckoo_mascot.webp')}
-              resizeMode="contain"
-              accessibilityLabel="MEEi mascot"
-              style={{ width: '100%', height: '100%' }}
-            />
-          </Animated.View>
-        </View>
-
-        <View style={{ width: '100%', alignItems: 'center', gap: compact ? 18 : 22 }}>
-        <Animated.View
-          style={{
-            width: '100%',
-            alignItems: 'center',
-            paddingHorizontal: 4,
-            opacity: brandOpacity,
-            transform: [{ translateY: brandY }],
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{
-              color: '#087FEA',
-              fontSize: Math.min(Math.max(width * 0.145, 48), 62),
-              lineHeight: Math.min(Math.max(width * 0.16, 56), 70),
-              fontWeight: '900',
-              letterSpacing: 1.4,
-              textAlign: 'center',
-            }}
-          >
-            MEEi
-          </Text>
-          <Text
-            style={{
-              color: '#294761',
-              fontSize: compact ? 16 : 18,
-              fontWeight: '700',
-              letterSpacing: 0.25,
-              textAlign: 'center',
-              marginTop: 12,
-            }}
-          >
-            Gossips. Bitching. Fun.
-          </Text>
-        </Animated.View>
-
-        <Animated.View
-          style={{
-            width: '100%',
-            alignItems: 'center',
-            opacity: ctaOpacity,
-            transform: [{ translateY: ctaY }],
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Continue with Gmail"
-            onPress={() => void handleGoogleSignIn()} disabled={googleSigningIn}
-            style={{
-              width: '100%',
-              maxWidth: 340,
-              minHeight: 56,
-              borderRadius: 30,
-              backgroundColor: '#087FEA',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 11,
-              paddingHorizontal: 18,
-              shadowColor: '#087FEA',
-              shadowOffset: { width: 0, height: 7 },
-              shadowOpacity: 0.2,
-              shadowRadius: 13,
-              elevation: 5,
-            }}
-          >
-            <SvgUri
-              uri="https://knowledge.workspace.google.com/static/images/icons/product/gmail.svg"
-              width={27}
-              height={22}
-            />
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.25 }}>
-              Continue with Gmail
-            </Text>
-          </Pressable>
-        </Animated.View>
-        </View>
-      </View>
-    </Animated.View>
+    <MEEiOpeningScreen
+      onContinueWithGmail={() => void handleGoogleSignIn()}
+      isSigningIn={googleSigningIn}
+    />
   );
 }
 
@@ -652,6 +392,7 @@ export default function App() {
   const savingProfileLock = useRef(false);
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [openingVisible, setOpeningVisible] = useState(false);
   const [loadedProfileUserId, setLoadedProfileUserId] = useState('');
   const [profileLoadError, setProfileLoadError] = useState('');
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
@@ -936,10 +677,11 @@ export default function App() {
         }
         const userId = authData.session?.user.id;
         if (!userId) {
-          setProfileLoadError('No signed-in account was found. Please sign in again.');
-          setProfileLoadStatus('error');
+          setOpeningVisible(true);
+          setProfileLoadError('');
           return;
         }
+        setOpeningVisible(false);
         setCurrentUserId(userId);
         const { data, error } = await supabase
           .from('profiles')
@@ -3236,6 +2978,14 @@ export default function App() {
   const SimpleScreen = ({ title, subtitle }: {title:string;subtitle:string}) => (
     <View style={s.simple}><Text style={s.pageTitle}>{title}</Text><View style={s.card}><Text style={s.sectionTitle}>{subtitle}</Text><Text style={s.hint}>This section will be connected to MEEi accounts and services in the next build step.</Text></View></View>
   );
+
+  if (openingVisible) {
+    return <MEEiOpeningExperience onComplete={() => {
+      setOpeningVisible(false);
+      setProfileLoadStatus('loading');
+      setProfileLoadAttempt(value => value + 1);
+    }} />;
+  }
 
   if (profileLoadStatus !== 'ready') {
     return (
