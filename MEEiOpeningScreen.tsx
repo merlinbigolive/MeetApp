@@ -246,38 +246,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={THEME.bgPrimary} />
       <View pointerEvents="none" style={[styles.ambientGlow, { top: height * 0.18, width: Math.min(width * 0.72, 300), height: Math.min(width * 0.72, 300), borderRadius: Math.min(width * 0.72, 300) / 2 }]} />
-      <Animated.View pointerEvents="none" style={[styles.fullScreenCreamOverlay, { opacity: anim.fullScreenOpacity, transform: [{ scale: anim.fullScreenScale }] }]}>
-        <Animated.View style={[styles.fullScreenFace, { width: width * 0.92, height: height * 0.72, transform: [{ rotate: anim.headRotate }] }]}>
-          <View style={styles.fullScreenEyesRow}>
-            {[anim.leftEyeScaleY, anim.rightEyeScaleY].map((eyeScale, index) => (
-              <Animated.View key={index} style={[styles.fullScreenEye, { transform: [{ scaleY: eyeScale }] }]}>
-                <View style={styles.fullScreenIris}>
-                  <Animated.View style={[styles.fullScreenPupil, { transform: [
-                    { translateX: anim.pupilShiftX }, { translateY: anim.pupilShiftY },
-                  ] }]}>
-                    <View style={styles.fullScreenCatchlight} />
-                    <View style={styles.fullScreenCatchlightSmall} />
-                  </Animated.View>
-                </View>
-              </Animated.View>
-            ))}
-          </View>
-          <Svg width={82} height={54} viewBox="0 0 82 54">
-            <Ellipse cx="41" cy="12" rx="8" ry="6" fill={THEME.tinyPinkNose} />
-            <Circle cx="38.5" cy="9.5" r="2" fill={THEME.tinyPinkNoseHighlight} />
-            <Path d="M 31 25 Q 36 34 41 25 Q 46 34 51 25" fill="none" stroke="#4A3F35" strokeWidth="3.2" strokeLinecap="round" />
-          </Svg>
-          <Animated.View style={[styles.fullScreenTongue, { opacity: anim.blepAnim, transform: [
-            { translateY: anim.blepTranslateY }, { scale: anim.blepScale },
-          ] }]} />
-        </Animated.View>
-        <Animated.View style={[styles.fullScreenPaw, { right: width * 0.16, top: height * 0.54, opacity: anim.pawSwipeAnim, transform: [
-          { translateX: anim.pawTranslateX }, { translateY: anim.pawTranslateY }, { rotate: anim.pawRotate },
-        ] }]}>
-          <View style={styles.pawPadMain} />
-          <View style={styles.toeBeansRow}><View style={styles.toeBean} /><View style={styles.toeBean} /><View style={styles.toeBean} /></View>
-        </Animated.View>
-      </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.fullScreenCreamOverlay, { opacity: anim.fullScreenOpacity, transform: [{ scale: anim.fullScreenScale }] }]} />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={[styles.centerStage, { paddingTop: Math.max(8, insets.top * 0.05), paddingBottom: Math.max(8, insets.bottom * 0.05), gap: compact ? 8 : 14 }]}>
           <View style={{ transform: [{ scale: compact ? 0.82 : 1 }] }}>
@@ -314,16 +283,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: THEME.bgPrimary },
   ambientGlow: { position: 'absolute', alignSelf: 'center', backgroundColor: THEME.bgGlow, opacity: 0.4 },
-  fullScreenCreamOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: THEME.persianCream, borderRadius: 48, zIndex: 1, alignItems: 'center', justifyContent: 'center' },
-  fullScreenFace: { alignItems: 'center', justifyContent: 'center' },
-  fullScreenEyesRow: { flexDirection: 'row', alignItems: 'center', gap: 42, marginBottom: 12 },
-  fullScreenEye: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#1E3A8A', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 7, elevation: 3 },
-  fullScreenIris: { width: 66, height: 66, borderRadius: 33, backgroundColor: THEME.blueEyeIris, borderWidth: 3, borderColor: THEME.blueEyeDeep, alignItems: 'center', justifyContent: 'center' },
-  fullScreenPupil: { width: 36, height: 36, borderRadius: 18, backgroundColor: THEME.blueEyePupil, position: 'relative' },
-  fullScreenCatchlight: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF', position: 'absolute', top: 5, right: 5 },
-  fullScreenCatchlightSmall: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#FFFFFF', position: 'absolute', bottom: 6, left: 6 },
-  fullScreenTongue: { width: 16, height: 16, borderBottomLeftRadius: 9, borderBottomRightRadius: 9, backgroundColor: THEME.tonguePink, marginTop: -15 },
-  fullScreenPaw: { position: 'absolute', width: 58, height: 58, borderRadius: 29, backgroundColor: THEME.persianCream, borderWidth: 2, borderColor: THEME.persianCreamShade, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 6, elevation: 5 },
+  fullScreenCreamOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: THEME.persianCream, borderRadius: 48, zIndex: 1 },
   safeArea: { flex: 1, zIndex: 2, paddingHorizontal: 26 },
   centerStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   catContainer: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center' },
