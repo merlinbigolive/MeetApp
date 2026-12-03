@@ -39,3 +39,8 @@ test("the games action endpoint explicitly verifies its bearer token", () => {
   assert.match(config, /\[functions\.games-action\]\s+verify_jwt = false/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
 });
+
+test("successful moves return a refreshed canonical room snapshot with player seats", () => {
+  assert.match(edge, /const updatedRoom = await readRoom\(admin, userId, body\.room_id\)/);
+  assert.match(edge, /return json\(\{ ok: true, room: updatedRoom \}\)/);
+});
