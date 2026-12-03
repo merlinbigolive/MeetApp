@@ -9,7 +9,10 @@ function patchTarExtractSource(source) {
   if (blockStart === -1) {
     // A newer Expo CLI may already use the tar v8 Web Streams API.
     if (source.includes('input:') && source.includes('Readable.toWeb')) return source;
-    throw new Error('Expo CLI tar extraction block was not found; refusing an unverified patch.');
+    const functionStart = source.indexOf('extractNpmTarballAsync');
+    const excerptStart = functionStart >= 0 ? Math.max(0, functionStart - 250) : 0;
+    const excerpt = source.slice(excerptStart, excerptStart + 2600);
+    throw new Error('Expo CLI tar extraction block was not found; refusing an unverified patch. Source excerpt: ' + excerpt);
   }
 
   const digestMarker = 'return hash.digest("hex");';
