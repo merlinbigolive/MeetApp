@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test tests/*.test.cjs tests/*.test.mjs"
+    "test:unit": "node --test tests/*.test.cjs tests/*.test.mjs",
+    "postinstall": "node scripts/patch-expo-tar-v8.cjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
