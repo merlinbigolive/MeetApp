@@ -6,6 +6,7 @@ import GamesAnnouncementMarquee from "./GamesAnnouncementMarquee";
 type GameKind = "Ludo" | "Chess";
 type Room = { room_id: string; game_type: "ludo" | "chess"; status: string; state_version: number; state: any; players: any[] };
 type ChatMessage = { id: string; username: string; body: string };
+const GAME_CHAT_EMOJIS = ["😁", "😍", "🥳", "🤪", "😡", "🤬", "🧐", "👋"];
 
 const COLORS = ["#E85D69", "#E8BB4E", "#45A77C", "#5689E8"];
 const OFFSETS = [0, 13, 26, 39];
@@ -90,6 +91,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null);
@@ -168,6 +170,10 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
     if (data?.room) setRoom(data.room as Room);
     setSelected(null);
   };
+  const addChatEmoji = (emoji: string) => {
+    setDraft(current => current.length + emoji.length <= 300 ? current + emoji : current);
+  };
+
   const sendMessage = async () => {
     const message = draft.trim();
     if (!supabase || !roomId || !message || busy) return;
@@ -285,7 +291,19 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
               <ScrollView style={s.messages} nestedScrollEnabled>
                 {messages.length ? messages.map(m => <Text key={m.id} style={s.message}><Text style={s.username}>{m.username}: </Text>{m.body}</Text>) : <Text style={s.muted}>Messages from players will appear here.</Text>}
               </ScrollView>
+              {emojiPickerOpen ? (
+                <View style={s.emojiPanel}>
+                  {GAME_CHAT_EMOJIS.map(emoji => (
+                    <Pressable key={emoji} onPress={() => addChatEmoji(emoji)} style={s.emojiOption} accessibilityRole="button" accessibilityLabel={"Add " + emoji + " emoji"}>
+                      <Text style={s.emojiText}>{emoji}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               <View style={s.composer}>
+                <Pressable onPress={() => setEmojiPickerOpen(open => !open)} style={s.emojiToggle} accessibilityRole="button" accessibilityLabel="Open emoji picker">
+                  <Text style={s.emojiToggleText}>😊</Text>
+                </Pressable>
                 <TextInput value={draft} onChangeText={setDraft} placeholder="Write a message…" maxLength={300} style={s.input} onSubmitEditing={sendMessage} returnKeyType="send" />
                 <Pressable onPress={sendMessage} disabled={!draft.trim() || busy} style={s.send}><Text style={s.sendText}>Send</Text></Pressable>
               </View>
@@ -382,6 +400,11 @@ const s = StyleSheet.create({
   messages: { maxHeight: 150, minHeight: 50 },
   message: { color: "#263B57", fontSize: 12, marginBottom: 7 },
   username: { color: "#2878D8", fontWeight: "900" },
+  emojiPanel: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 4 },
+  emojiOption: { minWidth: 36, height: 36, borderRadius: 10, backgroundColor: "#F4F7FC", alignItems: "center", justifyContent: "center" },
+  emojiText: { fontSize: 21 },
+  emojiToggle: { width: 42, minHeight: 42, borderRadius: 10, backgroundColor: "#EAF2FC", alignItems: "center", justifyContent: "center" },
+  emojiToggleText: { fontSize: 21 },
   composer: { flexDirection: "row", gap: 8 },
   input: { flex: 1, minHeight: 42, backgroundColor: "#F4F7FC", borderRadius: 10, paddingHorizontal: 12, color: "#14233B" },
   send: { backgroundColor: "#2878D8", borderRadius: 10, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
