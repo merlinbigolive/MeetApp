@@ -9,6 +9,7 @@ import {
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -378,6 +379,7 @@ const getCountryDisplayName = (countryCode: string, localeTag?: string) => {
 };
 
 export default function App() {
+  const { bottom: bottomSafeArea } = useSafeAreaInsets();
   const systemColorScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>('system');
   const activePalette = resolveBasePalette(themeMode, systemColorScheme);
@@ -2937,7 +2939,7 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
+      <View style={[s.nav, { height: 72 + bottomSafeArea, paddingBottom: 6 + bottomSafeArea }]}>
         {(['Home','Search','Live','Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
