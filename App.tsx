@@ -28,7 +28,7 @@ import GamesScreen from './GamesScreen';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
-type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
+type Tab = 'Home' | 'Public' | 'Search' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
@@ -43,8 +43,6 @@ type FollowRequest = { follower_id: string; username: string; display_name: stri
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at?: string | null; message_type?: 'text' | 'voice'; audio_path?: string | null; audio_url?: string | null; transcript?: string | null };
 type ChatThread = { id: string; user_one_id: string; user_two_id: string; updated_at: string; unread_count?: number; otherUser: PublicProfile };
 
-const LONG_VIDEOS_PUBLIC_ENABLED = true; // Public long-form video browsing is available; payments and monetization remain disabled.
-
 const CUCKOO_SOUND_FILE = 'cuckoo_default_natural.wav';
 const CUCKOO_SOUND_CHANNEL = 'messages-cuckoo-sound';
 const SILENT_MESSAGE_CHANNEL = 'messages-silent';
@@ -55,12 +53,6 @@ Notifications.setNotificationHandler({
 });
 
 let C = LIGHT_C;
-
-function LongVideoPreview({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
-  return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
-}
-
 
 function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
@@ -925,12 +917,12 @@ export default function App() {
 
   useEffect(() => {
     const videoCategories: SearchCategory[] = ['Videos', 'Reels', 'Trending', 'Funny', 'Vlogs', 'Cinema'];
-    if ((tab !== 'Search' && (tab !== 'Videos' || !LONG_VIDEOS_PUBLIC_ENABLED)) || !videoCategories.includes(searchCategory) || !supabase) return;
+    if (tab !== 'Search' || !videoCategories.includes(searchCategory) || !supabase) return;
     let active = true;
     const loadSearchVideos = async () => {
       setLoadingVideos(true);
       setVideoUrls({});
-      const categoryFilter = tab === 'Videos' ? 'videos' : (searchCategory === 'Reels' ? (debouncedProfileSearch ? 'all' : 'reels') : searchCategory.toLowerCase());
+      const categoryFilter = searchCategory === 'Reels' ? (debouncedProfileSearch ? 'all' : 'reels') : searchCategory.toLowerCase();
       const { data, error } = await supabase!
         .rpc('get_public_search_posts', { category_filter: categoryFilter, search_text: debouncedProfileSearch || null });
       if (!active) return;
@@ -2686,19 +2678,6 @@ export default function App() {
     </ScrollView>;
   };
 
-
-  const LongVideosScreen = () => {
-    const videos = publicVideos.filter(video => video.content_category === 'videos' || video.content_category === 'cinema');
-    return <ScrollView contentContainerStyle={s.longVideosScroll}>
-      <View style={s.feedHeader}><View><Text style={s.pageTitle}>Videos</Text><Text style={s.searchSubtitle}>Long-form videos from MEEi creators</Text></View><View style={s.searchHeaderIcon}><Ionicons name="play" size={20} color={C.cyan}/></View></View>
-      <View style={s.searchBox}><Ionicons name="search" size={19} color={C.muted}/><TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder="Search long videos, topics or creators" placeholderTextColor={C.muted} style={s.searchInput}/>{!!profileSearch && <Pressable onPress={()=>setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}</View>
-      {loadingVideos ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos…</Text></View> : videos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="film-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>No long videos yet</Text><Text style={s.hint}>Public long-form videos will appear here.</Text></View> :
-        videos.map(video=><Pressable key={video.id} onPress={()=>{const uri=videoUrls[video.id];if(uri){void supabase?.rpc('record_public_post_view',{target_post_id:video.id});setViewer({uri,type:'video',storagePath:video.media_path});}}} style={s.longVideoCard}>
-          {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
-          <View style={{flex:1,gap:5}}><Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text><Text style={s.personUsername}>{video.view_count.toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</Text><Text style={s.personBio}>MEEi creator video</Text></View>
-        </Pressable>)}
-    </ScrollView>;
-  };
 
   const LiveScreen = () => {
     const activeCountries = new Map(liveCreators.map(creator => [creator.country_code, creator.country_name] as const));
