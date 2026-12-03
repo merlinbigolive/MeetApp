@@ -246,7 +246,7 @@ function CoverMediaSlide({ media }: { media: Media }) {
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
 }
 
-export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
+export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onComplete?: () => void; onIntroComplete?: () => void }) {
   const [googleSigningIn, setGoogleSigningIn] = useState(false);
   const googleSignInLock = useRef(false);
   const mountedRef = useRef(true);
@@ -301,6 +301,7 @@ export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void 
   return (
     <MEEiOpeningScreen
       onContinueWithGmail={() => void handleGoogleSignIn()}
+      onIntroComplete={onIntroComplete}
       isSigningIn={googleSigningIn}
     />
   );
@@ -397,6 +398,8 @@ export default function App() {
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [openingVisible, setOpeningVisible] = useState(true);
+  const [openingIntroComplete, setOpeningIntroComplete] = useState(false);
+  const [openingAuthStatus, setOpeningAuthStatus] = useState<'checking' | 'signed_in' | 'signed_out'>('checking');
   const [loadedProfileUserId, setLoadedProfileUserId] = useState('');
   const [profileLoadError, setProfileLoadError] = useState('');
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
@@ -666,6 +669,7 @@ export default function App() {
     setLoadedProfileUserId('');
     const loadCloudProfile = async () => {
       if (!supabase) {
+        setOpeningAuthStatus('signed_out');
         setProfileLoadError('Cloud profile service is not configured. Please check the app setup.');
         setProfileLoadStatus('error');
         return;
@@ -675,17 +679,18 @@ export default function App() {
         if (!active) return;
         if (authError) {
           console.warn('Profile session could not be restored:', authError.message);
+          setOpeningAuthStatus('signed_out');
           setProfileLoadError('Your session could not be checked. Please sign in again.');
           setProfileLoadStatus('error');
           return;
         }
         const userId = authData.session?.user.id;
         if (!userId) {
-          setOpeningVisible(true);
+          setOpeningAuthStatus('signed_out');
           setProfileLoadError('');
           return;
         }
-        setOpeningVisible(false);
+        setOpeningAuthStatus('signed_in');
         setCurrentUserId(userId);
         let data: any = null;
         let error: any = null;
@@ -801,6 +806,7 @@ export default function App() {
       } catch (error: any) {
         console.warn('Unexpected profile loading error:', error);
         if (active) {
+          setOpeningAuthStatus(current => current === 'checking' ? 'signed_out' : current);
           setProfileLoadError(error?.message || 'Something went wrong while loading your profile. Please check your connection and retry.');
           setProfileLoadStatus('error');
         }
@@ -809,6 +815,12 @@ export default function App() {
     void loadCloudProfile();
     return () => { active = false; };
   }, [profileLoadAttempt]);
+
+  useEffect(() => {
+    if (openingIntroComplete && openingAuthStatus === 'signed_in' && profileLoadStatus !== 'loading') {
+      setOpeningVisible(false);
+    }
+  }, [openingIntroComplete, openingAuthStatus, profileLoadStatus]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -3001,11 +3013,15 @@ export default function App() {
   );
 
   if (openingVisible) {
-    return <MEEiOpeningExperience onComplete={() => {
-      setOpeningVisible(false);
-      setProfileLoadStatus('loading');
-      setProfileLoadAttempt(value => value + 1);
-    }} />;
+    return <MEEiOpeningExperience
+      onIntroComplete={() => setOpeningIntroComplete(true)}
+      onComplete={() => {
+        setOpeningAuthStatus('checking');
+        setProfileLoadStatus('loading');
+        setProfileLoadError('');
+        setProfileLoadAttempt(value => value + 1);
+      }}
+    />;
   }
 
   if (profileLoadStatus !== 'ready') {

@@ -6,9 +6,11 @@ on:
       - main
       - feature/meei-premium-profile-rebuild
       - fix/meei-opening-google-auth-safe-area
+      - fix/meei-opening-every-launch-session-gate
   pull_request:
     branches:
       - main
+      - fix/meei-opening-google-auth-safe-area
       - test/profile-load-save
       - feature/shared-profile-view
   workflow_dispatch:
