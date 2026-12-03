@@ -2751,7 +2751,7 @@ export default function App() {
     </ScrollView>;
     return <ScrollView contentContainerStyle={s.liveScroll}>
       <View style={s.liveHeader}>
-        <Text style={s.liveMainTitle}>MEEi LIVE HOSTS</Text>
+        <Text style={s.liveMainTitle}><Text style={s.brandWord}>MEEi</Text> LIVE HOSTS</Text>
       </View>
       <View style={s.liveSectionHeader}><Text style={s.liveSectionTitle}>Countries & regions</Text><Pressable onPress={() => setLiveCountryPage('all')}><Text style={s.liveMoreText}>MORE  ›</Text></Pressable></View>
       <View style={s.liveFeaturedGrid}>{featuredCountries.map(country => <Pressable key={country.code} onPress={() => {setLiveCountry(country.code);setLiveCountryPage('country');}} style={s.liveFeaturedCountry}><Text style={s.liveFeaturedFlag}>{countryFlag(country.code)}</Text><Text style={s.liveFeaturedName}>{country.name}</Text></Pressable>)}</View>
@@ -2919,10 +2919,10 @@ export default function App() {
       <View style={[s.nav, { height: 72 + bottomSafeArea, paddingBottom: 6 + bottomSafeArea }]}>
         {(['Home','Search','Live'] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
-          const labels = { Home: 'MEEi Feed', Search: 'MEEi Shorts', Live: 'Live' } as const;
+          const labels = { Home: 'MEEi Feed', Search: 'MEEi Shorts', Live: 'MEEi Live' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
             <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? <><Text style={s.brandWord}>MEEi</Text> Feed</> : item === 'Search' ? <><Text style={s.brandWord}>MEEi</Text> Shorts</> : labels[item]}</Text>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? <><Text style={s.brandWord}>MEEi</Text> Feed</> : item === 'Search' ? <><Text style={s.brandWord}>MEEi</Text> Shorts</> : item === 'Live' ? <><Text style={s.brandWord}>MEEi</Text> Live</> : labels[item]}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
