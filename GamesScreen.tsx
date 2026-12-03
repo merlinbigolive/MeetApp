@@ -17,7 +17,7 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
             <Text style={styles.subtitle}>Play together. Keep it friendly.</Text>
           </View>
           <View style={styles.headerIcon}>
-            <Ionicons name="game-controller" size={23} color="#A8D8FF" />
+            <Ionicons name="game-controller-outline" size={23} color="#A8D8FF" />
           </View>
         </View>
 
@@ -38,7 +38,7 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
               <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
               <View style={[styles.ludoCell, { backgroundColor: '#F5C85B' }]} />
               <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
-              <View style={[styles.ludoCenter]}><Ionicons name="dice" size={31} color="#172033" /></View>
+              <View style={[styles.ludoCenter]}><Ionicons name="grid-outline" size={31} color="#172033" /></View>
               <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
               <View style={[styles.ludoCell, { backgroundColor: '#65D6A3' }]} />
               <View style={[styles.ludoCell, { backgroundColor: '#F5F7FC' }]} />
@@ -66,8 +66,8 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
             <View style={styles.chessBoard}>
               {Array.from({ length: 16 }, (_, i) => (
                 <View key={i} style={[styles.chessSquare, (Math.floor(i / 4) + i % 4) % 2 === 0 ? styles.chessLight : styles.chessDark]}>
-                  {i === 1 || i === 2 ? <Ionicons name="chess-knight" size={24} color="#182337" /> : null}
-                  {i === 13 || i === 14 ? <Ionicons name="chess-pawn" size={23} color="#E9F1FF" /> : null}
+                  {i === 1 || i === 2 ? <Text style={{ fontSize: 24, color: "#182337", fontWeight: "900" }}>♞</Text> : null}
+                  {i === 13 || i === 14 ? <Text style={{ fontSize: 23, color: "#E9F1FF", fontWeight: "900" }}>♟</Text> : null}
                 </View>
               ))}
             </View>
