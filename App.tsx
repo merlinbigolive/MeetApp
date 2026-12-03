@@ -396,7 +396,7 @@ export default function App() {
   const savingProfileLock = useRef(false);
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [openingVisible, setOpeningVisible] = useState(false);
+  const [openingVisible, setOpeningVisible] = useState(true);
   const [loadedProfileUserId, setLoadedProfileUserId] = useState('');
   const [profileLoadError, setProfileLoadError] = useState('');
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
