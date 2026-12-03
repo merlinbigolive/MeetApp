@@ -6,3 +6,17 @@ verify_jwt = false
 
 [functions.long-form-video-upload-intent]
 verify_jwt = false
+
+# These endpoints verify the bearer token explicitly with Supabase Auth before
+# using the server-only service role key.
+[functions.games-matchmaking]
+verify_jwt = false
+
+[functions.games-chat]
+verify_jwt = false
+
+[functions.games-marquee]
+verify_jwt = false
+
+[functions.games-action]
+verify_jwt = false
