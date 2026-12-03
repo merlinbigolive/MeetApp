@@ -314,7 +314,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: THEME.bgPrimary },
   ambientGlow: { position: 'absolute', alignSelf: 'center', backgroundColor: THEME.bgGlow, opacity: 0.4 },
-  fullScreenCreamOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: THEME.persianCream, borderRadius: 48, zIndex: 1 },
+  fullScreenCreamOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: THEME.persianCream, borderRadius: 48, zIndex: 1, alignItems: 'center', justifyContent: 'center' },
   fullScreenFace: { alignItems: 'center', justifyContent: 'center' },
   fullScreenEyesRow: { flexDirection: 'row', alignItems: 'center', gap: 42, marginBottom: 12 },
   fullScreenEye: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#1E3A8A', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 7, elevation: 3 },
