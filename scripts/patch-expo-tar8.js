@@ -14,10 +14,13 @@ function patchTarExtractSource(source) {
 
   const digestMarker = 'return hash.digest("hex");';
   const singleQuoteDigestMarker = "return hash.digest('hex');";
-  const digestAt = Math.max(
-    source.indexOf(digestMarker, blockStart),
-    source.indexOf(singleQuoteDigestMarker, blockStart),
-  );
+  const doubleQuoteDigestAt = source.indexOf(digestMarker, blockStart);
+  const singleQuoteDigestAt = source.indexOf(singleQuoteDigestMarker, blockStart);
+  const digestAt = doubleQuoteDigestAt === -1
+    ? singleQuoteDigestAt
+    : singleQuoteDigestAt === -1
+      ? doubleQuoteDigestAt
+      : Math.min(doubleQuoteDigestAt, singleQuoteDigestAt);
   if (digestAt === -1) {
     throw new Error('Expo CLI tar extraction end marker was not found; refusing an unverified patch.');
   }
