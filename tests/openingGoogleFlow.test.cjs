@@ -33,3 +33,9 @@ test('authenticated Google users pass through the existing profile bootstrap bef
   assert.match(authGateSource, /setProfileReady\(true\)/);
   assert.match(authGateSource, /if \(session\) return <>\{children\}<\/>/);
 });
+
+test('profile loader retries without public_user_id only for that missing-column condition', () => {
+  assert.match(appSource, /isMissingPublicUserIdColumn\(error\)/);
+  assert.match(appSource, /loading the core profile without that field/);
+  assert.match(appSource, /select\('username, display_name, bio, website_url/);
+});
