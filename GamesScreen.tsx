@@ -35,7 +35,7 @@ export default function GamesScreen() {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.title}>MEEi Games</Text>
+          <Text style={styles.title}><Text style={styles.brandWord}>MEEi</Text> Games</Text>
         </View>
 
         <View style={styles.utilityRow}>
@@ -119,6 +119,7 @@ const styles = StyleSheet.create({
   content: { padding: 17, paddingTop: 26, paddingBottom: 30, gap: 17 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
   title: { color: COLORS.ink, fontSize: 32, fontWeight: '900', marginTop: 3 },
+  brandWord: { fontFamily: 'sans-serif', fontWeight: '900', letterSpacing: -1.5 },
   utilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   utilityButton: { backgroundColor: '#EAF2FC', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
   utilityText: { color: '#2B6EB8', fontSize: 10, fontWeight: '900' },
