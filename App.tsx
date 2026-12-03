@@ -29,7 +29,7 @@ import GamesScreen from './GamesScreen';
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Live' | 'Games' | 'Create' | 'Inbox' | 'Profile';
-type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
+type SearchCategory = 'People' | 'Reels';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
 type PublishedPost = { id: string; post_type: 'photo' | 'video' | 'text'; caption: string | null; media_path: string | null; created_at: string; visibility: string; content_category: string | null; like_count: number; viewer_liked: boolean; comment_count: number; media: Media };
@@ -916,13 +916,13 @@ export default function App() {
   }, [tab, debouncedProfileSearch, mediaRefreshKey]);
 
   useEffect(() => {
-    const videoCategories: SearchCategory[] = ['Videos', 'Reels', 'Trending', 'Funny', 'Vlogs', 'Cinema'];
+    const videoCategories: SearchCategory[] = ['Reels'];
     if (tab !== 'Search' || !videoCategories.includes(searchCategory) || !supabase) return;
     let active = true;
     const loadSearchVideos = async () => {
       setLoadingVideos(true);
       setVideoUrls({});
-      const categoryFilter = searchCategory === 'Reels' ? (debouncedProfileSearch ? 'all' : 'reels') : searchCategory.toLowerCase();
+      const categoryFilter = debouncedProfileSearch ? 'all' : 'reels';
       const { data, error } = await supabase!
         .rpc('get_public_search_posts', { category_filter: categoryFilter, search_text: debouncedProfileSearch || null });
       if (!active) return;
@@ -2604,10 +2604,10 @@ export default function App() {
         profile.username.replace(/[@#]/g, '').toLowerCase().includes(query) ||
         profile.display_name.toLowerCase().includes(query) ||
         (profile.profession_category || '').toLowerCase().includes(query)) &&
-      (searchCategory !== 'Creators' || /(creator|influencer|youtub|content)/i.test(profile.profession_category || ''))
+      true
     );
     const filteredVideos = publicVideos;
-    const categories: SearchCategory[] = ['Reels', 'People', 'Videos', 'Trending', 'Funny', 'Vlogs', 'Cinema', 'Creators'];
+    const categories: SearchCategory[] = ['Reels', 'People'];
     const openSearchVideo = (video: SearchVideo) => {
       const uri = videoUrls[video.id];
       if (!uri) {
@@ -2617,7 +2617,7 @@ export default function App() {
       void supabase?.rpc('record_public_post_view', { target_post_id: video.id });
       setViewer({ uri, type: 'video', storagePath: video.media_path });
     };
-    const peopleMode = searchCategory === 'People' || searchCategory === 'Creators';
+    const peopleMode = searchCategory === 'People';
     return <ScrollView
       contentContainerStyle={s.discoverScroll}
       keyboardShouldPersistTaps="handled"
@@ -2631,7 +2631,7 @@ export default function App() {
       </View>
       <View style={s.searchBox}>
         <Ionicons name="search" size={19} color={C.muted}/>
-        <TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder={peopleMode ? (searchCategory === 'Creators' ? 'Search creators by name or profession' : 'Search username, nickname or profession') : 'Search Reels, people and videos'} placeholderTextColor={C.muted} style={s.searchInput} returnKeyType="search"/>
+        <TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder={peopleMode ? ('Search username, nickname or profession') : 'Search Reels and people'} placeholderTextColor={C.muted} style={s.searchInput} returnKeyType="search"/>
         {!!profileSearch && <Pressable onPress={() => setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.searchCategories}>
@@ -2640,8 +2640,8 @@ export default function App() {
         </Pressable>)}
       </ScrollView>
       {peopleMode ? <>
-        <Text style={s.hint}>{searchCategory === 'Creators' ? 'Find creators by their public profession.' : 'Find people by username, nickname or profession.'}</Text>
-        {loadingProfiles ? <Text style={s.hint}>Loading people…</Text> : filteredProfiles.length === 0 ? <Text style={s.hint}>{searchCategory === 'Creators' ? 'No creator profiles found yet.' : 'No people found. Try another search.'}</Text> : filteredProfiles.map(profile => {
+        <Text style={s.hint}>{'Find people by username, nickname or profession.'}</Text>
+        {loadingProfiles ? <Text style={s.hint}>Loading people…</Text> : filteredProfiles.length === 0 ? <Text style={s.hint}>{'No people found. Try another search.'}</Text> : filteredProfiles.map(profile => {
           const following = followedUserIds.includes(profile.id);
           const busy = followBusyIds.includes(profile.id);
           return <View key={profile.id} style={s.personRow}>
@@ -2654,8 +2654,8 @@ export default function App() {
         })}
       </> : <>
         <View style={s.reelsSectionHeading}>
-          <Text style={s.sectionTitle}>{searchCategory === 'Reels' ? 'Explore Reels' : searchCategory === 'Trending' ? 'Trending now' : 'Explore ' + searchCategory}</Text>
-          <Text style={s.reelsCount}>{filteredVideos.length} videos</Text>
+          <Text style={s.sectionTitle}>{'Explore Reels'}</Text>
+          <Text style={s.reelsCount}>{filteredVideos.length} Reels</Text>
         </View>
         {loadingVideos || (filteredVideos.length > 0 && Object.keys(videoUrls).length === 0) ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos for you…</Text></View> :
           filteredVideos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="videocam-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Nothing here yet</Text><Text style={s.hint}>Public {searchCategory.toLowerCase()} will appear here as creators share them.</Text></View> :
