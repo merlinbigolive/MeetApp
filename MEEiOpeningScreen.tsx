@@ -196,7 +196,6 @@ export function PersianCatMascot({ anim, onReplay }: PersianCatMascotProps) {
             </G>
           </Svg>
         </Animated.View>
-        <Animated.View style={{ opacity: anim.persianFurDetailsOpacity }}>
         <View style={styles.faceFeatures}>
           <View style={styles.eyesRow}>
             {[anim.leftEyeScaleY, anim.rightEyeScaleY].map((eyeScale, index) => (
@@ -222,7 +221,6 @@ export function PersianCatMascot({ anim, onReplay }: PersianCatMascotProps) {
             ] }]} />
           </View>
         </View>
-        </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.naughtyPaw, { opacity: anim.pawSwipeAnim, transform: [
           { translateX: anim.pawTranslateX }, { translateY: anim.pawTranslateY }, { rotate: anim.pawRotate },
         ] }]}>
