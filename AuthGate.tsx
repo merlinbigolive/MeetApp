@@ -63,7 +63,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [session, profileAttempt]);
 
   if (checking || (session && !profileReady && !profileError)) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color="#4B26F5" /></View>;
+    return (
+      <View style={styles.loading}>
+        <Text style={styles.brand}>MEEi</Text>
+        <ActivityIndicator size="large" color="#FFFFFF" />
+        <Text style={styles.message}>Getting things ready...</Text>
+      </View>
+    );
   }
   if (!session) return null;
   if (!session.user.email_confirmed_at) {
@@ -76,9 +82,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: '#0B120D', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
-  heading: { color: '#F2F7EC', fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  message: { color: '#C7D5BE', fontSize: 13, textAlign: 'center', lineHeight: 20 },
-  button: { minHeight: 48, minWidth: 130, borderRadius: 12, backgroundColor: '#B8F34A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  buttonText: { color: '#102016', fontWeight: '900' },
+  loading: { flex: 1, backgroundColor: '#4B26F5', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  brand: { color: '#FFFFFF', fontSize: 36, fontWeight: '900', letterSpacing: -1 },
+  heading: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  message: { color: 'rgba(255,255,255,0.88)', fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  button: { minHeight: 48, minWidth: 130, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  buttonText: { color: '#4B26F5', fontWeight: '900' },
 });
