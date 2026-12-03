@@ -244,7 +244,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={THEME.bgPrimary} />
       <View pointerEvents="none" style={[styles.ambientGlow, { top: height * 0.18, width: Math.min(width * 0.72, 300), height: Math.min(width * 0.72, 300), borderRadius: Math.min(width * 0.72, 300) / 2 }]} />
-      <Animated.View pointerEvents="none" style={[styles.fullScreenCreamOverlay, { opacity: anim.fullScreenOpacity, transform: [{ scale: anim.fullScreenScale }] }]} />
+      
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={[styles.centerStage, { paddingTop: Math.max(8, insets.top * 0.05), paddingBottom: Math.max(8, insets.bottom * 0.05), gap: compact ? 8 : 14 }]}>
           <View style={{ transform: [{ scale: compact ? 0.82 : 1 }] }}>
@@ -281,7 +281,6 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: THEME.bgPrimary },
   ambientGlow: { position: 'absolute', alignSelf: 'center', backgroundColor: THEME.bgGlow, opacity: 0.4 },
-  fullScreenCreamOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: THEME.persianCream, borderRadius: 48, zIndex: 1 },
   safeArea: { flex: 1, zIndex: 2, paddingHorizontal: 26 },
   centerStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   catContainer: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center' },
