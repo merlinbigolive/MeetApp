@@ -6,6 +6,7 @@ const { join } = require('node:path');
 const rootSource = readFileSync(join(__dirname, '..', 'index.js'), 'utf8');
 const appSource = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
 const authGateSource = readFileSync(join(__dirname, '..', 'AuthGate.tsx'), 'utf8');
+const easConfig = JSON.parse(readFileSync(join(__dirname, '..', 'eas.json'), 'utf8'));
 
 test('opening experience waits for the restored Supabase session before appearing', () => {
   assert.match(rootSource, /useState\('checking'\)/);
@@ -38,4 +39,9 @@ test('profile loader retries without public_user_id only for that missing-column
   assert.match(appSource, /isMissingPublicUserIdColumn\(error\)/);
   assert.match(appSource, /loading the core profile without that field/);
   assert.match(appSource, /select\('username, display_name, bio, website_url/);
+});
+
+test('EAS Android profiles use Node 22 for the secure tar v8 build dependency', () => {
+  assert.equal(easConfig.build.preview.node, '22.23.3');
+  assert.equal(easConfig.build.development.node, '22.23.3');
 });
