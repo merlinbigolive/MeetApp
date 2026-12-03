@@ -9,6 +9,7 @@ import {
   Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -378,6 +379,7 @@ const getCountryDisplayName = (countryCode: string, localeTag?: string) => {
 };
 
 export default function App() {
+  const { bottom: bottomSafeArea } = useSafeAreaInsets();
   const systemColorScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>('system');
   const activePalette = resolveBasePalette(themeMode, systemColorScheme);
@@ -2931,23 +2933,27 @@ export default function App() {
         {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
-          tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
           tab === 'Live' ? <LiveScreen/> :
           tab === 'Games' ? <GamesScreen/> :
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
-        {(['Home','Search','Live','Games', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Games: 'game-controller-outline', Videos: 'play-circle-outline' } as const;
+      <View style={[s.nav, { height: 72 + bottomSafeArea, paddingBottom: 6 + bottomSafeArea }]}>
+        {(['Home','Search','Live'] as const).map((item) => {
+          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
+          const labels = { Home: 'MEEi Feed', Search: 'MEEi Shorts', Live: 'Live' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
             <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item === 'Videos' ? 'Videos' : item}</Text>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{labels[item]}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
           <Text style={s.navLabel}>Create</Text>
+        </Pressable>
+        <Pressable key="Games" style={s.navItem} onPress={() => { setSelectedProfile(null); setTab('Games'); }}>
+          <Ionicons name="game-controller-outline" size={21} color={tab === 'Games' ? C.pink : C.muted}/>
+          <Text style={[s.navLabel, tab === 'Games' && {color:C.pink}]}>Games</Text>
         </Pressable>
         {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
           <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
