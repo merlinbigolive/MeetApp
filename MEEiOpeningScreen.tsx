@@ -56,7 +56,7 @@ export default function MEEiOpeningScreen({
         ]),
       ]),
       Animated.sequence([
-        Animated.delay(760),
+        Animated.delay(980),
         Animated.parallel([
           Animated.timing(buttonOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
           Animated.timing(buttonLift, { toValue: 0, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
