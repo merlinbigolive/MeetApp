@@ -255,7 +255,7 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
               <Text style={styles.logoMee}>MEE</Text>
               <View style={styles.adaptiveIColumn}><View style={styles.adaptiveIDot} /><View style={styles.adaptiveIStem} /></View>
             </View>
-            <Text style={styles.tagline}>Gossip, Bitching, Fun</Text>
+            <Text style={styles.tagline}>Social, Live, Gossip, Fun</Text>
             <Animated.View style={[styles.loginButtonWrapper, { opacity: anim.buttonOpacity, transform: [
               { translateY: anim.buttonTranslateY }, { scale: anim.buttonScale },
             ], marginTop: compact ? 16 : 22 }]}>
