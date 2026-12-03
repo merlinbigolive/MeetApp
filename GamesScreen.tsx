@@ -20,8 +20,6 @@ export default function GamesScreen() {
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
   const [matchmakingSettingsVisible, setMatchmakingSettingsVisible] = useState(false);
 
-  const openGame = (kind: GameKind) => setActiveGame(kind);
-
   useEffect(() => {
     let active = true;
     if (!supabase) return () => { active = false; };
@@ -59,7 +57,7 @@ export default function GamesScreen() {
           ) : null}
         </View>
 
-        <Pressable onPress={() => openGame('Ludo')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open four-player Ludo">
+        <Pressable onPress={() => setActiveGame('Ludo')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open four-player Ludo">
           <View style={[styles.cardArtwork, styles.ludoArtwork]}>
             <View style={styles.ludoMiniBoard}>
               <View style={[styles.miniQuarter, { backgroundColor: '#E85D69' }]} />
@@ -84,7 +82,7 @@ export default function GamesScreen() {
           </View>
         </Pressable>
 
-        <Pressable onPress={() => openGame('Chess')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open two-player Chess">
+        <Pressable onPress={() => setActiveGame('Chess')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open two-player Chess">
           <View style={[styles.cardArtwork, styles.chessArtwork]}>
             <View style={styles.chessMiniBoard}>
               {Array.from({ length: 8 }).map((_, row) => Array.from({ length: 8 }).map((__, col) => (
