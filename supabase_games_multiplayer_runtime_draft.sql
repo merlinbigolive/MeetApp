@@ -57,9 +57,9 @@ begin
       'game', 'ludo', 'status', 'active', 'turn', 0, 'dice', null,
       'consecutiveSixes', 0, 'winnerUserId', null,
       'players', (select jsonb_agg(
-        player || jsonb_build_object('tokens', jsonb_build_array(-1, -1, -1, -1))
-        order by (player->>'seat')::integer
-      ) from jsonb_array_elements(v_players) as player)
+        player.value || jsonb_build_object('tokens', jsonb_build_array(-1, -1, -1, -1))
+        order by (player.value->>'seat')::integer
+      ) from jsonb_array_elements(v_players) as player(value))
     );
   else
     v_state := jsonb_build_object(
