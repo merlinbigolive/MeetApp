@@ -22,7 +22,7 @@ function patchTarExtractSource(source) {
   }
 
   const oldBlock = source.slice(blockStart, digestAt);
-  const resolver = oldBlock.match(/onentry:\\s*([^,\\n]+),/);
+  const resolver = oldBlock.match(/onentry:\s*([^,\n]+),/);
   if (!resolver) {
     throw new Error('Expo CLI entry resolver was not found; refusing an unverified patch.');
   }
