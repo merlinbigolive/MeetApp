@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import GamesMarqueeAdminPanel from './GamesMarqueeAdminPanel';
-import GamesBirthdaySettings from './GamesBirthdaySettings';
-import GamesMatchmakingSettings from './GamesMatchmakingSettings';
 import GamesMultiplayerRoom from './GamesMultiplayerRoom';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -17,8 +15,6 @@ export default function GamesScreen() {
   const [activeGame, setActiveGame] = useState<GameKind | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPanelVisible, setAdminPanelVisible] = useState(false);
-  const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
-  const [matchmakingSettingsVisible, setMatchmakingSettingsVisible] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -38,30 +34,13 @@ export default function GamesScreen() {
           <Text style={styles.title}><Text style={styles.brandWord}>MEEi</Text> Games</Text>
         </View>
 
-        <View style={styles.heroPanel}>
-          <View style={styles.heroGlow} />
-          <Text style={styles.heroEyebrow}>THE GAME LOUNGE</Text>
-          <Text style={styles.heroTitle}>Pick your arena.</Text>
-          <Text style={styles.heroSubtitle}>Two classics. Real players. All free to play.</Text>
-          <View style={styles.heroTags}>
-            <Text style={styles.heroTag}>NO ENTRY FEE</Text>
-            <Text style={styles.heroTag}>MULTIPLAYER</Text>
-          </View>
-        </View>
-
-        <View style={styles.utilityRow}>
-          <Pressable onPress={() => setMatchmakingSettingsVisible(true)} style={styles.utilityButton}>
-            <Text style={styles.utilityText}>⚖️ Matchmaking preferences</Text>
-          </Pressable>
-          <Pressable onPress={() => setBirthdaySettingsVisible(true)} style={styles.utilityButton}>
-            <Text style={styles.utilityText}>🎂 Birthday settings</Text>
-          </Pressable>
-          {isAdmin ? (
+        {isAdmin ? (
+          <View style={styles.utilityRow}>
             <Pressable onPress={() => setAdminPanelVisible(true)} style={[styles.utilityButton, styles.adminUtilityButton]}>
               <Text style={[styles.utilityText, styles.adminUtilityText]}>Games Marquee Admin</Text>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         <Pressable onPress={() => setActiveGame('Ludo')} style={styles.gameCard} accessibilityRole="button" accessibilityLabel="Open four-player Ludo">
           <View style={[styles.cardArtwork, styles.ludoArtwork]}>
@@ -117,8 +96,6 @@ export default function GamesScreen() {
       </ScrollView>
 
       <GamesMarqueeAdminPanel visible={adminPanelVisible} onClose={() => setAdminPanelVisible(false)} />
-      <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
-      <GamesMatchmakingSettings visible={matchmakingSettingsVisible} onClose={() => setMatchmakingSettingsVisible(false)} />
 
       <GamesMultiplayerRoom game={activeGame} onClose={() => setActiveGame(null)} />
     </View>
