@@ -43,11 +43,12 @@ function Root() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1 }}>
-        <AuthGate><App /></AuthGate>
-        {openingVisible && (
+        {openingVisible ? (
           <MEEiOpeningExperience
             onComplete={() => setOpeningVisible(false)}
           />
+        ) : (
+          <AuthGate><App /></AuthGate>
         )}
       </View>
     </SafeAreaProvider>
