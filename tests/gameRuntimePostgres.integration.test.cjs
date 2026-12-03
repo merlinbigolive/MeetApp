@@ -15,6 +15,8 @@ const P2 = '40000000-0000-4000-8000-000000000002';
 const P3 = '40000000-0000-4000-8000-000000000003';
 const P4 = '40000000-0000-4000-8000-000000000004';
 const OUTSIDER = '40000000-0000-4000-8000-000000000005';
+const P6 = '40000000-0000-4000-8000-000000000006';
+const P7 = '40000000-0000-4000-8000-000000000007';
 const LUDO_ROOM = '40000000-0000-4000-8000-000000000011';
 const CHESS_ROOM = '40000000-0000-4000-8000-000000000012';
 
@@ -41,23 +43,25 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   await psql('', { file: runtimeSchemaPath });
   await psql(`
     insert into auth.users(id) values
-      ('${P1}'), ('${P2}'), ('${P3}'), ('${P4}'), ('${OUTSIDER}')
+      ('${P1}'), ('${P2}'), ('${P3}'), ('${P4}'), ('${OUTSIDER}'), ('${P6}'), ('${P7}')
     on conflict (id) do nothing;
     insert into public.profiles(id, username, display_name) values
       ('${P1}', 'runtime_one', 'Runtime One'),
       ('${P2}', 'runtime_two', 'Runtime Two'),
       ('${P3}', 'runtime_three', 'Runtime Three'),
       ('${P4}', 'runtime_four', 'Runtime Four'),
-      ('${OUTSIDER}', 'runtime_outsider', 'Runtime Outsider')
+      ('${OUTSIDER}', 'runtime_outsider', 'Runtime Outsider'),
+      ('${P6}', 'runtime_six', 'Runtime Six'),
+      ('${P7}', 'runtime_seven', 'Runtime Seven')
     on conflict (id) do update set username = excluded.username;
     insert into private.game_rooms(id, game_type, status, max_players, host_user_id, state)
     values
       ('${LUDO_ROOM}', 'ludo', 'active', 4, '${P1}', '{}'::jsonb),
-      ('${CHESS_ROOM}', 'chess', 'active', 2, '${P3}', '{}'::jsonb);
+      ('${CHESS_ROOM}', 'chess', 'active', 2, '${P6}', '{}'::jsonb);
     insert into private.game_room_players(room_id, user_id, seat) values
       ('${LUDO_ROOM}', '${P1}', 1), ('${LUDO_ROOM}', '${P2}', 2),
       ('${LUDO_ROOM}', '${P3}', 3), ('${LUDO_ROOM}', '${P4}', 4),
-      ('${CHESS_ROOM}', '${P3}', 1), ('${CHESS_ROOM}', '${P4}', 2);
+      ('${CHESS_ROOM}', '${P6}', 1), ('${CHESS_ROOM}', '${P7}', 2);
   `);
 
   await t.test('Ludo initialization creates exactly four canonical seats and snapshot requires membership', async () => {
@@ -80,7 +84,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   });
 
   await t.test('Chess initialization assigns two players and canonical starting FEN', async () => {
-    const initialized = await psql(asService(`select public.games_initialize_room('${P3}', '${CHESS_ROOM}');`));
+    const initialized = await psql(asService(`select public.games_initialize_room('${P6}', '${CHESS_ROOM}');`));
     const room = JSON.parse(lastLine(initialized));
     assert.equal(room.game_type, 'chess');
     assert.equal(room.state.players.length, 2);
