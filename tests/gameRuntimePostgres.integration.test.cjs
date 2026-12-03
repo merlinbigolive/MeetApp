@@ -90,7 +90,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   });
 
   await t.test('expected state version prevents stale moves and every accepted action is appended', async () => {
-    const snapshot = JSON.parse(lastLine(await psql(asService(`select public.games_get_room_snapshot('${P1}', '${LUDO_ROOM}');`)));
+    const snapshot = JSON.parse(lastLine(await psql(asService(`select public.games_get_room_snapshot('${P1}', '${LUDO_ROOM}');`))));
     const nextState = { ...snapshot.state, dice: 6 };
     const nextJson = JSON.stringify(nextState).replace(/'/g, "''");
     const accepted = await psql(asService(`
