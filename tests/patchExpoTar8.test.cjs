@@ -39,6 +39,7 @@ test('adapts Expo CLI tar extraction to tar v8 Web Streams without dropping hash
   assert.match(patched, /fileList,/);
   assert.match(patched, /\.then\(\(\) => hash\.digest\("hex"\)\)/);
   assert.doesNotMatch(patched, /await pipeline\(/);
+  assert.doesNotThrow(() => new Function(patched), 'patched Expo CLI source must remain valid JavaScript');
 });
 
 test('tar v8 compatibility patch is idempotent', () => {
