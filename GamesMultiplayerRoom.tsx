@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "./supabase";
 import GamesAnnouncementMarquee from "./GamesAnnouncementMarquee";
 
@@ -185,13 +185,39 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
     : state?.players?.find((p: any) => p.userId === userId)?.color === (state?.turn === "w" ? "white" : "black");
   const rows = useMemo(() => chessRows(state?.fen), [state?.fen]);
   const onChessSquare = (row: number, col: number) => {
+    if (!isMyTurn || busy) return;
     const piece = rows[row]?.[col] || "";
     const files = "abcdefgh";
     const square = files[col] + (8 - row);
-    if (!selected) { if (piece) setSelected([row, col]); return; }
-    const from = files[selected[1]] + (8 - selected[0]);
-    if (selected[0] === row && selected[1] === col) { setSelected(null); return; }
-    void perform({ action: "move", from, to: square, promotion: "q" });
+    const myColor = state?.players?.find((player: any) => player.userId === userId)?.color;
+    const isOwnPiece = (value: string) => !!value && ((value === value.toUpperCase()) === (myColor === "white"));
+
+    if (!selected) {
+      if (isOwnPiece(piece)) setSelected([row, col]);
+      return;
+    }
+    const fromRow = selected[0];
+    const fromCol = selected[1];
+    const movingPiece = rows[fromRow]?.[fromCol] || "";
+    if (fromRow === row && fromCol === col) { setSelected(null); return; }
+    if (isOwnPiece(piece)) { setSelected([row, col]); return; }
+
+    const from = files[fromCol] + (8 - fromRow);
+    const submitMove = (promotion: "q" | "r" | "b" | "n" = "q") => {
+      void perform({ action: "move", from, to: square, promotion });
+    };
+    const promotionRank = myColor === "white" ? 0 : 7;
+    if (movingPiece.toLowerCase() === "p" && row === promotionRank) {
+      Alert.alert("Promote your pawn", "Choose the piece for promotion.", [
+        { text: "Queen", onPress: () => submitMove("q") },
+        { text: "Rook", onPress: () => submitMove("r") },
+        { text: "Bishop", onPress: () => submitMove("b") },
+        { text: "Knight", onPress: () => submitMove("n") },
+        { text: "Cancel", style: "cancel", onPress: () => setSelected(null) },
+      ]);
+      return;
+    }
+    submitMove();
   };
   const ownSeat = state?.players?.findIndex((p: any) => p.userId === userId) ?? -1;
 
