@@ -255,6 +255,7 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
     googleSignInLock.current = true;
     setGoogleSigningIn(true);
     try {
+      // This exact URI must also be listed in Supabase Auth > URL Configuration > Redirect URLs.
       const redirectTo = 'meetapp://auth/callback';
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -270,12 +271,26 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
       if (browserResult.type !== 'success') return;
 
       const callback = ExpoLinking.parse(browserResult.url);
-      const params = callback.queryParams || {};
-      const code = typeof params.code === 'string' ? params.code : null;
-      const oauthError = typeof params.error_description === 'string'
-        ? params.error_description
-        : typeof params.error === 'string' ? params.error : null;
-      if (!code) throw new Error(oauthError || 'Google did not return a valid sign-in code.');
+      const queryParams = callback.queryParams || {};
+      const fragmentParams = new URLSearchParams((callback.fragment || '').replace(/^#/, ''));
+      const readParam = (source: Record<string, unknown> | URLSearchParams, key: string): string | null => {
+        const value = source instanceof URLSearchParams ? source.get(key) : source[key];
+        if (typeof value === 'string' && value.length > 0) return value;
+        if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
+        return null;
+      };
+      const code = readParam(queryParams, 'code') || readParam(fragmentParams, 'code');
+      const oauthError = readParam(queryParams, 'error_description')
+        || readParam(fragmentParams, 'error_description')
+        || readParam(queryParams, 'error')
+        || readParam(fragmentParams, 'error');
+      if (!code) {
+        throw new Error(
+          oauthError
+            ? `Google authorization was not completed: ${oauthError}`
+            : 'Google returned to MEEi without an authorization code. Check that meetapp://auth/callback is added under Supabase Dashboard → Authentication → URL Configuration → Redirect URLs, then try again.'
+        );
+      }
 
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
@@ -296,7 +311,6 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
     />
   );
 }
-
 
 const CHAT_EMOJI_CATEGORIES = [
   { label: 'Smileys', icon: '😀', emojis: '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😛 😜 🤪 🤗 🤔 🫡 🤭 🫢 😎 🥳 😭 😢 😤 😡 🤯 🥹 🫶'.split(' ') },
