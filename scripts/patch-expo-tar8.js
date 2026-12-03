@@ -40,7 +40,7 @@ function patchTarExtractSource(source) {
       },
     }),
   );
-  await require("tar").extract(
+  return require("tar").extract(
     {
       cwd,
       filter,
@@ -49,10 +49,13 @@ function patchTarExtractSource(source) {
       input,
     },
     fileList,
-  );
+  ).then(() => hash.digest("hex"));
   `;
 
-  return source.slice(0, blockStart) + replacement + source.slice(digestAt);
+  const digestEnd = digestAt + (source.startsWith(digestMarker, digestAt)
+    ? digestMarker.length
+    : singleQuoteDigestMarker.length);
+  return source.slice(0, blockStart) + replacement + source.slice(digestEnd);
 }
 
 function findTarPackageVersion(fromDirectory) {
