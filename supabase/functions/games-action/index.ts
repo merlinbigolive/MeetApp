@@ -129,7 +129,11 @@ Deno.serve(async (request) => {
     } catch (broadcastError) {
       console.error("Game update notification failed:", broadcastError);
     }
-    return json({ ok: true, room: applied.data });
+    // Return the full canonical snapshot (including the player seats). The
+    // apply RPC response contains state/version only; returning it directly
+    // would make the client lose its player list after the first move.
+    const updatedRoom = await readRoom(admin, userId, body.room_id);
+    return json({ ok: true, room: updatedRoom });
   } catch (error) {
     console.error("Game action failed:", error);
     const message = error instanceof Error ? error.message : "";
