@@ -2518,7 +2518,7 @@ export default function App() {
       onScroll={event => setFeedScrollY(event.nativeEvent.contentOffset.y)}
     >
       <View style={s.feedHeader}>
-        <View><Text style={s.pageTitle}>MEEi</Text><Text style={s.searchSubtitle}>Your community, your feed</Text></View>
+        <View><Text style={s.pageTitle}><Text style={s.brandWord}>MEEi</Text> Feed</Text><Text style={s.searchSubtitle}>Your community, your feed</Text></View>
         <Pressable style={s.searchHeaderIcon} onPress={() => setTab('Search')}><Ionicons name="search" size={20} color={C.cyan}/></Pressable>
       </View>
       <View style={s.feedComposer}>
@@ -2625,7 +2625,7 @@ export default function App() {
       onScroll={event => setScrollY(event.nativeEvent.contentOffset.y)}
     >
       <View style={s.searchHeader}>
-        <View><Text style={s.pageTitle}>MEEi</Text><Text style={s.searchSubtitle}>Discover something new</Text></View>
+        <View><Text style={s.pageTitle}><Text style={s.brandWord}>MEEi</Text> Shorts</Text><Text style={s.searchSubtitle}>Discover something new</Text></View>
         <View style={s.searchHeaderIcon}><Ionicons name="sparkles" size={20} color={C.cyan}/></View>
       </View>
       <View style={s.searchBox}>
@@ -2922,7 +2922,7 @@ export default function App() {
           const labels = { Home: 'MEEi Feed', Search: 'MEEi Shorts', Live: 'Live' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
             <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{labels[item]}</Text>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? <><Text style={s.brandWord}>MEEi</Text> Feed</> : item === 'Search' ? <><Text style={s.brandWord}>MEEi</Text> Shorts</> : labels[item]}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
@@ -3371,7 +3371,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   coverViewer:{flex:1,backgroundColor:'#03050A',justifyContent:'center'},
   coverViewerClose:{position:'absolute',top:48,right:18,zIndex:3,width:42,height:42,borderRadius:22,backgroundColor:'#263442',alignItems:'center',justifyContent:'center'},
   top:{height:104,flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:16},
-  pageTitle:{color:C.text,fontSize:30,fontWeight:'900',fontFamily:'serif',letterSpacing:2.8},switchText:{color:C.cyan,fontSize:11,fontWeight:'700'},
+  pageTitle:{color:C.text,fontSize:30,fontWeight:'900',fontFamily:'serif',letterSpacing:2.8},brandWord:{fontFamily:'sans-serif',fontWeight:'900',letterSpacing:-1.5},switchText:{color:C.cyan,fontSize:11,fontWeight:'700'},
   card:{backgroundColor:C.panel,borderRadius:22,borderWidth:1,borderColor:C.border,padding:15,gap:12},
   coverHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   eyebrow:{color:C.cyan,fontSize:9,fontWeight:'900',letterSpacing:1.5},sectionTitle:{color:C.text,fontSize:16,fontWeight:'900'},
