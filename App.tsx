@@ -2600,11 +2600,10 @@ export default function App() {
     const activeVideoId = selectActiveVideo(videoVisibility);
     const query = profileSearch.trim().replace(/^[@#]+/, '').toLowerCase();
     const filteredProfiles = publicProfiles.filter(profile =>
-      (!query ||
-        profile.username.replace(/[@#]/g, '').toLowerCase().includes(query) ||
-        profile.display_name.toLowerCase().includes(query) ||
-        (profile.profession_category || '').toLowerCase().includes(query)) &&
-      true
+      !query ||
+      profile.username.replace(/[@#]/g, '').toLowerCase().includes(query) ||
+      profile.display_name.toLowerCase().includes(query) ||
+      (profile.profession_category || '').toLowerCase().includes(query)
     );
     const filteredVideos = publicVideos;
     const categories: SearchCategory[] = ['Reels', 'People'];
