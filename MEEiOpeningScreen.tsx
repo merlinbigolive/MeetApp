@@ -253,13 +253,13 @@ export default function MEEiOpeningScreen({ onContinueWithGmail, isSigningIn = f
               <Pressable onPress={onContinueWithGmail} onPressIn={onPressIn} onPressOut={onPressOut}
                 disabled={!onContinueWithGmail || isSigningIn} style={[styles.gmailButton, (!onContinueWithGmail || isSigningIn) && { opacity: 0.78 }]}
                 accessibilityRole="button" accessibilityLabel="Continue with Gmail">
-                <Svg width={22} height={22} viewBox="0 0 24 24" style={{ marginRight: 12 }}>
-                  <Path d="M2 6.5V18c0 1.1.9 2 2 2h2V10.2l6 4.5 6-4.5V20h2c1.1 0 2-.9 2-2V6.5c0-1.4-1.6-2.2-2.7-1.3L12 10.7 4.7 5.2C3.6 4.3 2 5.1 2 6.5z" fill="#EA4335" />
-                  <Path d="M2 6.5V18c0 1.1.9 2 2 2h2V10.2L2 7.2V6.5z" fill="#4285F4" />
-                  <Path d="M22 6.5V18c0 1.1-.9 2-2 2h-2V10.2l4-3V6.5z" fill="#34A853" />
-                  <Path d="M18 10.2l4-3V6.5c0-1.4-1.6-2.2-2.7-1.3L18 6.2v4z" fill="#FBBC05" />
+                <Svg width={22} height={22} viewBox="0 0 48 48" style={{ marginRight: 12 }}>
+                  <Path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4.1 6v5h6.6c3.9-3.6 6.1-8.8 6.1-14.7z" />
+                  <Path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2C9.2 39.6 16 44 24 44z" />
+                  <Path fill="#FBBC05" d="M12.6 27.8c-.4-1.2-.7-2.5-.7-3.8s.2-2.6.7-3.8V15H5.8C4.4 17.7 3.6 20.8 3.6 24s.8 6.3 2.2 9l6.8-5.2z" />
+                  <Path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.6 29.5 3.6 24 3.6c-8 0-14.8 4.4-18.2 11.4l6.8 5.2c1.6-4.8 6.1-8.6 11.4-8.6z" />
                 </Svg>
-                <Text style={styles.gmailButtonText}>{isSigningIn ? 'Connecting to Google…' : 'Continue with Gmail'}</Text>
+                <Text style={styles.gmailButtonText}>{isSigningIn ? 'Connecting to Google…' : 'Continue With GMail'}</Text>
               </Pressable>
             </Animated.View>
           </Animated.View>
