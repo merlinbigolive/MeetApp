@@ -36,6 +36,7 @@ export default function MEEiOpeningScreen({
   const compact = height < 700;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const logoLift = useRef(new Animated.Value(16)).current;
+  const logoFloat = useRef(new Animated.Value(0)).current;
   const logoScale = useRef(new Animated.Value(0.94)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const taglineLift = useRef(new Animated.Value(10)).current;
@@ -55,15 +56,15 @@ export default function MEEiOpeningScreen({
     ]);
     entrance.start();
     const float = Animated.loop(Animated.sequence([
-      Animated.timing(logoLift, { toValue: -3, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(logoLift, { toValue: 0, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(logoFloat, { toValue: -3, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(logoFloat, { toValue: 0, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     float.start();
     return () => {
       entrance.stop();
       float.stop();
     };
-  }, [logoOpacity, logoLift, logoScale, taglineOpacity, taglineLift]);
+  }, [logoOpacity, logoLift, logoFloat, logoScale, taglineOpacity, taglineLift]);
 
   return (
     <View style={styles.root}>
@@ -83,7 +84,7 @@ export default function MEEiOpeningScreen({
             <Animated.Text
               style={[
                 styles.logoMee,
-                { opacity: logoOpacity, transform: [{ translateY: logoLift }, { scale: logoScale }] },
+                { opacity: logoOpacity, transform: [{ translateY: Animated.add(logoLift, logoFloat) }, { scale: logoScale }] },
               ]}
             >
               MEEi
