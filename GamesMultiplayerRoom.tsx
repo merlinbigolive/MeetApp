@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "./supabase";
+import GamesAnnouncementMarquee from "./GamesAnnouncementMarquee";
 
 type GameKind = "Ludo" | "Chess";
 type Room = { room_id: string; game_type: "ludo" | "chess"; status: string; state_version: number; state: any; players: any[] };
@@ -215,6 +216,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
           </View>
         ) : (
           <ScrollView contentContainerStyle={s.content}>
+            <GamesAnnouncementMarquee gameType={gameType!} />
             <View style={s.players}>
               {state?.players?.map((p: any, i: number) => <View key={p.userId} style={s.player}>
                 <View style={[s.dot, { backgroundColor: game === "Ludo" ? COLORS[i] : p.color === "white" ? "#F6F8FC" : "#263B5B" }]} />
