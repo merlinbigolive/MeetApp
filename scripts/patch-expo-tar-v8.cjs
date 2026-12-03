@@ -40,7 +40,7 @@ const replacement = `async function extractNpmTarballAsync(stream, props) {
   await tarExtract({
     cwd,
     filter,
-    onentry: createEntryResolver(name),
+    onEntry: createEntryResolver(name),
     strip: strip ?? 1,
     input,
   }, fileList.length ? fileList : undefined);
