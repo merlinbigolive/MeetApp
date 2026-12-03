@@ -2997,7 +2997,7 @@ export default function App() {
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
           tab === 'Live' ? <LiveScreen/> :
-          tab === 'Games' ? <GamesScreen username={username || 'You'}/> :
+          tab === 'Games' ? <GamesScreen/> :
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
