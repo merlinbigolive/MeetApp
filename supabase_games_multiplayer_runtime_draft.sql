@@ -155,7 +155,7 @@ begin
   if v_room.state_version <> p_expected_version then
     raise exception 'Game state changed; refresh and retry' using errcode = '40001';
   end if;
-  if p_next_state->>'game' <> v_room.game_type then
+  if p_next_state->>'game' is distinct from v_room.game_type then
     raise exception 'Game state type mismatch' using errcode = '22023';
   end if;
 
@@ -183,6 +183,23 @@ grant execute on function public.games_get_room_snapshot(uuid, uuid) to service_
 grant execute on function public.games_apply_action(uuid, uuid, bigint, jsonb, jsonb) to service_role;
 
 
+-- SECURITY DEFINER helper lets the Realtime policy check membership without
+-- granting authenticated clients direct access to private game tables.
+create or replace function public.is_games_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, private
+as $$
+  select p_room_id is not null and exists (
+    select 1 from private.game_room_players rp
+    where rp.room_id = p_room_id and rp.user_id = auth.uid() and rp.left_at is null
+  );
+$$;
+revoke all on function public.is_games_room_member(uuid) from public, anon;
+grant execute on function public.is_games_room_member(uuid) to authenticated;
+
 -- Private Realtime broadcast receive policy. Clients can receive only
 -- notification events for rooms where their authenticated user is an active member.
 drop policy if exists "MEEi game members can receive game updates" on realtime.messages;
@@ -193,15 +210,11 @@ to authenticated
 using (
   extension = 'broadcast'
   and realtime.topic() like 'game-room:%'
-  and exists (
-    select 1
-    from private.game_room_players rp
-    where rp.room_id = case
+  and public.is_games_room_member(
+    case
       when split_part(realtime.topic(), ':', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
       then split_part(realtime.topic(), ':', 2)::uuid
       else null
     end
-      and rp.user_id = auth.uid()
-      and rp.left_at is null
   )
 );
