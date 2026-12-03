@@ -40,6 +40,14 @@ function nextTurn(state) {
   state.consecutiveSixes = 0;
 }
 
+function secureDiceRoll(randomUint32) {
+  const range = 0x100000000;
+  const limit = range - (range % 6);
+  let value;
+  do { value = randomUint32() >>> 0; } while (value >= limit);
+  return (value % 6) + 1;
+}
+
 export function applyLudoAction(inputState, actorUserId, action, randomUint32 = () => crypto.getRandomValues(new Uint32Array(1))[0]) {
   const state = structuredClone(inputState);
   if (!state || state.game !== "ludo" || state.status !== "active" || state.winnerUserId) {
@@ -50,7 +58,7 @@ export function applyLudoAction(inputState, actorUserId, action, randomUint32 = 
 
   if (action?.type === "roll") {
     if (state.dice !== null) throw new Error("Move a token before rolling again.");
-    const dice = (randomUint32() % 6) + 1;
+    const dice = secureDiceRoll(randomUint32);
     state.dice = dice;
     state.consecutiveSixes = dice === 6 ? state.consecutiveSixes + 1 : 0;
     if (state.consecutiveSixes >= 3) {
