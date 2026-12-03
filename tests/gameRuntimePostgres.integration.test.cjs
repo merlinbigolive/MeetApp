@@ -53,11 +53,11 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     insert into private.game_rooms(id, game_type, status, max_players, host_user_id, state)
     values
       ('${LUDO_ROOM}', 'ludo', 'active', 4, '${P1}', '{}'::jsonb),
-      ('${CHESS_ROOM}', 'chess', 'active', 2, '${P1}', '{}'::jsonb);
+      ('${CHESS_ROOM}', 'chess', 'active', 2, '${P3}', '{}'::jsonb);
     insert into private.game_room_players(room_id, user_id, seat) values
       ('${LUDO_ROOM}', '${P1}', 1), ('${LUDO_ROOM}', '${P2}', 2),
       ('${LUDO_ROOM}', '${P3}', 3), ('${LUDO_ROOM}', '${P4}', 4),
-      ('${CHESS_ROOM}', '${P1}', 1), ('${CHESS_ROOM}', '${P2}', 2);
+      ('${CHESS_ROOM}', '${P3}', 1), ('${CHESS_ROOM}', '${P4}', 2);
   `);
 
   await t.test('Ludo initialization creates exactly four canonical seats and snapshot requires membership', async () => {
@@ -80,7 +80,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   });
 
   await t.test('Chess initialization assigns two players and canonical starting FEN', async () => {
-    const initialized = await psql(asService(`select public.games_initialize_room('${P1}', '${CHESS_ROOM}');`));
+    const initialized = await psql(asService(`select public.games_initialize_room('${P3}', '${CHESS_ROOM}');`));
     const room = JSON.parse(lastLine(initialized));
     assert.equal(room.game_type, 'chess');
     assert.equal(room.state.players.length, 2);
