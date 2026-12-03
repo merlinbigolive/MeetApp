@@ -50,6 +50,7 @@ These are draft code artifacts only. They have not been deployed or run against 
 - `supabase/functions/games-action/index.ts` verifies the caller JWT, uses `chess.js` for legal Chess moves and delegates Ludo actions to the server rules module.
 - `supabase_games_multiplayer_runtime_draft.sql` adds service-role-only room initialization, membership-checked snapshots, optimistic state-version locking, append-only move records, and a member-only private Realtime notification policy.
 - `GamesMultiplayerRoom.tsx` connects the mobile UI to matchmaking, server actions, canonical snapshots, private room notifications, polling fallback, and text-only room chat.
+- `GamesMatchmakingSettings.tsx` gives users explicit opt-in/out control for private gender-balanced matching; the preference is not shown to opponents.
 - `GamesAnnouncementMarquee.tsx` displays the opt-in birthday/admin feed above the live board.
 
 These additions remain review-only until CI/static checks pass, the draft SQL is reviewed and separately approved for deployment, all four Edge Functions are deployed with required secrets, and two/four real accounts on separate Android devices complete end-to-end tests.
