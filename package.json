@@ -41,7 +41,10 @@
     "livekit-client": "^2.25.0",
     "expo-contacts": "~15.0.11",
     "expo-localization": "~17.0.9",
-    "expo-asset": "~12.0.14"
+    "expo-asset": "~12.0.14",
+    "expo-web-browser": "~15.0.11",
+    "react-native-get-random-values": "2.1.0",
+    "react-native-svg": "~15.12.1"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
