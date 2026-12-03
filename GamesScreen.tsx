@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import GamesMarqueeAdminPanel from './GamesMarqueeAdminPanel';
 import GamesBirthdaySettings from './GamesBirthdaySettings';
 import GamesMultiplayerRoom from './GamesMultiplayerRoom';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 type GameKind = 'Ludo' | 'Chess';
 
@@ -11,88 +11,6 @@ const COLORS = {
   ink: '#14233B', muted: '#71819A', blue: '#2878D8', pale: '#EEF5FF',
   border: '#DCE7F5', white: '#FFFFFF', navy: '#10213B', gold: '#E8B85B',
 };
-
-type MarqueeItem = {
-  item_id: string;
-  item_type: 'birthday' | 'admin';
-  username: string | null;
-  country_flag: string | null;
-  message: string | null;
-};
-
-function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
-  const offset = useRef(new Animated.Value(360)).current;
-  const [items, setItems] = useState<MarqueeItem[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      if (!supabase) return;
-      const { data, error } = await supabase.functions.invoke('games-marquee', {
-        body: { action: 'feed', game_type: gameType },
-      });
-      if (!active) return;
-      if (!error && Array.isArray(data?.items)) setItems(data.items);
-    };
-    void load();
-    const interval = setInterval(() => { void load(); }, 30000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, [gameType]);
-
-  const fallback = '🎂 Birthday wishes and MEEi announcements';
-  const tickerItems = useMemo(() => {
-    const birthdays = items.filter(item => item.item_type === 'birthday');
-    const announcements = items.filter(item => item.item_type === 'admin');
-    const ordered: MarqueeItem[] = [];
-    const total = Math.max(birthdays.length, announcements.length);
-    for (let index = 0; index < total; index += 1) {
-      if (birthdays[index]) ordered.push(birthdays[index]);
-      if (announcements[index]) ordered.push(announcements[index]);
-    }
-    return ordered;
-  }, [items]);
-  const textLength = tickerItems.length
-    ? tickerItems.reduce((total, item) => total + (item.item_type === 'birthday'
-      ? (item.username?.length || 0) + 28
-      : (item.message?.length || 0) + 12), 0)
-    : fallback.length;
-  const tickerWidth = Math.max(420, textLength * 8);
-  const tickerKey = tickerItems.map(item => [item.item_id, item.item_type, item.username, item.country_flag, item.message].join(':')).join('|');
-
-  useEffect(() => {
-    offset.setValue(360);
-    const animation = Animated.loop(Animated.timing(offset, {
-      toValue: -tickerWidth,
-      duration: Math.max(12000, tickerWidth * 22),
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }));
-    animation.start();
-    return () => animation.stop();
-  }, [offset, tickerWidth, tickerKey]);
-
-  return (
-    <View style={styles.marqueeWrap} accessibilityLabel="Birthday and admin announcement marquee">
-      <View style={styles.marqueeLabel}><Text style={styles.marqueeLabelText}>MEEi</Text></View>
-      <View style={styles.marqueeViewport}>
-        <Animated.Text numberOfLines={1} style={[styles.marqueeText, { width: tickerWidth, transform: [{ translateX: offset }] }]}>
-          {tickerItems.length === 0 ? fallback : tickerItems.map((item, index) => (
-            <Text key={item.item_id || index}>
-              {item.item_type === 'birthday' ? (
-                <Text>🎂 Happy Birthday, <Text style={styles.marqueeUsername}>@{item.username || 'MEEi member'}</Text> {item.country_flag || '🌐'}　•　</Text>
-              ) : (
-                <Text>📢 {item.message || ''}　•　</Text>
-              )}
-            </Text>
-          ))}
-        </Animated.Text>
-      </View>
-    </View>
-  );
-}
 
 export default function GamesScreen() {
   const [activeGame, setActiveGame] = useState<GameKind | null>(null);
