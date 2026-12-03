@@ -7,6 +7,7 @@ const root = join(__dirname, '..');
 const edge = readFileSync(join(root, 'supabase', 'functions', 'games-matchmaking', 'index.ts'), 'utf8');
 const sql = readFileSync(join(root, 'supabase_games_multiplayer_draft.sql'), 'utf8');
 const config = readFileSync(join(root, 'supabase', 'config.toml'), 'utf8');
+const source = edge;
 const chatEdge = readFileSync(join(root, 'supabase', 'functions', 'games-chat', 'index.ts'), 'utf8');
 
 test('matchmaking Edge Function authenticates with Supabase Auth and derives caller identity from verified JWT', () => {
