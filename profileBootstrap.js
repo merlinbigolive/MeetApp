@@ -5,7 +5,11 @@ function buildProfileBootstrapPayloads(user) {
   const compactUserId = userId.toLowerCase().replace(/[^a-z0-9]/g, '');
   const emailName = String(user.email || 'meeiuser').split('@')[0]
     .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'meeiuser';
-  const metadataDisplayName = user.user_metadata && user.user_metadata.display_name;
+  const metadata = user && user.user_metadata && typeof user.user_metadata === 'object'
+    ? user.user_metadata
+    : {};
+  const metadataDisplayName = [metadata.display_name, metadata.full_name, metadata.name]
+    .find(value => typeof value === 'string' && value.trim());
   const displayName = (typeof metadataDisplayName === 'string'
     ? metadataDisplayName.trim().slice(0, 40)
     : '') || emailName;
