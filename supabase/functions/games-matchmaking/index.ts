@@ -141,7 +141,7 @@ Deno.serve(async (request) => {
       p_game_type: body.game_type,
     });
     if (queueError) {
-      if (queueError.code === "23505") return json({ error: "You are already playing another game." }, 409);
+      if (queueError.code === "23505") return json({ error: "You already have a waiting ticket or active game in another game mode." }, 409);
       throw queueError;
     }
 
