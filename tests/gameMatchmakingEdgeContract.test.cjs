@@ -39,7 +39,7 @@ test('private matchmaking RPCs are service-role-only and serialize player assign
   }
   assert.match(sql, /pg_advisory_xact_lock\(hashtextextended\(p_user_id::text, 0\)\)/i);
   assert.match(sql, /One or more players are no longer waiting/i);
-  assert.match(sql, /q\.status = 'waiting'[\\s\\S]*?q\.game_type <> p_game_type/i);
+  assert.match(sql, /q\.status = 'waiting'[\s\S]*?q\.game_type <> p_game_type/i);
   assert.match(sql, /Player already has a waiting ticket for another game/i);
 });
 
