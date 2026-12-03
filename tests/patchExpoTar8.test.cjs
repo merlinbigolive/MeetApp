@@ -18,7 +18,7 @@ async function extractNpmTarballAsync(stream, props) {
       {
         cwd,
         filter,
-        onentry: createEntryResolver(name),
+        onentry: (0, _createFileTransform.createEntryResolver)(name),
         strip: strip ?? 1,
       },
       fileList
