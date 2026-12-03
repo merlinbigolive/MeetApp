@@ -16,7 +16,7 @@ Status: draft design for PR #16. No production schema or Edge Function has been 
 - Chess: prefer a male/female pairing when both are waiting; otherwise choose the fairest available opponent.
 - Ludo: when the available opted-in pool allows it, prefer a 2 male + 2 female group. If that exact balance is impossible, minimize the gender imbalance without excluding undisclosed/non-opted-in players.
 - Avoid repeating the same same-gender opponent/group when other suitable players are available. Use recent match history as a fairness penalty, not an absolute block.
-- Never leave a player waiting indefinitely just to achieve a gender mix. After a bounded configurable wait, fall back to the best available valid group. The wait duration must be set and measured before rollout; it is not hard-coded in this draft.
+- Never leave a player waiting indefinitely just to achieve a gender mix. The approved fallback is **30 seconds (30,000 ms)**; after the threshold, select the fairest available valid group using queue age first. The Edge Function reads this from the server-only `GAMES_MATCHMAKING_FALLBACK_MS` secret, which must be set to `30000` before matchmaking is enabled. Never put this value in an Expo/public client variable.
 - Matchmaking must remain atomic: lock/claim candidate tickets in a transaction, re-check eligibility and recent history, then create the room and persist pairwise match history. Concurrent requests must not assign one player to two active matches.
 - Do not reveal another player's private matchmaking attribute in API responses. Return only the match/seat details needed to play.
 
@@ -39,7 +39,7 @@ The pure candidate-ranking helper is `supabase/functions/_shared/game-matchmakin
 
 The schema draft now also includes a private waiting queue and service-role-only RPCs: `games_set_matchmaking_profile`, `games_queue_join`, `games_queue_leave`, `games_matchmaking_candidates`, `games_get_my_active_room`, and `games_create_match_from_queue`. Match creation acquires per-player advisory locks in deterministic order, locks all selected queue rows, checks that every ticket is still waiting, rejects users already seated in an active room, creates exactly the required seats, marks tickets matched, and records all unordered opponent pairs in one transaction. Queue join/cancel and preference updates use the same per-player lock, preventing races between queue changes and match creation. The SQL integration suite is `tests/gameMatchmakingPostgres.integration.test.cjs` with its disposable fixture at `tests/fixtures/game-matchmaking-postgres.sql`.
 
-Authenticated Edge Function drafts now exist at `supabase/functions/games-matchmaking/index.ts` and `supabase/functions/games-chat/index.ts`. Matchmaking verifies the bearer JWT with Supabase Auth, derives the user ID only from the verified session, optionally saves a voluntary gender preference, joins/cancels the queue, requires the caller in the selected group, and returns only room status/ID (never gender or opponent-history data). It reuses an existing active room after a lost-response retry. Configure the server-only `GAMES_MATCHMAKING_FALLBACK_MS` Edge Function secret before enabling matchmaking; it intentionally has no guessed default timeout.
+Authenticated Edge Function drafts now exist at `supabase/functions/games-matchmaking/index.ts` and `supabase/functions/games-chat/index.ts`. Matchmaking verifies the bearer JWT with Supabase Auth, derives the user ID only from the verified session, optionally saves a voluntary gender preference, joins/cancels the queue, requires the caller in the selected group, and returns only room status/ID (never gender or opponent-history data). It reuses an existing active room after a lost-response retry. Configure the server-only `GAMES_MATCHMAKING_FALLBACK_MS=30000` Edge Function secret before enabling matchmaking. This records the founder-approved 30-second fallback; the function intentionally fails closed if the secret is missing or invalid.
 
 The chat RPCs enforce active room membership for sending, room membership for reading, a 1–300 character text limit, and a server-side limit of five messages per sender in ten seconds. Sender usernames are looked up from `public.profiles.username`; a client cannot supply or spoof the displayed username. The Edge Function supports only text send/list actions—no voice, audio, images, or attachments.
 
@@ -53,13 +53,13 @@ These are draft code artifacts only. They have not been deployed or run against 
 - `GamesMatchmakingSettings.tsx` gives users explicit opt-in/out control for private gender-balanced matching; the preference is not shown to opponents.
 - `GamesAnnouncementMarquee.tsx` displays the opt-in birthday/admin feed above the live board.
 
-These additions remain review-only until CI/static checks pass, the draft SQL is reviewed and separately approved for deployment, all four Edge Functions are deployed with required secrets, and two/four real accounts on separate Android devices complete end-to-end tests.
+These additions remain review-only until CI/static checks pass, the draft SQL is reviewed and separately approved for deployment, the four implemented Edge Functions (`games-matchmaking`, `games-action`, `games-chat`, and `games-marquee`) are deployed with required secrets, and two/four real accounts on separate Android devices complete end-to-end tests.
 
 ## Required server endpoints
-1. `games-room`: authenticated create/join/matchmaking and room snapshot.
-2. `games-action`: validate and commit one Ludo/Chess action with optimistic version check.
-3. `games-chat`: validate room membership, derive username from profile, enforce rate limits, store text message.
-4. `games-presence`: optional presence heartbeat; never use presence as the authoritative player roster.
+1. `games-matchmaking`: authenticated preferences, queue join/cancel, and atomic match creation.
+2. `games-action`: validate and commit one Ludo/Chess action with optimistic version check; return canonical room snapshots.
+3. `games-chat`: validate room membership, derive username from profile, enforce rate limits, and store text messages.
+4. `games-marquee`: serve birthday/admin announcements with private opt-in and audited admin controls.
 
 ## Acceptance checks before connecting the mobile UI
 - Concurrent join attempts never create a fifth Ludo player or third Chess player.
