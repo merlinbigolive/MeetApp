@@ -38,6 +38,17 @@ export default function GamesScreen() {
           <Text style={styles.title}><Text style={styles.brandWord}>MEEi</Text> Games</Text>
         </View>
 
+        <View style={styles.heroPanel}>
+          <View style={styles.heroGlow} />
+          <Text style={styles.heroEyebrow}>THE GAME LOUNGE</Text>
+          <Text style={styles.heroTitle}>Pick your arena.</Text>
+          <Text style={styles.heroSubtitle}>Two classics. Real players. All free to play.</Text>
+          <View style={styles.heroTags}>
+            <Text style={styles.heroTag}>NO ENTRY FEE</Text>
+            <Text style={styles.heroTag}>MULTIPLAYER</Text>
+          </View>
+        </View>
+
         <View style={styles.utilityRow}>
           <Pressable onPress={() => setMatchmakingSettingsVisible(true)} style={styles.utilityButton}>
             <Text style={styles.utilityText}>⚖️ Matchmaking preferences</Text>
@@ -115,36 +126,43 @@ export default function GamesScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7FC' },
+  page: { flex: 1, backgroundColor: '#07162B' },
   content: { padding: 17, paddingTop: 26, paddingBottom: 30, gap: 17 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
-  title: { color: COLORS.ink, fontSize: 32, fontWeight: '900', marginTop: 3 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 1 },
+  title: { color: '#FFFFFF', fontSize: 32, fontWeight: '900', marginTop: 3 },
   brandWord: { fontFamily: 'sans-serif', fontWeight: '900', letterSpacing: -1.5 },
+  heroPanel: { minHeight: 142, borderRadius: 23, padding: 17, justifyContent: 'center', overflow: 'hidden', backgroundColor: '#123A70', borderWidth: 1, borderColor: '#2863A6' },
+  heroGlow: { position: 'absolute', right: -36, top: -70, width: 190, height: 190, borderRadius: 95, backgroundColor: '#2878D8', opacity: 0.34 },
+  heroEyebrow: { color: '#9CCBFF', fontSize: 9, fontWeight: '900', letterSpacing: 2 },
+  heroTitle: { color: '#FFFFFF', fontSize: 25, fontWeight: '900', marginTop: 6 },
+  heroSubtitle: { color: '#D4E6FA', fontSize: 11, marginTop: 4 },
+  heroTags: { flexDirection: 'row', gap: 7, marginTop: 13 },
+  heroTag: { color: '#FFFFFF', backgroundColor: '#FFFFFF20', borderColor: '#FFFFFF30', borderWidth: 1, overflow: 'hidden', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5, fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
   utilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  utilityButton: { backgroundColor: '#EAF2FC', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
-  utilityText: { color: '#2B6EB8', fontSize: 10, fontWeight: '900' },
-  adminUtilityButton: { backgroundColor: '#10213B' },
+  utilityButton: { backgroundColor: '#102A4B', borderWidth: 1, borderColor: '#244A75', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
+  utilityText: { color: '#B9D9FF', fontSize: 10, fontWeight: '900' },
+  adminUtilityButton: { backgroundColor: '#204F83' },
   adminUtilityText: { color: '#FFFFFF' },
-  gameCard: { backgroundColor: COLORS.white, borderRadius: 28, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden', shadowColor: '#23466F', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 4 },
-  cardArtwork: { height: 150, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ludoArtwork: { backgroundColor: '#DCEBFA' }, chessArtwork: { backgroundColor: '#E5ECF6' },
+  gameCard: { backgroundColor: '#10243E', borderRadius: 25, borderWidth: 1, borderColor: '#23466C', overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  cardArtwork: { height: 158, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  ludoArtwork: { backgroundColor: '#163B65' }, chessArtwork: { backgroundColor: '#1C3556' },
   ludoMiniBoard: { width: 128, height: 128, borderRadius: 19, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', borderWidth: 4, borderColor: '#FFFFFF', elevation: 4 },
   miniQuarter: { width: '50%', height: '50%' },
   miniCenter: { position: 'absolute', left: '36%', top: '36%', width: '28%', height: '28%', borderRadius: 7, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   chessMiniBoard: { width: 128, height: 128, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 10, overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF', elevation: 4 },
   artShine: { position: 'absolute', top: -70, left: -45, width: 100, height: 300, backgroundColor: '#FFFFFF22', transform: [{ rotate: '28deg' }] },
-  cardBody: { padding: 16, gap: 7 },
+  cardBody: { padding: 16, gap: 7, backgroundColor: '#10243E' },
   cardTopLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cardEyebrow: { color: '#6C7F99', fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
-  playerPill: { backgroundColor: '#EAF2FC', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  playerPillText: { color: '#2B6EB8', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
-  gameName: { color: COLORS.ink, fontSize: 23, fontWeight: '900' },
-  gameDescription: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
+  cardEyebrow: { color: '#8FB7E2', fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
+  playerPill: { backgroundColor: '#173B63', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
+  playerPillText: { color: '#A9D1FF', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
+  gameName: { color: '#FFFFFF', fontSize: 23, fontWeight: '900' },
+  gameDescription: { color: '#B4C6DC', fontSize: 12, lineHeight: 17 },
   cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 },
-  freeLabel: { color: '#34856C', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
-  playButton: { backgroundColor: COLORS.navy, borderRadius: 12, paddingHorizontal: 15, paddingVertical: 10 },
+  freeLabel: { color: '#70DDB2', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  playButton: { backgroundColor: '#2878D8', borderRadius: 12, paddingHorizontal: 15, paddingVertical: 10 },
   playButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  footer: { color: '#8492A6', textAlign: 'center', fontSize: 10, marginTop: 3 },
+  footer: { color: '#8198B5', textAlign: 'center', fontSize: 10, marginTop: 3 },
   modalPage: { flex: 1, backgroundColor: '#F4F7FC', paddingTop: 38 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 13, borderBottomWidth: 1, borderColor: COLORS.border },
   backButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#E7EFF9', alignItems: 'center', justifyContent: 'center' },
