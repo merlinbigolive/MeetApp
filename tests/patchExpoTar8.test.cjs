@@ -55,7 +55,7 @@ test('fails closed when the Expo CLI extraction implementation differs', () => {
 });
 
 test('does not consume a later checksum function when patching the first extractor', () => {
-  const source = legacyExpoCliSource + '\\nfunction laterChecksum() { return hash.digest("hex"); }\\n';
+  const source = legacyExpoCliSource + '\nfunction laterChecksum() { return hash.digest("hex"); }\n';
   const patched = patchTarExtractSource(source);
   assert.match(patched, /function laterChecksum\\(\\) \\{ return hash\\.digest\\("hex"\\); \\}/);
 });
