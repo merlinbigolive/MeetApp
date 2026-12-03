@@ -52,8 +52,7 @@ function cellBase(row: number, col: number): string {
   return "#F5F7FB";
 }
 
-function LudoBoard({ state, userId, onMove }: { state: any; userId: string; onMove: (tokenIndex: number) => void }) {
-  const currentSeat = state.players?.findIndex((p: any) => p.userId === userId);
+function LudoBoard({ state }: { state: any }) {
   const positions = new Map<string, { seat: number; token: number }[]>();
   state.players?.forEach((player: any, seat: number) => player.tokens?.forEach((progress: number, token: number) => {
     const [r, c] = coordFor(seat, progress, token);
@@ -227,7 +226,7 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
             {game === "Ludo" ? (
               <>
                 <Text style={s.turn}>{state?.players?.[state?.turn]?.userId === userId ? "Your turn" : (state?.players?.[state?.turn]?.username || "Opponent") + "'s turn"}</Text>
-                <LudoBoard state={state} userId={userId} onMove={tokenIndex => void perform({ action: "move", token_index: tokenIndex })} />
+                <LudoBoard state={state} />
                 <View style={s.controls}>
                   <Text style={s.dice}>{state?.dice ? ["⚀","⚁","⚂","⚃","⚄","⚅"][state.dice - 1] : "🎲"}</Text>
                   {state?.dice == null ? (
