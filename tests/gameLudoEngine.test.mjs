@@ -14,13 +14,11 @@ test("Ludo state requires exactly four distinct seats and initializes four token
 
 test("only a six can release a token from home and a six grants another turn", () => {
   const state = createLudoState(players);
-  const rolled = applyLudoAction(state, "p1", { type: "roll" }, fixed(5));
+  const rolled = applyLudoAction(state, "p1", { type: "roll" }, fixed(0));
   assert.deepEqual(rolled.result.legalMoves, []);
   assert.equal(rolled.state.turn, 1);
 
   const sixState = createLudoState(players);
-  const six = applyLudoAction(sixState, "p1", { type: "roll" }, fixed(5));
-  assert.deepEqual(six.result.legalMoves, []);
   const next = applyLudoAction(sixState, "p1", { type: "roll" }, fixed(5));
   assert.equal(next.state.dice, 6);
   assert.deepEqual(getLudoLegalMoves(next.state), [0,1,2,3]);
