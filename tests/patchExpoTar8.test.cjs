@@ -37,6 +37,7 @@ test('adapts Expo CLI tar extraction to tar v8 Web Streams without dropping hash
   assert.match(patched, /input,/);
   assert.match(patched, /filter,/);
   assert.match(patched, /fileList,/);
+  assert.match(patched, /\.then\(\(\) => hash\.digest\("hex"\)\)/);
   assert.doesNotMatch(patched, /await pipeline\(/);
 });
 
