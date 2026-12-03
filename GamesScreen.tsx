@@ -2,27 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import GamesMarqueeAdminPanel from './GamesMarqueeAdminPanel';
 import GamesBirthdaySettings from './GamesBirthdaySettings';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import GamesMultiplayerRoom from './GamesMultiplayerRoom';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 type GameKind = 'Ludo' | 'Chess';
-type Message = { id: number; username: string; body: string };
 
 const COLORS = {
   ink: '#14233B', muted: '#71819A', blue: '#2878D8', pale: '#EEF5FF',
   border: '#DCE7F5', white: '#FFFFFF', navy: '#10213B', gold: '#E8B85B',
 };
-
-const initialChess = [
-  ['♜','♞','♝','♛','♚','♝','♞','♜'],
-  ['♟','♟','♟','♟','♟','♟','♟','♟'],
-  ['','','','','','','',''],
-  ['','','','','','','',''],
-  ['','','','','','','',''],
-  ['','','','','','','',''],
-  ['♙','♙','♙','♙','♙','♙','♙','♙'],
-  ['♖','♘','♗','♕','♔','♗','♘','♖'],
-];
-
 
 type MarqueeItem = {
   item_id: string;
@@ -106,13 +94,8 @@ function GameAnnouncementMarquee({ gameType }: { gameType: 'ludo' | 'chess' }) {
   );
 }
 
-export default function GamesScreen({ username = 'You' }: { username?: string }) {
+export default function GamesScreen() {
   const [activeGame, setActiveGame] = useState<GameKind | null>(null);
-  const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState<Record<GameKind, Message[]>>({ Ludo: [], Chess: [] });
-  const [dice, setDice] = useState(6);
-  const [chess, setChess] = useState(initialChess);
-  const [selected, setSelected] = useState<[number, number] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPanelVisible, setAdminPanelVisible] = useState(false);
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
@@ -128,58 +111,13 @@ export default function GamesScreen({ username = 'You' }: { username?: string })
     return () => { active = false; };
   }, []);
 
-  const sendMessage = () => {
-    const body = draft.trim();
-    if (!body || !activeGame) return;
-    setMessages(prev => ({ ...prev, [activeGame]: [...prev[activeGame], { id: Date.now(), username, body }] }));
-    setDraft('');
-  };
-
-  const boardRows = useMemo(() => chess, [chess]);
-
-  const renderChat = (kind: GameKind) => (
-    <View style={styles.chatPanel}>
-      <View style={styles.chatHeading}>
-        <Text style={styles.chatTitle}>Game chat</Text>
-        <Text style={styles.chatOnly}>TEXT ONLY</Text>
-      </View>
-      <ScrollView style={styles.messageList} contentContainerStyle={{ gap: 9 }} nestedScrollEnabled>
-        {messages[kind].length === 0
-          ? <Text style={styles.emptyChat}>Messages from players will appear here.</Text>
-          : messages[kind].map(message => (
-            <Text key={message.id} style={styles.message}><Text style={styles.messageUser}>{message.username}: </Text>{message.body}</Text>
-          ))}
-      </ScrollView>
-      <View style={styles.composer}>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder="Write a message…"
-          placeholderTextColor="#8A98AD"
-          style={styles.input}
-          maxLength={300}
-          returnKeyType="send"
-          onSubmitEditing={sendMessage}
-        />
-        <Pressable onPress={sendMessage} style={styles.sendButton} accessibilityRole="button" accessibilityLabel="Send chat message">
-          <Text style={styles.sendText}>Send</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-
-  const openGame = (kind: GameKind) => {
-    setDraft('');
-    setActiveGame(kind);
-  };
-
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View>
             <Text style={styles.kicker}>PLAY TOGETHER</Text>
-            <Text style={styles.title}>Games</Text>
+            <Text style={styles.title}>MEEi Games</Text>
             <Text style={styles.subtitle}>Choose a game and invite your friends.</Text>
           </View>
           <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>MEEi</Text></View>
@@ -252,72 +190,7 @@ export default function GamesScreen({ username = 'You' }: { username?: string })
       <GamesMarqueeAdminPanel visible={adminPanelVisible} onClose={() => setAdminPanelVisible(false)} />
       <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
 
-      <Modal visible={!!activeGame} animationType="slide" onRequestClose={() => setActiveGame(null)}>
-        <View style={styles.modalPage}>
-          <View style={styles.modalHeader}>
-            <Pressable onPress={() => setActiveGame(null)} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.modalKicker}>MEEi GAMES</Text>
-              <Text style={styles.modalTitle}>{activeGame || 'Game'}</Text>
-            </View>
-            <View style={styles.playerPill}><Text style={styles.playerPillText}>{activeGame === 'Ludo' ? '4 PLAYERS' : '2 PLAYERS'}</Text></View>
-          </View>
-          <ScrollView contentContainerStyle={styles.gameContent}>
-            {activeGame === 'Ludo' ? (
-              <>
-                <View style={styles.playersRow}>
-                  {['Red','Yellow','Green','Blue'].map((name, index) => <View key={name} style={styles.playerSeat}>
-                    <View style={[styles.playerDot, { backgroundColor: ['#E85D69','#E8BB4E','#45A77C','#5689E8'][index] }]} />
-                    <Text style={styles.seatName}>{name}</Text>
-                  </View>)}
-                </View>
-                <View style={styles.ludoBoard}>
-                  <View style={styles.ludoGrid}>
-                    <View style={[styles.ludoHome, { backgroundColor: '#E85D69' }]}><View style={styles.homeInner}><Text style={styles.tokenRow}>●　●</Text><Text style={styles.tokenRow}>●　●</Text></View></View>
-                    <View style={styles.ludoTrack}><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text></View>
-                    <View style={[styles.ludoHome, { backgroundColor: '#E8BB4E' }]}><View style={styles.homeInner}><Text style={styles.tokenRow}>●　●</Text><Text style={styles.tokenRow}>●　●</Text></View></View>
-                    <View style={styles.ludoTrack}><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text></View>
-                    <View style={styles.ludoCenter}><Text style={styles.centerStar}>★</Text></View>
-                    <View style={styles.ludoTrack}><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text></View>
-                    <View style={[styles.ludoHome, { backgroundColor: '#5689E8' }]}><View style={styles.homeInner}><Text style={styles.tokenRow}>●　●</Text><Text style={styles.tokenRow}>●　●</Text></View></View>
-                    <View style={styles.ludoTrack}><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text><Text style={styles.trackText}>□　□　□</Text></View>
-                    <View style={[styles.ludoHome, { backgroundColor: '#45A77C' }]}><View style={styles.homeInner}><Text style={styles.tokenRow}>●　●</Text><Text style={styles.tokenRow}>●　●</Text></View></View>
-                  </View>
-                </View>
-                <View style={styles.diceRow}>
-                  <Text style={styles.turnText}>Your turn</Text>
-                  <Pressable onPress={() => setDice(1 + Math.floor(Math.random() * 6))} style={styles.diceButton}><Text style={styles.diceFace}>{['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1]}</Text><Text style={styles.diceLabel}>ROLL DICE</Text></Pressable>
-                </View>
-              </>
-            ) : activeGame === 'Chess' ? (
-              <>
-                <View style={styles.playersRow}>
-                  <View style={styles.playerSeat}><View style={[styles.playerDot, { backgroundColor: '#263B5B' }]} /><Text style={styles.seatName}>Black</Text></View>
-                  <Text style={styles.vsText}>VS</Text>
-                  <View style={styles.playerSeat}><View style={[styles.playerDot, { backgroundColor: '#F0F3F8', borderWidth: 1, borderColor: COLORS.border }]} /><Text style={styles.seatName}>White</Text></View>
-                </View>
-                <View style={styles.chessBoard}>
-                  {boardRows.map((row, r) => row.map((piece, c) => (
-                    <Pressable key={r + '-' + c} onPress={() => {
-                      if (!selected) { if (piece) setSelected([r,c]); return; }
-                      const next = chess.map(line => [...line]);
-                      next[r][c] = next[selected[0]][selected[1]];
-                      next[selected[0]][selected[1]] = '';
-                      setChess(next);
-                      setSelected(null);
-                    }} style={[styles.chessSquare, { backgroundColor: (r+c)%2 ? '#7794B8' : '#E8EEF6', borderWidth: selected?.[0] === r && selected?.[1] === c ? 3 : 0, borderColor: '#E8B85B' }]}>
-                      <Text style={{ fontSize: 29, color: piece === piece.toUpperCase() ? '#FFFFFF' : '#1C2C45', textShadowColor: piece === piece.toUpperCase() ? '#203B5F' : 'transparent', textShadowRadius: 2 }}>{piece}</Text>
-                    </Pressable>
-                  )))}
-                </View>
-                <Text style={styles.hint}>Tap a piece, then tap its destination square.</Text>
-              </>
-            ) : null}
-            {activeGame ? renderChat(activeGame) : null}
-            <Text style={styles.disclaimer}>Game preview interface. Online matchmaking, shared game state and cross-user chat require the multiplayer service connection.</Text>
-          </ScrollView>
-        </View>
-      </Modal>
+      <GamesMultiplayerRoom game={activeGame} onClose={() => setActiveGame(null)} />
     </View>
   );
 }
