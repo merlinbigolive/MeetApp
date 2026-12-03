@@ -43,7 +43,16 @@ Authenticated Edge Function drafts now exist at `supabase/functions/games-matchm
 
 The chat RPCs enforce active room membership for sending, room membership for reading, a 1–300 character text limit, and a server-side limit of five messages per sender in ten seconds. Sender usernames are looked up from `public.profiles.username`; a client cannot supply or spoof the displayed username. The Edge Function supports only text send/list actions—no voice, audio, images, or attachments.
 
-These are draft code artifacts only. They have not been deployed or run against the production Supabase project. Authoritative Ludo/Chess move engines, room snapshot API, private Realtime notifications, and mobile UI integration remain to be implemented.
+These are draft code artifacts only. They have not been deployed or run against the production Supabase project.
+
+## Runtime implementation now present on the isolated integration branch
+- `supabase/functions/_shared/game-ludo.mjs` implements server-side dice, turn, token release/movement, exact-finish, capture, bonus-turn and three-sixes handling.
+- `supabase/functions/games-action/index.ts` verifies the caller JWT, uses `chess.js` for legal Chess moves and delegates Ludo actions to the server rules module.
+- `supabase_games_multiplayer_runtime_draft.sql` adds service-role-only room initialization, membership-checked snapshots, optimistic state-version locking, append-only move records, and a member-only private Realtime notification policy.
+- `GamesMultiplayerRoom.tsx` connects the mobile UI to matchmaking, server actions, canonical snapshots, private room notifications, polling fallback, and text-only room chat.
+- `GamesAnnouncementMarquee.tsx` displays the opt-in birthday/admin feed above the live board.
+
+These additions remain review-only until CI/static checks pass, the draft SQL is reviewed and separately approved for deployment, all four Edge Functions are deployed with required secrets, and two/four real accounts on separate Android devices complete end-to-end tests.
 
 ## Required server endpoints
 1. `games-room`: authenticated create/join/matchmaking and room snapshot.
