@@ -34,6 +34,8 @@ Deno.test("Chess supports kingside castling and updates the rook", () => {
 
 Deno.test("Chess requires and applies an explicit promotion choice", () => {
   const promotion = state("7k/P7/8/8/8/8/8/7K w - - 0 1");
+  expectError(() => applyChessAction(promotion, "white-player", { type: "move", from: "a7", to: "a8" }), /promotion piece/i);
+  expectError(() => applyChessAction(promotion, "white-player", { type: "move", from: "a7", to: "a8", promotion: "k" }), /valid promotion/i);
   const next = applyChessAction(promotion, "white-player", { type: "move", from: "a7", to: "a8", promotion: "q" });
   assertEquals(next.fen.split(" ")[0], "Q6k/8/8/8/8/8/8/7K");
   assertEquals(next.status, "active");
