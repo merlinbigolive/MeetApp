@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const edge = readFileSync(new URL("../supabase/functions/games-action/index.ts", import.meta.url), "utf8");
 const sql = readFileSync(new URL("../supabase_games_multiplayer_runtime_draft.sql", import.meta.url), "utf8");
 const matchmakingSql = readFileSync(new URL("../supabase_games_multiplayer_draft.sql", import.meta.url), "utf8");
+const chessEngine = readFileSync(new URL("../supabase/functions/_shared/game-chess.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const roomUi = readFileSync(new URL("../GamesMultiplayerRoom.tsx", import.meta.url), "utf8");
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
@@ -16,12 +17,12 @@ test("game action verifies the Supabase JWT and derives identity from the verifi
   assert.doesNotMatch(edge, /body\.user_id|body\.username/);
 });
 
-test("Chess moves are validated by chess.js on the server, not accepted as client board state", () => {
-  assert.match(edge, /npm:chess\.js/);
-  assert.match(edge, /chess\.move\(/);
-  assert.match(edge, /chess\.isGameOver\(\)/);
-  assert.match(edge, /That is not a legal chess move/);
-  assert.doesNotMatch(edge, /body\.fen|body\.state/);
+test("Chess moves are validated by the shared chess.js engine, not accepted as client board state", () => {
+  assert.match(chessEngine, /npm:chess\\.js@1\\.4\\.0/);
+  assert.match(chessEngine, /chess\\.move\\(/);
+  assert.match(chessEngine, /chess\\.isGameOver\\(\\)/);
+  assert.match(chessEngine, /That is not a legal chess move/);
+  assert.doesNotMatch(edge, /body\\.fen|body\\.state/);
 });
 
 test("Ludo actions use the server rules module and server-side random dice", () => {
@@ -71,7 +72,7 @@ test("matchmaking retries cannot overlap queue cancellation", () => {
 
 
 test("Games chat rate limiting is serialized per sender before counting messages", () => {
-  assert.match(matchmakingSql, /pg_advisory_xact_lock\(hashtextextended\(p_user_id::text \|\| ':game-chat', 0\)\)[\s\S]*select count\(\*\)::integer into v_recent_count[\s\S]*v_recent_count >= 5[\s\S]*interval '10 seconds'/i);
+  assert.match(matchmakingSql, /pg_advisory_xact_lock\\(hashtextextended\\(p_user_id::text \\|\\| ':game-chat', 0\\)\\)[\\s\\S]*select count\\(\\*\\)::integer into v_recent_count[\\s\\S]*interval '10 seconds'[\\s\\S]*v_recent_count >= 5/i);
 });
 
 test("the games action endpoint explicitly verifies its bearer token", () => {
