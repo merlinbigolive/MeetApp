@@ -1,9 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  StyleSheet, Text, View,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -11,7 +7,18 @@ import { supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export default function AuthGate({ children }: { children: React.ReactNode }) {
+export interface AuthLoginScreenProps {
+  onGmailPress: () => Promise<void>;
+  isAuthenticating: boolean;
+  authError: string | null;
+}
+
+interface AuthGateProps {
+  children: React.ReactNode;
+  renderLogin: (props: AuthLoginScreenProps) => React.ReactNode;
+}
+
+export default function AuthGate({ children, renderLogin }: AuthGateProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [profileReady, setProfileReady] = useState(false);
@@ -57,8 +64,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setProfileError('');
     const createProfileIfMissing = async () => {
       try {
-        const { data, error } = await client
-          .from('profiles').select('id').eq('id', session.user.id).maybeSingle();
+        const { data, error } = await client.from('profiles')
+          .select('id').eq('id', session.user.id).maybeSingle();
         if (error) throw new Error('Could not check your profile: ' + error.message);
         if (!data) {
           const emailName = (session.user.email || 'meeiuser').split('@')[0]
@@ -93,10 +100,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       const redirectTo = Linking.createURL('auth/callback');
       const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
+        options: { redirectTo, skipBrowserRedirect: true },
       });
       if (error) throw error;
       if (!data.url) throw new Error('Google sign-in did not return an authorization URL.');
@@ -110,8 +114,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         throw new Error('Google sign-in did not return to MEEi. Please try again.');
       }
 
-      const parsed = Linking.parse(result.url);
-      const params = parsed.queryParams || {};
+      const params = Linking.parse(result.url).queryParams || {};
       const providerError = params.error_description || params.error;
       if (providerError) {
         throw new Error(Array.isArray(providerError) ? String(providerError[0]) : String(providerError));
@@ -119,9 +122,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       const codeValue = params.code;
       const code = Array.isArray(codeValue) ? codeValue[0] : codeValue;
       if (typeof code !== 'string' || !code) {
-        throw new Error('Google did not return a valid sign-in code. Check the MEEi redirect URL in Supabase.');
+        throw new Error('Google did not return a valid sign-in code. Check the meetapp redirect URL in Supabase.');
       }
-
       const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
     } catch (error: unknown) {
@@ -132,69 +134,39 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   };
 
   if (checking) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color="#258FEA" /></View>;
+    return <View style={styles.loading}><ActivityIndicator size="large" color="#38BDF8" /></View>;
   }
+
   if (session && !profileReady) {
     if (profileError) {
       return (
         <View style={styles.loading}>
           <Text style={styles.heading}>Finish setting up your profile</Text>
           <Text style={styles.message}>{profileError}</Text>
-          <Pressable onPress={() => setProfileAttempt(value => value + 1)} style={styles.button}>
-            <Text style={styles.buttonText}>Retry</Text>
+          <Pressable onPress={() => setProfileAttempt(value => value + 1)} style={styles.retryButton}>
+            <Text style={styles.retryText}>Retry</Text>
           </Pressable>
         </View>
       );
     }
-    return <View style={styles.loading}><ActivityIndicator size="large" color="#258FEA" /></View>;
+    return <View style={styles.loading}><ActivityIndicator size="large" color="#38BDF8" /></View>;
   }
+
   if (session) return <>{children}</>;
 
-  return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.panel}>
-        <Text style={styles.brand}>MEEi</Text>
-        <Text style={styles.heading}>Welcome to MEEi</Text>
-        <Text style={styles.subheading}>Meet people. Share moments. Make every connection count.</Text>
-        {!supabase ? (
-          <Text style={styles.error}>Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the Expo project's environment variables.</Text>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Continue with Gmail"
-            disabled={busy}
-            onPress={() => void signInWithGoogle()}
-            style={({ pressed }) => [styles.googleButton, pressed && !busy ? styles.googleButtonPressed : null, busy && styles.buttonDisabled]}
-          >
-            {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-              <>
-                <Ionicons name="logo-google" size={21} color="#FFFFFF" />
-                <Text style={styles.googleButtonText}>Continue with Gmail</Text>
-              </>
-            )}
-          </Pressable>
-        )}
-        {!!message && <Text accessibilityRole="alert" style={styles.message}>{message}</Text>}
-        <Text style={styles.footnote}>Secure sign-in powered by Google.</Text>
-      </View>
-    </KeyboardAvoidingView>
-  );
+  return <>{renderLogin({
+    onGmailPress: signInWithGoogle,
+    isAuthenticating: busy,
+    authError: !supabase
+      ? 'Supabase is not configured. Add the existing Expo Supabase URL and anon key to the build environment.'
+      : message || null,
+  })}</>;
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', padding: 24 },
-  loading: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
-  panel: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 14 },
-  brand: { color: '#258FEA', fontSize: 36, fontWeight: '900', textAlign: 'center', letterSpacing: 2 },
-  heading: { color: '#172B3A', fontSize: 23, fontWeight: '800', textAlign: 'center', marginTop: 12 },
-  subheading: { color: '#667887', fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 10 },
-  googleButton: { minHeight: 54, borderRadius: 15, backgroundColor: '#258FEA', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 18 },
-  googleButtonPressed: { opacity: 0.86 },
-  buttonDisabled: { opacity: 0.72 },
-  googleButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  button: { minHeight: 48, minWidth: 150, borderRadius: 13, backgroundColor: '#258FEA', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  message: { color: '#526B7D', fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  error: { color: '#B45309', fontSize: 13, textAlign: 'center', lineHeight: 20, padding: 12, backgroundColor: '#FFF7ED', borderRadius: 10 },
-  footnote: { color: '#8A98A5', fontSize: 11, textAlign: 'center', marginTop: 12 },
+  loading: { flex: 1, backgroundColor: '#040B1A', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  heading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  message: { color: '#FCA5A5', fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  retryButton: { minHeight: 48, minWidth: 140, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  retryText: { color: '#0F172A', fontWeight: '800', fontSize: 15 },
 });
