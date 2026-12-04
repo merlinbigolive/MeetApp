@@ -87,13 +87,20 @@ Deno.serve(async (request) => {
 
     // Notification only; clients must fetch the canonical snapshot after this event.
     const stateVersion = applied.data?.state_version;
+    const updateChannel = admin.channel(`game-room:${body.room_id}`, { config: { private: true } });
     try {
-      await admin.channel(`game-room:${body.room_id}`, { config: { private: true } }).send({
+      await updateChannel.send({
         type: "broadcast", event: "game_update",
         payload: { room_id: body.room_id, state_version: stateVersion },
       });
     } catch (broadcastError) {
       console.error("Game update notification failed:", broadcastError);
+    } finally {
+      try {
+        await admin.removeChannel(updateChannel);
+      } catch (cleanupError) {
+        console.error("Game update channel cleanup failed:", cleanupError);
+      }
     }
     return json({ ok: true, room: applied.data });
   } catch (error) {
