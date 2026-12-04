@@ -1,19 +1,17 @@
 import { registerRootComponent } from 'expo';
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React from 'react';
 import { registerGlobals } from '@livekit/react-native';
-import App, { MEEiOpeningExperience } from './App';
+import App from './App';
 import AuthGate from './AuthGate';
+import { OpeningScreen } from './src/screens/OpeningScreen';
 
 registerGlobals();
 
 function Root() {
-  const [openingDone, setOpeningDone] = useState(false);
   return (
-    <View style={{ flex: 1 }}>
-      <AuthGate><App /></AuthGate>
-      {!openingDone && <MEEiOpeningExperience onComplete={() => setOpeningDone(true)} />}
-    </View>
+    <AuthGate renderLogin={(loginProps) => <OpeningScreen {...loginProps} />}>
+      <App />
+    </AuthGate>
   );
 }
 
