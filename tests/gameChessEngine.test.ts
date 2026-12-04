@@ -71,7 +71,7 @@ Deno.test("Chess detects threefold repetition across server actions", () => {
 });
 
 Deno.test("Chess detects checkmate and assigns the winner to the moving player", () => {
-  const beforeMate = state("rnb1kbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2");
+  const beforeMate = state("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2");
   const next = applyChessAction(beforeMate, "black-player", { type: "move", from: "d8", to: "h4" });
   assertEquals(next.status, "completed");
   assertEquals(next.winnerUserId, "black-player");
