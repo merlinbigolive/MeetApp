@@ -611,3 +611,36 @@ Required design before implementation:
 - Define data minimization, retention, legal hold, deletion/pseudonymization, regional reviewer scope, urgent escalation, and user appeals before creating the schema or UI.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+## 36. Account deletion, cascading Live data, and media cleanup
+
+Reviewed the Live-related schema definitions, account/profile foreign-key patterns, account-deletion references across the repository, and storage-policy search results.
+
+Confirmed in the reviewed SQL source:
+
+- `public.profiles.id` references `auth.users(id) ON DELETE CASCADE`.
+- `public.live_sessions.user_id` references `public.profiles(id) ON DELETE CASCADE`.
+- Live chat messages, Live moderation actions, Live chat memberships, PK battle records, Live moderator assignments, popup events, and creator Live boost records use cascading foreign keys to profiles and/or Live sessions.
+- The account-deletion search found no dedicated `account_deletion_requests` workflow, scheduled deletion worker, or `auth.admin.deleteUser` implementation in the reviewed repository search results. This is a bounded source-search result, not proof that no external operational process exists.
+- Storage policies were found for the existing `usay-media` and `usay-chat-audio` buckets. The reviewed search did not establish a complete Live recording/media bucket lifecycle or deletion job.
+
+Risks and design gaps:
+
+1. **Cascade deletion can erase safety and moderation context.** Deleting a profile can cascade into Live sessions and associated chat, moderation, membership, and PK records. That may destroy records needed for a pending report, appeal, fraud investigation, legal hold, or abuse-pattern review.
+2. **Foreign-key cleanup is not the same as provider cleanup.** Database cascades do not delete external LiveKit rooms, revoke already-issued tokens, remove connected participants, or remove provider-side recordings/assets. Account deletion must trigger explicit provider cleanup and verify completion.
+3. **No staged deletion lifecycle was located.** A safe deletion workflow needs requested, cooling-off/pending, cancelled, processing, completed, and exception/held states; identity/auth checks; notifications; and an idempotent worker. A simple immediate delete is insufficient for the planned 30-day account-deletion window.
+4. **Retention exceptions must be explicit and narrow.** Safety reports, moderation audit, payment/financial records, legal holds, and security logs may need limited retention where lawfully required. Keep them in restricted records with pseudonymized subject references where appropriate, defined retention periods, and access audit—not by keeping the whole account active indefinitely.
+5. **Media lifecycle must be independent and observable.** Enumerate every bucket and provider asset class (profile media, posts, chat audio, Live thumbnails, any recordings, exports, cached/transcoded copies, backups). Delete or de-identify each through verified jobs, track failures/retries, and never assume deleting a DB row removes stored bytes.
+6. **Creator/room deletion needs ownership handoff or shutdown.** Before deleting a creator account, end all active Live and PK sessions, revoke tokens, remove all participants, cancel invitations/promotions, release room locks, and retry failed provider operations. Do not let cascades silently erase the only record of unfinished cleanup.
+7. **Re-registration and identity policy need definition.** Define whether a deleted user may recreate an account, how unique public IDs/usernames are released or reserved, and how anti-ban-evasion controls work without retaining unnecessary identity data.
+8. Add tests for cancellation during the 30-day window, duplicate deletion requests, account reactivation, pending reports/appeals, active Live/PK shutdown, LiveKit API failure, storage deletion failure, partial retries, legal holds, audit preservation, and final verification that no active tokens/rooms or unintended media remain.
+
+Required design before implementation:
+
+- Implement a server-owned deletion request state machine and scheduled worker; never rely on a client timer or client-side delete.
+- On request, immediately restrict new sensitive activity as appropriate, but clearly distinguish account deactivation from final deletion and explain the cooling-off window.
+- At finalization, first stop and reconcile LiveKit/provider resources and revoke credentials; then process user-owned media and database records in a controlled dependency order.
+- Preserve only narrowly defined, access-restricted, pseudonymized safety/financial/legal records for documented lawful retention; expire them automatically.
+- Provide a user-visible completion result and an internal exception queue for failed provider/storage cleanup. Make every step idempotent and auditable.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
