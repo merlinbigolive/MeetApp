@@ -144,24 +144,24 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
       begin
         for i in 1..30 loop
           select state_version, state into v_version, v_state
-          from private.game_rooms where id = '${LUDO_ROOM}';
+          from private.game_rooms where id = '${CHESS_ROOM}';
           v_state := v_state || jsonb_build_object('dice', (i % 6) + 1);
           perform public.games_apply_action(
             '${P6}', '${CHESS_ROOM}', v_version,
-            jsonb_build_object('type', 'roll'), v_state
+            jsonb_build_object('type', 'move'), v_state
           );
         end loop;
       end
       $rate_limit_test$;
     `));
     const snapshot = JSON.parse(lastLine(await psql(asService(
-      `select public.games_get_room_snapshot('${P1}', '${LUDO_ROOM}');`
+      `select public.games_get_room_snapshot('${P6}', '${CHESS_ROOM}');`
     )));
-    const nextState = JSON.stringify({ ...snapshot.state, dice: 3 }).replace(/'/g, "''");
+    const nextState = JSON.stringify({ ...snapshot.state, fen: snapshot.state.fen }).replace(/'/g, "''");
     await assert.rejects(
       psql(asService(`
         select public.games_apply_action(
-          '${P1}', '${LUDO_ROOM}', ${snapshot.state_version},
+          '${P6}', '${CHESS_ROOM}', ${snapshot.state_version},
           '{"type":"roll"}'::jsonb, '${nextState}'::jsonb
         );
       `)),
