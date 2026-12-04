@@ -143,6 +143,10 @@ test("Birthday and matchmaking preference RPCs are service-role-only", () => {
   const marqueeSql = readFileSync(new URL("../supabase_games_marquee_draft.sql", import.meta.url), "utf8");
   assert.match(marqueeSql, /revoke all on function public\.games_marquee_get_my_birthday\(uuid\) from public, anon, authenticated/);
   assert.match(marqueeSql, /grant execute on function public\.games_marquee_get_my_birthday\(uuid\) to service_role/);
+  assert.match(marqueeSql, /revoke all on function public\.games_marquee_set_my_birthday\(uuid, smallint, smallint, boolean, text\) from public, anon, authenticated/);
+  assert.match(marqueeSql, /grant execute on function public\.games_marquee_set_my_birthday\(uuid, smallint, smallint, boolean, text\) to service_role/);
   assert.match(matchmakingSql, /revoke all on function public\.games_get_my_matchmaking_profile\(uuid\) from public, anon, authenticated/);
   assert.match(matchmakingSql, /grant execute on function public\.games_get_my_matchmaking_profile\(uuid\) to service_role/);
+  assert.match(matchmakingSql, /revoke all on function public\.games_set_matchmaking_profile\(uuid, text, boolean\) from public, anon, authenticated/);
+  assert.match(matchmakingSql, /grant execute on function public\.games_set_matchmaking_profile\(uuid, text, boolean\) to service_role/);
 });
