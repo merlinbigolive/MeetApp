@@ -65,7 +65,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   `);
 
   await t.test('Ludo initialization creates exactly four canonical seats and snapshot requires membership', async () => {
-    const initialized = await psql(asService(`select public.games_initialize_room('${P1}', '${LUDO_ROOM}');`));
+    const initialized = await psql(asService(`select public.games_initialize_room('${P6}', '${CHESS_ROOM}');`));
     const room = JSON.parse(lastLine(initialized));
     assert.equal(room.game_type, 'ludo');
     assert.equal(room.state_version, 1);
@@ -78,7 +78,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     ]);
 
     await assert.rejects(
-      psql(asService(`select public.games_get_room_snapshot('${OUTSIDER}', '${LUDO_ROOM}');`)),
+      psql(asService(`select public.games_get_room_snapshot('${OUTSIDER}', '${CHESS_ROOM}');`)),
       /Only room members can access this game/i,
     );
   });
@@ -107,15 +107,15 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     const applied = JSON.parse(lastLine(accepted));
     assert.equal(applied.state_version, snapshot.state_version + 1);
     const count = await psql(`
-      select (select state_version from private.game_rooms where id = '${LUDO_ROOM}') || ':' ||
-             (select count(*) from private.game_moves where room_id = '${LUDO_ROOM}');
+      select (select state_version from private.game_rooms where id = '${CHESS_ROOM}') || ':' ||
+             (select count(*) from private.game_moves where room_id = '${CHESS_ROOM}');
     `);
     assert.equal(lastLine(count), '2:1');
 
     await assert.rejects(
       psql(asService(`
         select public.games_apply_action(
-          '${P1}', '${LUDO_ROOM}', ${snapshot.state_version},
+          '${P6}', '${CHESS_ROOM}', ${snapshot.state_version},
           '{"type":"roll"}'::jsonb,
           '${nextJson}'::jsonb
         );
@@ -125,7 +125,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     await assert.rejects(
       psql(asService(`
         select public.games_apply_action(
-          '${OUTSIDER}', '${LUDO_ROOM}', 2,
+          '${OUTSIDER}', '${CHESS_ROOM}', 2,
           '{"type":"roll"}'::jsonb,
           '${nextJson}'::jsonb
         );
