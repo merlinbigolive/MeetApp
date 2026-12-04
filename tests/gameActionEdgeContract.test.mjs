@@ -18,11 +18,11 @@ test("game action verifies the Supabase JWT and derives identity from the verifi
 });
 
 test("Chess moves are validated by the shared chess.js engine, not accepted as client board state", () => {
-  assert.match(chessEngine, /npm:chess\\.js@1\\.4\\.0/);
-  assert.match(chessEngine, /chess\\.move\\(/);
-  assert.match(chessEngine, /chess\\.isGameOver\\(\\)/);
-  assert.match(chessEngine, /That is not a legal chess move/);
-  assert.doesNotMatch(edge, /body\\.fen|body\\.state/);
+  assert.ok(chessEngine.includes("npm:chess.js@1.4.0"));
+  assert.ok(chessEngine.includes("chess.move("));
+  assert.ok(chessEngine.includes("chess.isGameOver()"));
+  assert.ok(chessEngine.includes("That is not a legal chess move"));
+  assert.doesNotMatch(edge, /body\.fen|body\.state/);
 });
 
 test("Ludo actions use the server rules module and server-side random dice", () => {
@@ -72,7 +72,11 @@ test("matchmaking retries cannot overlap queue cancellation", () => {
 
 
 test("Games chat rate limiting is serialized per sender before counting messages", () => {
-  assert.match(matchmakingSql, /pg_advisory_xact_lock\\(hashtextextended\\(p_user_id::text \\|\\| ':game-chat', 0\\)\\)[\\s\\S]*select count\\(\\*\\)::integer into v_recent_count[\\s\\S]*interval '10 seconds'[\\s\\S]*v_recent_count >= 5/i);
+  const lock = matchmakingSql.indexOf("pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':game-chat', 0))");
+  const count = matchmakingSql.indexOf("select count(*)::integer into v_recent_count", lock);
+  const window = matchmakingSql.indexOf("interval '10 seconds'", count);
+  const limit = matchmakingSql.indexOf("if v_recent_count >= 5", window);
+  assert.ok(lock >= 0 && count > lock && window > count && limit > window);
 });
 
 test("the games action endpoint explicitly verifies its bearer token", () => {
