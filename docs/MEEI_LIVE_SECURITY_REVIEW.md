@@ -93,3 +93,25 @@ Do not mark MEEi Live production-ready until:
 ## Change boundary for this review
 
 Opening screen, Gmail/Google OAuth, AuthGate, `index.js`, and production Supabase remain untouched. This document is an isolated-branch review artifact only.
+
+
+## 11. Chat-membership trust boundary — deeper call-path review
+
+A follow-up review of `LiveBroadcastModal.tsx`, `supabase/functions/livekit-control/index.ts`, `supabase_meei_live_chat_fresh_join_cursor.sql`, and `supabase_meei_live_chat_rate_limit_hardening.sql` confirms an important distinction:
+
+- The normal viewer UI waits for LiveKit `onConnected`, then calls Edge Function action `chat_join`.
+- That Edge Function checks the actual LiveKit participant list for the authenticated user's identity before calling `start_live_chat_membership`.
+- However, `start_live_chat_membership(uuid)` is itself granted to the `authenticated` role and only checks `check_live_entry`. An authenticated client can call the RPC directly and create a membership row without passing through the Edge Function's LiveKit-presence check. Therefore the Edge Function check is not currently an exclusive, enforceable membership-issuance boundary.
+- The client-side `sendLiveMessage` checks that a viewer has a local `chatMembershipId`, but the call to `send_live_chat_message` sends only `target_session_id` and `message_body`. The SQL function does not check any membership row. The local UI guard is not authorization.
+- `get_live_chat_messages` and `get_live_pk_chat_messages` do validate an active membership for viewers, so read authorization is stronger than write authorization. PK chat uses the same `send_live_chat_message` write RPC, meaning the write gap also affects PK chat.
+- `end_live_chat_membership` is called on the ordinary viewer leave path, but a crash, force-stop, connectivity loss, or abrupt room disconnect can bypass that client cleanup. A database row with `left_at IS NULL` is therefore not, by itself, proof that the viewer is still physically present in LiveKit.
+
+### Required safe correction before implementation
+
+1. Make membership creation server-only in practice: the Edge Function must verify the authenticated LiveKit participant and create the membership using a service-role-only database operation. Revoke direct client execution of the membership-creation operation; do not accept a client-provided membership UUID as proof.
+2. Route viewer chat sends through a trusted server boundary that verifies current LiveKit room presence for the authenticated user, then calls a restricted database insert operation. Alternatively, implement an equally strong, tested presence/revocation protocol; a stale active membership row alone is insufficient.
+3. In the database write operation, validate the membership belongs to `auth.uid()` (or a server-asserted actor), matches the exact target session, remains active, and is within the relevant PK/session lifecycle. Keep the creator's own-room path separately and narrowly authorized.
+4. Apply the same enforcement to ordinary Live chat and PK chat. Keep history reads bound to the same session-specific membership and ensure PK history checks both participating sessions' eligibility.
+5. Cover direct RPC attempts, cross-session membership replay, guessed/foreign membership IDs, reconnect, abrupt disconnect, stale membership, ended session, kickout/block/mute, creator chat, and PK transitions in automated tests.
+
+**Implementation status:** design findings only. No SQL, Edge Function, application code, production Supabase object, deployment, or merge was changed in this follow-up. Do not treat the current membership cursor as a trusted room-presence proof until the issuance and send paths are corrected.
