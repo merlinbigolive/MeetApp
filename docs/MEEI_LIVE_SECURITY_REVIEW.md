@@ -294,3 +294,30 @@ The 20-file Gemini source set remains the intended source of truth for the MEEi 
 ## 21. Change boundary
 
 This follow-up added source-review findings and integration-search status to this document only. No application source, SQL, Edge Function, opening screen, Gmail/Google OAuth, AuthGate, index.js, production Supabase object, or deployment configuration was modified. No production migration, deployment, merge, or build was performed.
+
+
+## 22. Gemini UI integration compatibility review
+
+The repository snapshot confirms that the existing application shell is a custom React Native tab/state composition in App.tsx. The app imports its current Live experience directly as LiveBroadcastModal and renders that modal from app-level state. The root package manifest does not declare @react-navigation/native, @react-navigation/native-stack, or expo-linear-gradient. It does declare Expo SDK 54, React Native 0.81.5, React 19.1.0, and expo-router 6.0.24.
+
+This creates integration constraints for the supplied Gemini source set:
+
+1. Do not mount DiscussLiveNavigator as though a React Navigation container already exists. No NavigationContainer or createNativeStackNavigator usage was found in the reviewed app source search. A nested navigator would need an intentional host/container strategy and safe back behavior; otherwise it risks a second navigation root or broken Android back handling.
+2. Do not add React Navigation or gradient packages speculatively. First recover the exact Gemini source, enumerate every import and navigator route, then compare each package's Expo SDK 54 compatibility and native build requirements. A new native dependency may require a rebuilt development/production binary, not just a JavaScript update.
+3. expo-router being present in package.json is not proof that this app uses file-based routing. The root entry is index.js and the app's visible composition is currently in App.tsx; preserve that established entry path.
+4. Keep the supplied Live screen component design intact. Prefer a thin adapter from the existing Live tab/state into the recovered Gemini home/search/create/room/details screens, rather than replacing App.tsx navigation or creating an unrelated top-level app.
+5. Before any integration commit, produce an import/dependency inventory, route-to-screen map, state/data contract, and a file-by-file diff plan. Confirm that every route has a real screen and that create/join/leave/back flows return to the existing MEEi Live tab without disturbing other tabs.
+6. Keep existing LiveBroadcastModal and backend flows isolated until the replacement flow has passed security review and end-to-end tests. Do not remove the existing path as a side effect of UI integration.
+7. No package.json, lockfile, app config, navigation, or application source was changed during this review.
+
+### Integration readiness status
+
+- Exact Gemini source files: not located in the repository code search; do not fabricate or regenerate them.
+- Current app shell: custom App.tsx composition; not a verified React Navigation stack.
+- Required dependencies for the described Gemini imports: absent from the current package.json.
+- Native dependency compatibility: not yet verified against a recovered source import list; no packages installed.
+- Safe next action: recover the exact source bundle, inspect all imports and routes, then build a non-invasive adapter plan. Do not begin screen replacement or add native packages before that review.
+
+## 23. Scope confirmation
+
+This compatibility review is based on the current isolated GitHub branch files and repository code search. It is documentation-only. Opening experience, Gmail/Google OAuth, AuthGate, index.js, production Supabase, package manifests, Live SQL, Edge Functions, and Android build configuration remain unchanged. No merge, deployment, or build was performed.
