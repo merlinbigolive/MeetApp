@@ -11,10 +11,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 const COLORS = {
-  background: '#2563EB',
+  background: '#1DA1F2',
+  gradientBottom: '#0A66C2',
   white: '#FFFFFF',
   buttonText: '#172033',
   disabled: '#E8F1FF',
@@ -133,6 +134,22 @@ export default function MEEiOpeningScreen({
 
   return (
     <View style={styles.root} testID="meei-opening-screen">
+      <Svg
+        pointerEvents="none"
+        width="100%"
+        height="100%"
+        style={StyleSheet.absoluteFillObject}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <Defs>
+          <LinearGradient id="meeiOpeningBackground" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={COLORS.background} />
+            <Stop offset="1" stopColor={COLORS.gradientBottom} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill="url(#meeiOpeningBackground)" />
+      </Svg>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.content}>
@@ -156,7 +173,7 @@ export default function MEEiOpeningScreen({
               { opacity: taglineOpacity, transform: [{ translateY: taglineTranslateY }] },
             ]}
           >
-            Social, Live, Gossip, Fun
+            Social, Live, Fun
           </Animated.Text>
 
           <Animated.View
@@ -238,12 +255,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.2,
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: 4,
   },
   buttonAnimation: {
     width: '100%',
     maxWidth: 380,
-    marginTop: 30,
+    marginTop: 14,
   },
   gmailButton: {
     minHeight: 60,
