@@ -18,15 +18,15 @@ test("birthday storage stays private and feed includes only opted-in users", () 
   assert.match(sql, /alter table private\.games_birthday_profiles enable row level security/i);
 });
 
-test("admin announcement RPCs verify server-managed app metadata and audit edits", () => {
-  assert.match(sql, /raw_app_meta_data\s*->>\s*'meei_role'/);
-  assert.match(sql, /'admin', 'super_admin'/);
+test("Games marquee admin actions fail closed until protected MEEi RBAC exists", () => {
+  assert.match(sql, /false \/\* FAIL CLOSED: wire protected private\.verification_admin_assignments/);
+  assert.doesNotMatch(sql, /raw_app_meta_data\s*->>\s*'meei_role'/);
   assert.match(sql, /private\.games_marquee_audit/);
   assert.match(sql, /revoke all on function public\.games_marquee_admin_upsert[\s\S]*from public, anon, authenticated/i);
-  assert.match(edge, /user\.app_metadata\?\.meei_role/);
+  assert.match(edge, /const isAdmin = \(_user:[\s\S]*\) => false/);
   assert.match(edge, /isAdmin\(authData\.user\)/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
-  assert.doesNotMatch(edge, /user_metadata/);
+  assert.doesNotMatch(edge, /user_metadata|app_metadata\?\.meei_role/);
 });
 
 test("games marquee Edge Function is configured for its own JWT verification", () => {
