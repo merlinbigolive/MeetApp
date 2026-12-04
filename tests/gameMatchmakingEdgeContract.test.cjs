@@ -87,5 +87,5 @@ test('a player cannot hold waiting tickets in both Ludo and Chess queues', () =>
 
 test('matchmaking fairness fallback defaults to the approved 30-second wait without a secret', () => {
   assert.match(edge, /GAMES_MATCHMAKING_FALLBACK_MS["']\)\s*\?\?\s*["']30000["']/);
-  assert.match(edge, /fallbackAfterMs >= 0/);
+  assert.match(edge, /Number\.isSafeInteger\(value\) && value >= 0/);
 });
