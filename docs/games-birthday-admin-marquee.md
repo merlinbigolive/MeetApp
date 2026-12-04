@@ -45,3 +45,8 @@ Display one premium horizontal scrolling announcement strip immediately above th
 - Native Android requests without an `Origin` header continue to use the authenticated endpoints normally.
 - Browser access is opt-in through the exact `GAMES_ALLOWED_ORIGIN` environment value (one complete HTTP(S) origin, with no path or trailing slash). If it is unset or invalid, no browser origin is allowed.
 - Configure a real, approved web origin before enabling browser-based Games clients. Do not guess or use a wildcard origin.
+
+
+### Matchmaking preference behavior
+- Gender balancing is voluntary and private. Users may opt in or out and choose male, female, or undisclosed; no gender is inferred from profile data.
+- The fair-match selector prefers balanced groups and avoids recent opponents where possible. If an eligible candidate has waited 30 seconds, queue age takes priority so matchmaking does not wait indefinitely. The default fallback is 30 seconds; an explicit server override may be configured.
