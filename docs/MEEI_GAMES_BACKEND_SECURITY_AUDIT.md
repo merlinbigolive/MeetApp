@@ -130,6 +130,7 @@ The previously supplied Gemini Games artifacts were recovered from the existing 
 The mobile lobby remains intentionally disconnected from the new room component until backend security review and runtime validation are complete. The original MEEi opening and Google authentication code were not changed. The Games Edge Function entries in `supabase/config.toml` use gateway JWT verification (`verify_jwt = true`) in addition to the handlers' explicit Supabase Auth user check.
 
 Still blocking activation:
+- Matchmaking candidate selection now always includes the authenticated caller's waiting ticket, then fills the remaining candidate slots with the oldest other waiters. This prevents a caller outside the first 16 queue entries from being silently starved; the atomic SQL match-claim still decides the winner.
 - Games marquee admin actions are now explicitly fail-closed in both the Edge Function and draft SQL; legacy `meei_role=admin/super_admin` metadata cannot authorize them. Re-enable only after the protected assignment schema and country-scope checks are implemented and tested.
 - Replace the Games marquee legacy `meei_role=admin/super_admin` authorization with the protected MEEi role-assignment model (`main_admin` and country-scoped `country_admin`) before enabling admin actions.
 - Review CORS, request-size limits, and error/abuse handling on all four Edge Functions.
