@@ -158,7 +158,7 @@ export default function MEEiOpeningScreen({
             accessibilityRole="header"
             style={[
               styles.title,
-              { fontSize: compact ? 52 : 64 },
+              { fontSize: 30 },
               { opacity: titleOpacity, transform: [{ translateY: titleTranslateY }] },
             ]}
           >
