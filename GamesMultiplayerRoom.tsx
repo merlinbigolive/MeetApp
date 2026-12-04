@@ -166,14 +166,14 @@ export default function GamesMultiplayerRoom({ game, onClose }: { game: GameKind
 
   useEffect(() => {
     if (!game || queue !== "waiting") return;
-    const timer = setInterval(() => { void joinQueue(); }, 2200);
+    const timer = setInterval(() => { void joinQueue(); }, 5000);
     return () => clearInterval(timer);
   }, [game, queue, joinQueue]);
 
   useEffect(() => {
     if (!roomId) return;
     void loadSnapshot(roomId); void loadChat(roomId);
-    const poll = setInterval(() => { void loadSnapshot(roomId); void loadChat(roomId); }, 1800);
+    const poll = setInterval(() => { void loadSnapshot(roomId); void loadChat(roomId); }, 5000);
     const channel = supabase?.channel("game-room:" + roomId, { config: { private: true } })
       .on("broadcast", { event: "game_update" }, () => { void loadSnapshot(roomId); })
       .subscribe();
