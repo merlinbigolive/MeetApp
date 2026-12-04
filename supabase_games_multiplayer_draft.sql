@@ -279,7 +279,8 @@ $$;
 
 create or replace function public.games_matchmaking_candidates(
   p_game_type text,
-  p_limit integer default 16
+  p_limit integer default 16,
+  p_required_user_id uuid default null
 )
 returns table (
   user_id uuid,
@@ -299,6 +300,9 @@ begin
   if p_game_type is null or p_game_type not in ('ludo', 'chess') or p_limit is null or p_limit < 4 or p_limit > 16 then
     raise exception 'Invalid candidate query' using errcode = '22023';
   end if;
+  if p_required_user_id is null then
+    raise exception 'Required matchmaking user is missing' using errcode = '22023';
+  end if;
 
   return query
   select
@@ -308,11 +312,25 @@ begin
     q.queued_at,
     coalesce(history.counts, '{}'::jsonb)
   from (
-    select queued.user_id, queued.queued_at
-    from private.game_matchmaking_queue queued
-    where queued.game_type = p_game_type and queued.status = 'waiting'
-    order by queued.queued_at asc, queued.user_id asc
-    limit p_limit
+    -- Always include the caller's own waiting ticket, even when a busy queue
+    -- contains more than p_limit older tickets. Fill remaining slots with the
+    -- oldest other waiters so a new arrival cannot be starved indefinitely.
+    select required.user_id, required.queued_at
+    from private.game_matchmaking_queue required
+    where required.game_type = p_game_type
+      and required.status = 'waiting'
+      and required.user_id = p_required_user_id
+    union all
+    select others.user_id, others.queued_at
+    from (
+      select queued.user_id, queued.queued_at
+      from private.game_matchmaking_queue queued
+      where queued.game_type = p_game_type
+        and queued.status = 'waiting'
+        and queued.user_id <> p_required_user_id
+      order by queued.queued_at asc, queued.user_id asc
+      limit (p_limit - 1)
+    ) others
   ) q
   left join private.game_matchmaking_profiles mp on mp.user_id = q.user_id
   left join lateral (
@@ -427,12 +445,12 @@ $$;
 revoke all on function public.games_set_matchmaking_profile(uuid, text, boolean) from public, anon, authenticated;
 revoke all on function public.games_queue_join(uuid, text) from public, anon, authenticated;
 revoke all on function public.games_queue_leave(uuid, text) from public, anon, authenticated;
-revoke all on function public.games_matchmaking_candidates(text, integer) from public, anon, authenticated;
+revoke all on function public.games_matchmaking_candidates(text, integer, uuid) from public, anon, authenticated;
 revoke all on function public.games_create_match_from_queue(text, uuid[]) from public, anon, authenticated;
 grant execute on function public.games_set_matchmaking_profile(uuid, text, boolean) to service_role;
 grant execute on function public.games_queue_join(uuid, text) to service_role;
 grant execute on function public.games_queue_leave(uuid, text) to service_role;
-grant execute on function public.games_matchmaking_candidates(text, integer) to service_role;
+grant execute on function public.games_matchmaking_candidates(text, integer, uuid) to service_role;
 grant execute on function public.games_create_match_from_queue(text, uuid[]) to service_role;
 
 
