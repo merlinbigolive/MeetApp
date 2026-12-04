@@ -215,7 +215,7 @@ begin
     raise exception 'Game request rate limit exceeded' using errcode = 'P0001';
   end if;
 end;
-$;
+$$;
 revoke all on function public.games_enforce_rate_limit(uuid, text, integer, integer) from public, anon, authenticated;
 grant execute on function public.games_enforce_rate_limit(uuid, text, integer, integer) to service_role;
 
