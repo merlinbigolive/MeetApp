@@ -121,3 +121,19 @@ Reuse the visual foundation only after it is adapted to real room/session state.
 - [MEEi identity verification/RBAC blueprint](https://github.com/merlinbigolive/MeetApp/blob/b23795c7fe3692fa484842041bdb0faf67f7c2eb/docs/MEEI_IDENTITY_VERIFICATION_BACKEND_BLUEPRINT.md)
 - [Supabase Securing Edge Functions](https://supabase.com/docs/guides/functions/auth)
 - [Supabase Authorization headers](https://supabase.com/docs/guides/functions/auth-headers)
+
+
+## Recovery and isolated integration update — 2026-12-04
+
+The previously supplied Gemini Games artifacts were recovered from the existing `work/meei-games-only-integration` branch and copied into this isolated working branch. The current branch now contains the SQL drafts, server-side Ludo engine, four Games Edge Function drafts, shared matchmaking/marquee helpers, mobile room/settings components, and unit/contract/PostgreSQL integration tests. The architecture and birthday/admin-marquee notes are preserved here as well.
+
+The mobile lobby remains intentionally disconnected from the new room component until backend security review and runtime validation are complete. The original MEEi opening and Google authentication code were not changed. The Games Edge Function entries in `supabase/config.toml` use gateway JWT verification (`verify_jwt = true`) in addition to the handlers' explicit Supabase Auth user check.
+
+Still blocking activation:
+- Replace the Games marquee legacy `meei_role=admin/super_admin` authorization with the protected MEEi role-assignment model (`main_admin` and country-scoped `country_admin`) before enabling admin actions.
+- Review CORS, request-size limits, and error/abuse handling on all four Edge Functions.
+- Verify all SQL drafts against a disposable PostgreSQL database, including concurrency and transaction rollback.
+- Validate the mobile API contracts against the SQL RPC return shapes and the current app navigation.
+- Obtain a real CI run and Android build from this exact branch before calling the integration verified.
+
+No migration has been applied to Supabase, no Edge Function has been deployed, and no production data or auth configuration has been changed.
