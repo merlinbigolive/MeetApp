@@ -156,7 +156,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     `));
     const snapshot = JSON.parse(lastLine(await psql(asService(
       `select public.games_get_room_snapshot('${P6}', '${CHESS_ROOM}');`
-    )));
+    ))));
     const nextState = JSON.stringify({ ...snapshot.state, fen: snapshot.state.fen }).replace(/'/g, "''");
     await assert.rejects(
       psql(asService(`
