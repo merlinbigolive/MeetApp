@@ -7,6 +7,7 @@ on:
       - feature/meei-premium-profile-rebuild
       - fix/meei-opening-google-auth-safe-area
       - fix/meei-opening-every-launch-session-gate
+      - work/meei-opening-profile-recovery-20261205
   pull_request:
     branches:
       - main
