@@ -2712,7 +2712,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   searchEmpty:{minHeight:180,alignItems:'center',justifyContent:'center',gap:8},
   liveScroll:{padding:18,paddingTop:54,paddingBottom:30,gap:16},
   liveMainTitle:{color:C.text,fontSize:27,fontWeight:'900',letterSpacing:0.4},
-  liveExploreTitle:{color:C.text,fontSize:20,fontWeight:'900',letterSpacing:0.3},
+  liveExploreTitle:{color:C.text,fontSize:20,fontWeight:'900',fontFamily:'serif',letterSpacing:2.8},
   liveExploreMeta:{color:C.muted,fontSize:11,fontWeight:'600'},
   liveSectionHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4},
   liveSectionTitle:{color:C.text,fontSize:16,fontWeight:'800'},
