@@ -12,7 +12,28 @@ type Props = {
   onPlayChess: () => void;
 };
 
-export default function GamesScreen(_props: Props) {
+const BRIDGE_GAME_BUTTONS = `
+(function () {
+  if (window.__meeiGamesBridgeInstalled) return true;
+  window.__meeiGamesBridgeInstalled = true;
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var button = target && target.closest ? target.closest('[data-game]') : null;
+    if (!button) return;
+    var game = button.getAttribute('data-game');
+    if (game !== 'ludo' && game !== 'chess') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+      window.ReactNativeWebView.postMessage(game);
+    }
+  }, true);
+  return true;
+})();
+true;
+`;
+
+export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPanelVisible, setAdminPanelVisible] = useState(false);
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
@@ -57,6 +78,11 @@ export default function GamesScreen(_props: Props) {
         setSupportMultipleWindows={false}
         javaScriptCanOpenWindowsAutomatically={false}
         allowsInlineMediaPlayback
+        injectedJavaScriptBeforeContentLoaded={BRIDGE_GAME_BUTTONS}
+        onMessage={({ nativeEvent }) => {
+          if (nativeEvent.data === 'ludo') onPlayLudo();
+          else if (nativeEvent.data === 'chess') onPlayChess();
+        }}
         startInLoadingState
         renderLoading={() => (
           <View style={styles.loading}>
