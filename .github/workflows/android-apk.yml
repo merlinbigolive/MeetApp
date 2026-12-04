@@ -48,8 +48,13 @@ jobs:
       - name: Install Android SDK packages
         shell: bash
         run: |
-          set -o pipefail
+          # sdkmanager exits successfully after accepting licenses, but the
+          # upstream "yes" process can receive SIGPIPE when sdkmanager closes
+          # stdin. Ignore that producer-side pipe status while preserving
+          # sdkmanager's own exit status.
+          set +o pipefail
           yes | sdkmanager --licenses
+          set -o pipefail
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 
       - name: Install JavaScript dependencies
