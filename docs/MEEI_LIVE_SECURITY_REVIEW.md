@@ -429,3 +429,26 @@ Remaining gaps and required hardening:
 6. Add tests for direct RPC attempts, replayed membership IDs, stale membership after crash, expired lease, reconnect creating a fresh cursor, cross-session cursor reuse, kickout/block during polling, PK opponent access revocation, and creator eligibility revocation.
 
 Boundary: this is a source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
+
+## 29. Live moderator authority, audit attribution, and removal-failure review
+
+Reviewed the moderator assignment and moderation SQL variants, the global-block hardening, and the `moderate`, `pk_moderate`, and `chat_join` actions in `supabase/functions/livekit-control/index.ts`.
+
+Confirmed controls:
+
+- `live_moderators` is RLS-enabled; direct table access is revoked from anon/authenticated and granted to service_role.
+- Moderator assignment is creator-only and requires the target not be the creator; global-block hardening also rejects assigning a globally blocked account.
+- Moderation SQL checks the active Live session and creator/moderator relationship at action time. The hardened policy limits moderators to temporary mute/kickout; persistent block and reversal actions remain creator-only.
+- PK moderation is restricted to mute/kickout, checks an active battle, confirms the target is present in one of the two rooms, and uses a service-role RPC with the authenticated actor ID.
+- The ordinary moderation Edge action validates the requested action and delegates authorization to the SQL function; it does not rely only on a client-supplied role.
+
+Gaps and required corrections:
+
+1. **Missing actor attribution in ordinary moderation records.** The reviewed `live_moderation_actions` insert shape records creator, target viewer, session, action and expiry, but does not record the actual actor (creator versus assigned moderator). The creator/admin audit view therefore cannot reliably answer who muted or kicked a user. Add an immutable actor ID, actor role snapshot, request/correlation ID, timestamp and reason/category to a protected append-only audit record. Never accept actor ID or role from the client; derive it from the validated JWT and server-side assignment.
+2. **Moderator assignment changes lack a distinct append-only audit trail in the reviewed schema.** The `live_moderators` row records creation and revocation state, but does not identify the assigning/revoking actor, reason, or request ID. Preserve current-state lookup while adding append-only grant/revoke events and a creator-visible history.
+3. **Participant removal is best-effort but the API reports success.** For ordinary `kickout` and `block`, the Edge Function first persists the moderation action, then attempts `removeParticipant`; failures are only logged and the response still reports `ok: true`. The database can deny future entry/chat, but this does not prove an already connected participant was removed from media immediately. Record pending removal durably, return an honest pending/partial status, retry idempotently, reconcile participant lists, and alert/escalate after bounded retries. Do not undo the moderation restriction just because LiveKit removal failed.
+4. **Mute semantics need a clear contract.** The current mute action blocks chat writes/visibility but does not itself remove media or disable microphone publishing. Label it as chat mute in UI and audit, unless a separately authorized LiveKit mute-track operation is deliberately implemented. Do not imply a chat mute silences audio/video.
+5. **PK kickout has a different removal path.** It attempts removal from both PK rooms with `Promise.allSettled`; failed room removals are not surfaced as a durable retry task in the inspected action. Track per-room outcomes and reconcile both rooms, while retaining the PK moderation SQL restriction.
+6. Add tests for moderator revocation racing with an action, blocked relationship changes, moderator attempting persistent block/unblock, removal API timeout, one-of-two PK room removal failure, repeated removal events, and audit actor attribution.
+
+Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
