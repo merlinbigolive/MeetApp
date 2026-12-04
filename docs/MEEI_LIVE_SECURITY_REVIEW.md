@@ -452,3 +452,25 @@ Gaps and required corrections:
 6. Add tests for moderator revocation racing with an action, blocked relationship changes, moderator attempting persistent block/unblock, removal API timeout, one-of-two PK room removal failure, repeated removal events, and audit actor attribution.
 
 Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
+
+## 30. LiveKit token grants, data publishing, and credential lifetime review
+
+Reviewed the shared `issueToken` helper and every call site in `supabase/functions/livekit-control/index.ts`, plus repository searches for LiveKit data-channel publishing APIs.
+
+Confirmed token behavior:
+
+- The helper creates room-scoped tokens with `roomJoin: true`, `canSubscribe: true`, a caller-selected `canPublish` value, and a fixed six-hour TTL.
+- Creator `start` issues a token with `canPublish: true`; viewer `join` and PK opponent-room join issue tokens with `canPublish: false`.
+- **Every role currently receives `canPublishData: true`**, including viewers who are denied audio/video publishing.
+- Repository-wide searches did not find app calls to `publishData`, `localParticipant.publishData`, or `sendText`. This is evidence that no current app use was found, not proof that no indirect/native or future use exists.
+
+Security implications and required hardening:
+
+1. `canPublish: false` does not mean a viewer is unable to publish LiveKit data packets. Viewer tokens still carry data-publish permission. Unless a documented feature requires viewer-originated LiveKit data, issue viewer tokens with `canPublishData: false`; keep creator data permission only where explicitly required. If data messaging is later needed, define allowed topics, server validation, payload limits, rate limits, and moderation rules before enabling it.
+2. Replace the single shared token helper's implicit permission policy with explicit role grants (creator, ordinary viewer, PK viewer, and any future Live House seat role). Default every capability to denied, then grant only the capabilities required for that role. Add tests that decode/inspect issued JWT grants for each path.
+3. Six-hour token validity is long for a safety-sensitive Live room. Define a shorter renewable credential lifecycle and a server-side revocation/reconnect strategy. A shorter JWT TTL alone does not remove an already connected participant or instantly revoke an issued token; use LiveKit participant removal/room controls plus durable reconciliation on account restriction, age-verification revocation, kickout/block, room end, and PK end.
+4. Creator token issuance occurs at `start`, before the public Live session is activated. The creator token's publish permission is therefore granted before the age/eligibility checks that must eventually guard creator access. The existing age-gate findings in sections 15, 25 and 27 remain blocking: validate creator eligibility before room creation/token issuance, revalidate before activation, and handle eligibility changes during an active room.
+5. PK opponent-room tokens use the same viewer grant helper. Keep them subscribe-only and apply the same approved-18+ gate to every participant, including both creators; do not allow creator identity shortcuts to bypass eligibility.
+6. Test least-privilege grants, data-publish denial for viewers, role confusion, token replay, expired-token reconnect, active participant removal after revocation, and renewal denial after kickout/block or age-status change.
+
+Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
