@@ -275,68 +275,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
   if (session) return <>{children}</>;
 
-  return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.panel}>
-        <Text style={styles.brand}>MEEi</Text>
-        <Text style={styles.heading}>Welcome to MEEi</Text>
-        <Text style={styles.subheading}>Continue securely with your phone number.</Text>
-        {!supabase ? (
-          <Text style={styles.error}>Supabase is not configured yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the Expo project's environment variables.</Text>
-        ) : (
-          <>
-            <View style={styles.modeRow}>
-              <Pressable onPress={() => { setMode('login'); setPhoneCodeSent(false); setPhoneCode(''); setMessage(''); }} style={[styles.modeButton, mode === 'login' && styles.modeButtonActive]}>
-                <Text style={[styles.modeText, mode === 'login' && styles.modeTextActive]}>Log in</Text>
-              </Pressable>
-              <Pressable onPress={() => { setMode('signup'); setPhoneCodeSent(false); setPhoneCode(''); setMessage(''); }} style={[styles.modeButton, mode === 'signup' && styles.modeButtonActive]}>
-                <Text style={[styles.modeText, mode === 'signup' && styles.modeTextActive]}>Sign up</Text>
-              </Pressable>
-            </View>
-            <TextInput
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="+91 98765 43210"
-              placeholderTextColor="#829080"
-              keyboardType="phone-pad"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!phoneCodeSent && !busy}
-              style={styles.input}
-            />
-            <Text style={styles.hint}>Include + and your country code (international format).</Text>
-            {phoneCodeSent && (
-              <TextInput
-                value={phoneCode}
-                onChangeText={setPhoneCode}
-                placeholder="6-digit SMS code"
-                placeholderTextColor="#829080"
-                keyboardType="number-pad"
-                maxLength={6}
-                style={styles.input}
-              />
-            )}
-            <Pressable disabled={busy} onPress={phoneCodeSent ? verifyPhoneCode : sendPhoneCode} style={styles.button}>
-              {busy ? <ActivityIndicator color="#102016" /> :
-                <Text style={styles.buttonText}>{phoneCodeSent ? 'Verify phone number' : mode === 'signup' ? 'Send sign-up code' : 'Send login code'}</Text>}
-            </Pressable>
-            {phoneCodeSent && (
-              <>
-                <Pressable disabled={busy} onPress={sendPhoneCode}>
-                  <Text style={styles.link}>Resend SMS code</Text>
-                </Pressable>
-                <Pressable disabled={busy} onPress={() => { setPhoneCodeSent(false); setPhoneCode(''); setMessage(''); }}>
-                  <Text style={styles.link}>Change phone number</Text>
-                </Pressable>
-              </>
-            )}
-          </>
-        )}
-        {!!message && <Text style={styles.message}>{message}</Text>}
-        <Text style={styles.footnote}>One verified phone number is used for each MEEi account. Email is verified separately after phone sign-in.</Text>
-      </View>
-    </KeyboardAvoidingView>
-  );
+  // The app entry point already requires the approved Gmail opening flow.
+  // Never render the legacy phone-number login/signup screen underneath it.
+  if (!session) return <>{children}</>;
+
 }
 
 const styles = StyleSheet.create({
