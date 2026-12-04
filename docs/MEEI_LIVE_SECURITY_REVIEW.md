@@ -579,3 +579,35 @@ Required implementation sequence (must remain isolated until separately approved
 7. Before any production rollout, require a separate reviewed migration/deployment plan and an auditable operational process. This review did not authorize production changes.
 
 Boundary: repository inspection and documentation-only update on the isolated review branch. No age-verification implementation, SQL migration, app code, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+## 35. Live reporting, moderation review, and evidence-retention gap
+
+Reviewed the post-report schema and admin review RPC, the Live chat/moderation schema and RPCs, the Live moderation permission-hardening migration, and the current `App.tsx` report submission UI.
+
+Confirmed existing controls:
+
+- `post_reports` supports reports against `post_id` only, with a fixed reason list, pending/reviewed/actioned/dismissed status, and a uniqueness constraint on reporter plus post.
+- The post-report admin queue restricts review to a server-managed JWT `app_metadata.meei_role = admin` claim. Direct client updates are revoked; the review RPC records reviewer, timestamp, and a moderation note, and only changes pending reports.
+- Live chat and `live_moderation_actions` tables revoke direct client access. Live moderation is performed through RPCs; a later permission-hardening migration limits moderators to mute/kickout and reserves persistent block/reversal actions to the creator.
+- The visible report modal in `App.tsx` is tied to a `FeedPost` and inserts into `post_reports`; the reviewed implementation does not provide a Live-room, participant, or Live-chat report submission flow.
+
+Gaps and risks:
+
+1. **No Live-specific report target or submission workflow was found.** A viewer cannot use the reviewed report flow to report a Live session, creator/participant, chat message, or Live House incident. A moderation action is not a substitute for a user-submitted safety report.
+2. **No dedicated Live report-review queue or scoped reviewer workflow was found.** The post-report queue is global-admin based; it does not establish country-admin scope, specialist safety-review roles, escalation, conflict-of-interest controls, or a separate urgent-safety queue for Live incidents.
+3. **Review history is not append-only.** The post report row stores only the current status/reviewer/time/note. Re-review, reassignment, escalation, evidence access, and appeal events need a separate append-only audit trail with actor, role, action, timestamp, and minimal reason.
+4. **Evidence and retention policy are undefined for Live reports.** Do not record or expose private Live video/audio by default. Define minimal evidence references such as target session/message IDs, timestamps, reason, and limited metadata; set retention/deletion rules, legal-hold exceptions, reviewer access logging, and safeguards against collecting unnecessary private communications.
+5. **Post report deletion semantics may destroy report history.** The report schema uses cascading foreign keys to reporter and post records. Account/content deletion could therefore erase a report record and its moderation history. Define pseudonymization or restricted retention for safety records where lawful, instead of uncontrolled cascading deletion; preserve statutory deletion rights and documented retention limits.
+6. **One report per reporter/post is permanent at the database constraint level.** This prevents repeat spam, but may also prevent a later distinct incident involving the same post from being reported. Consider a server-enforced deduplication window or incident grouping that allows genuinely new evidence without creating unlimited duplicates.
+7. **No reporter-facing status or appeal workflow was found for Live incidents.** Define safe status visibility, notification boundaries, appeal eligibility, independent re-review, and protection against revealing reporter identity or confidential enforcement signals to the reported user.
+8. **Urgent danger handling is not specified in the report data model.** Define triage severity, on-call escalation, response targets, emergency/legal escalation criteria, and an explicit user-facing warning that in-app reporting is not an emergency service.
+9. Add tests for authenticated-only submission, self-report policy, invalid/nonexistent/cross-session targets, private-room access, report spam/rate limits, repeat incidents, reviewer RBAC and country scope, reviewer self-review conflicts, immutable audit, evidence access logging, retention/deletion, appeals, and urgent escalation.
+
+Required design before implementation:
+
+- Create a dedicated Live incident/report model with validated target types (session, creator/participant, chat message, Live House room/seat event), immutable target/session linkage, controlled reason/severity taxonomy, minimal evidence references, reporter identity protected from ordinary reviewers where feasible, and idempotent submission.
+- Keep submission, review decisions, enforcement actions, and appeals as distinct records. Every state transition must be server-authorized and append-only audited.
+- Separate safety-team privileges from creator/moderator room controls. A creator's mute/kick/block must not silently close a platform safety report or replace platform review.
+- Define data minimization, retention, legal hold, deletion/pseudonymization, regional reviewer scope, urgent escalation, and user appeals before creating the schema or UI.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
