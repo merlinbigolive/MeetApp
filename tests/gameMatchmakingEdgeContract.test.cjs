@@ -74,3 +74,12 @@ test('matchmaking preference lookup and writes are private, authenticated, and u
   assert.match(sql, /create or replace function public\.games_get_my_matchmaking_profile/);
   assert.match(sql, /revoke all on function public\.games_get_my_matchmaking_profile\(uuid\) from public, anon, authenticated/i);
 });
+
+test('a player cannot hold waiting tickets in both Ludo and Chess queues', () => {
+  const queueJoin = sql.slice(
+    sql.indexOf('create or replace function public.games_queue_join'),
+    sql.indexOf('create or replace function public.games_queue_leave'),
+  );
+  assert.match(queueJoin, /q\.user_id = p_user_id[\s\S]*q\.status = 'waiting'[\s\S]*q\.game_type <> p_game_type/i);
+  assert.match(edge, /already queued for or playing another game/i);
+});
