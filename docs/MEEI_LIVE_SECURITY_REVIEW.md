@@ -384,3 +384,26 @@ Required Live reporting design before release:
 6. Test unauthorized cross-session targets, self-report policy, blocked/kicked participants, duplicate floods, malicious evidence payloads, reviewer scope escalation, status replay, appeal replay, and data retention/deletion behavior.
 
 Boundary: this was a repository source review and documentation-only update. No app code, SQL, migration, production Supabase object, Edge Function, or LiveKit configuration was changed. No workflow run, merge, deployment, or APK build is claimed.
+
+## 27. PK transition and teardown review
+
+A direct review of `supabase_meei_live_pk_battle_core.sql` was compared with the `pk_invite`, `pk_respond`, `pk_join`, `pk_end`, and creator `end` actions in `supabase/functions/livekit-control/index.ts`.
+
+Confirmed protections worth preserving:
+
+- The privileged `create_live_pk_invite_server`, `respond_live_pk_invite_server`, and `moderate_live_pk_viewer_server` RPCs are revoked from public/anon/authenticated and granted to `service_role`. Their Edge Function callers authenticate the JWT first and pass the authenticated user's ID as the actor.
+- The PK response RPC locks the battle row with `FOR UPDATE`, verifies the invited creator, invite expiry, and that both sessions are live with fresh heartbeats before activating the battle.
+- A unique session-lock table/trigger prevents one Live session from being in multiple invited/active PK battles at once.
+- `end_live_pk_battle` derives the actor from `auth.uid()` and only lets one of the two battle creators end that battle. Session-end triggers also end associated active/invited PK records.
+
+Remaining security/lifecycle requirements:
+
+1. The Edge Function's PK accept path performs LiveKit participant/video checks before calling the transactional response RPC. Those external checks and the database transition are not one atomic operation. Revalidate both creators' approved 18+ eligibility inside the authoritative transition boundary (or use a short-lived server-issued eligibility assertion bound to both creator IDs and session IDs), and define how a creator disconnect/revocation racing the accept is handled.
+2. The SQL response RPC checks session heartbeat freshness but cannot itself prove that each creator is still publishing a camera track in LiveKit. Preserve the Edge Function media check, but treat it as a race-prone external precondition and reconcile immediately after activation; if either creator is absent, stop/cancel the PK and remove any related room access.
+3. The `pk_join` action issues an opponent-room viewer token after checking PK state and session heartbeat. Its non-creator path relies on `check_live_entry`; creator identities take a special path. Both creators and all viewers must pass the authoritative 18+ eligibility gate, including those creator paths, at token issuance and reconnect.
+4. Creator `end` marks the database session ended and associated PK battles ended before attempting LiveKit room deletion. The deletion failure is logged but does not fail the response or create a durable retry record in this function. Add an idempotent cleanup/reconciliation queue or webhook-driven retry so an ended DB session cannot leave an orphaned room or connected participants indefinitely.
+5. PK end and session-end transitions should be idempotent under retries and concurrent end requests. Test simultaneous accept/end, accept after expiry, creator disconnect between media check and activation, eligibility revocation during accept, room-delete failure, and replayed cleanup events.
+
+The existing service-role RPC boundary, row lock, and unique session locks are positive controls and must be retained. They do not replace age eligibility, LiveKit presence proof, or reliable room cleanup.
+
+Boundary: documentation-only source review. No SQL, application source, production Supabase object, Edge Function deployment, LiveKit setting, merge, or build was changed or performed.
