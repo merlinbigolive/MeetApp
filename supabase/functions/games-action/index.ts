@@ -1,3 +1,4 @@
+import { readGameJsonBody } from "../_shared/game-http.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { applyChessAction } from "../_shared/game-chess.ts";
 import { applyLudoAction } from "../_shared/game-ludo.mjs";
@@ -44,7 +45,9 @@ Deno.serve(async (request) => {
     if (authError || !authData.user) return json({ error: "Invalid or expired session." }, 401);
     const userId = authData.user.id;
 
-    const body = await request.json();
+    const parsedBody = await readGameJsonBody(request);
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
+    const body = parsedBody.body;
     if (!isUuid(body?.room_id)) return json({ error: "Invalid game room." }, 400);
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
