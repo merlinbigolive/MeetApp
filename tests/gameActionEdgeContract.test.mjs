@@ -128,3 +128,21 @@ test("Games ticker respects reduced-motion accessibility settings and exposes re
   assert.match(ticker, /if \(reduceMotion\) return/);
   assert.match(ticker, /accessible accessibilityLabel=\{line\}/);
 });
+
+
+test("Games admin marquee remains fail-closed until protected role assignments are implemented", () => {
+  const marqueeEdge = readFileSync(new URL("../supabase/functions/games-marquee/index.ts", import.meta.url), "utf8");
+  const marqueeSql = readFileSync(new URL("../supabase_games_marquee_draft.sql", import.meta.url), "utf8");
+  assert.match(marqueeEdge, /const isAdmin = \(_user: \{ app_metadata\?: Record<string, unknown> \}\) => false/);
+  assert.match(marqueeEdge, /if \(!isAdmin\(authData\.user\)\) return json\(\{ error: "Admin access required\." \}, 403\)/);
+  assert.match(marqueeSql, /and false \/\* FAIL CLOSED: wire protected private\.verification_admin_assignments/);
+  assert.match(marqueeSql, /revoke all on function public\.games_marquee_admin_upsert[\s\S]*from public, anon, authenticated/);
+});
+
+test("Birthday and matchmaking preference RPCs are service-role-only", () => {
+  const marqueeSql = readFileSync(new URL("../supabase_games_marquee_draft.sql", import.meta.url), "utf8");
+  assert.match(marqueeSql, /revoke all on function public\.games_marquee_get_my_birthday\(uuid\) from public, anon, authenticated/);
+  assert.match(marqueeSql, /grant execute on function public\.games_marquee_get_my_birthday\(uuid\) to service_role/);
+  assert.match(matchmakingSql, /revoke all on function public\.games_get_my_matchmaking_profile\(uuid\) from public, anon, authenticated/);
+  assert.match(matchmakingSql, /grant execute on function public\.games_get_my_matchmaking_profile\(uuid\) to service_role/);
+});
