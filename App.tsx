@@ -2793,6 +2793,7 @@ export default function App() {
     }, []);
     const activeVideoId = selectActiveVideo(videoVisibility);
     return <ScrollView
+      style={{ backgroundColor: '#09090B' }}
       contentContainerStyle={s.feedScroll}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
@@ -2800,16 +2801,16 @@ export default function App() {
       onScroll={event => setFeedScrollY(event.nativeEvent.contentOffset.y)}
     >
       <View style={s.feedHeader}>
-        <View><Text style={s.pageTitle}>MEEi</Text><Text style={s.searchSubtitle}>Your community, your feed</Text></View>
-        <Pressable style={s.searchHeaderIcon} onPress={() => setTab('Search')}><Ionicons name="search" size={20} color={C.cyan}/></Pressable>
+        <View style={{gap:4}}><Text style={{color:'#22D3EE',fontSize:9,fontWeight:'900',letterSpacing:2.8}}>THE SOCIAL EDITION</Text><Text style={{color:'#FAFAFA',fontSize:29,fontWeight:'900',letterSpacing:-0.8}}>MEEi <Text style={{color:'#22D3EE'}}>Feed</Text></Text><Text style={{color:'#A1A1AA',fontSize:12}}>Your community, your moments.</Text></View>
+        <Pressable style={[s.searchHeaderIcon,{backgroundColor:'rgba(255,255,255,0.06)',borderWidth:1,borderColor:'rgba(255,255,255,0.12)',borderRadius:15}]} onPress={() => setTab('Search')}><Ionicons name="search" size={20} color="#22D3EE"/></Pressable>
       </View>
       <View style={s.feedComposer}>
-        <View style={s.personAvatar}><Ionicons name="person" size={21} color={C.cyan}/></View>
-        <Pressable style={{flex:1}} onPress={() => setCreateMenuVisible(true)}><Text style={s.personUsername}>Share something with your community…</Text></Pressable>
-        <Pressable onPress={() => setCreateMenuVisible(true)}><Ionicons name="images-outline" size={22} color={C.cyan}/></Pressable>
+        <View style={[s.personAvatar,{backgroundColor:'rgba(34,211,238,0.10)',borderWidth:1,borderColor:'rgba(34,211,238,0.32)'}]}><Ionicons name="person" size={21} color="#22D3EE"/></View>
+        <Pressable style={{flex:1}} onPress={() => setCreateMenuVisible(true)}><Text style={{color:'#D4D4D8',fontSize:13,fontWeight:'600'}}>Share something with your community…</Text></Pressable>
+        <Pressable onPress={() => setCreateMenuVisible(true)} style={{padding:8,borderRadius:12,backgroundColor:'rgba(251,146,60,0.12)'}}><Ionicons name="images-outline" size={20} color="#22D3EE"/></Pressable>
       </View>
-      {loadingFeed ? <View style={s.searchEmpty}><Text style={s.hint}>Loading your feed…</Text></View> :
-        feedPosts.length === 0 ? <View style={s.searchEmpty}><Ionicons name="newspaper-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>Your feed is ready</Text><Text style={s.hint}>Public posts from creators will appear here.</Text><Pressable onPress={() => setTab('Search')} style={[s.primary,{paddingHorizontal:22,flex:0}]}><Text style={s.primaryText}>Discover creators</Text></Pressable></View> :
+      {loadingFeed ? <View style={[s.searchEmpty,{backgroundColor:'#121215',borderRadius:22,borderWidth:1,borderColor:'rgba(255,255,255,0.10)',padding:22}]}><Text style={{color:'#A1A1AA',fontSize:12}}>Loading your feed…</Text></View> :
+        feedPosts.length === 0 ? <View style={[s.searchEmpty,{backgroundColor:'#121215',borderRadius:22,borderWidth:1,borderColor:'rgba(255,255,255,0.10)',padding:22}]}><Ionicons name="newspaper-outline" size={38} color="#22D3EE"/><Text style={{color:'#FAFAFA',fontSize:17,fontWeight:'900'}}>Your feed is ready</Text><Text style={{color:'#A1A1AA',fontSize:12,textAlign:'center'}}>Public posts from creators will appear here.</Text><Pressable onPress={() => setTab('Search')} style={[s.primary,{paddingHorizontal:22,flex:0}]}><Text style={s.primaryText}>Discover creators</Text></Pressable></View> :
         feedPosts.map(post => <View
           key={post.id}
           style={s.feedPost}
@@ -2817,15 +2818,15 @@ export default function App() {
         >
           <View style={s.feedPostHeader}>
             <Pressable style={{flexDirection:'row',alignItems:'center',gap:10,flex:1}} onPress={() => setSelectedProfile(post.author)}>
-              <View style={s.personAvatar}>{post.authorAvatar?.type === 'image' ? <Image source={{uri:post.authorAvatar.uri}} style={{width:'100%',height:'100%',borderRadius:24}}/> : <Ionicons name="person" size={21} color={C.cyan}/>}</View>
-              <View style={{flex:1,gap:2}}><Text style={s.personName}>{post.author.display_name}</Text><Text style={s.personUsername}>@{post.author.username.replace(/[@#]/g,'')} · {new Date(post.created_at).toLocaleDateString()}</Text>{post.author.account_type === 'business' && <Text style={s.personBio}>{post.author.business_name || post.author.business_category || 'Business account'}</Text>}</View>
+              <View style={[s.personAvatar,{borderWidth:1.5,borderColor:'#FB923C',padding:2}]}>{post.authorAvatar?.type === 'image' ? <Image source={{uri:post.authorAvatar.uri}} style={{width:'100%',height:'100%',borderRadius:24}}/> : <Ionicons name="person" size={21} color="#22D3EE"/>}</View>
+              <View style={{flex:1,gap:3}}><Text style={{color:'#FAFAFA',fontSize:14,fontWeight:'800'}}>{post.author.display_name}</Text><Text style={{color:'#A1A1AA',fontSize:11}}>@{post.author.username.replace(/[@#]/g,'')} · {new Date(post.created_at).toLocaleDateString()}</Text>{post.author.account_type === 'business' && <Text style={{color:'#FDBA74',fontSize:10,fontWeight:'700'}}>{post.author.business_name || post.author.business_category || 'Business account'}</Text>}</View>
             </Pressable>
             {!followedUserIds.includes(post.author.id) && <Pressable disabled={followBusyIds.includes(post.author.id)} onPress={() => void toggleFollow(post.author)} style={[s.feedFollowButton, pendingFollowIds.includes(post.author.id) && s.followingButton]}><Text style={[s.feedFollowText, pendingFollowIds.includes(post.author.id) && s.followingButtonText]}>{followBusyIds.includes(post.author.id) ? '…' : pendingFollowIds.includes(post.author.id) ? 'Requested' : 'Follow'}</Text></Pressable>}
             <Pressable onPress={() => Alert.alert('Post options', 'Choose an action for this post.', [
               { text: 'Not interested', onPress: () => setFeedPosts(old => old.filter(item => item.id !== post.id)) },
               { text: 'Report', onPress: () => setReportPost(post) },
               { text: 'Cancel', style: 'cancel' },
-            ])} style={{padding:8}}><Ionicons name="ellipsis-horizontal" size={21} color={C.text}/></Pressable>
+            ])} style={{padding:8}}><Ionicons name="ellipsis-horizontal" size={21} color="#B8BAC8"/></Pressable>
           </View>
           {!!post.caption && <Text style={s.feedCaption}>{post.caption}</Text>}
           {post.media.unavailable
@@ -2845,18 +2846,18 @@ export default function App() {
               /> :
                 <Pressable onPress={() => setViewer(post.media)}><Image source={{uri:post.media.uri}} style={s.feedMedia} resizeMode="cover"/></Pressable>}
           <View style={s.feedActions}>
-            <Pressable onPress={() => void togglePublishedPostLike(post,false)} style={s.feedAction}><Ionicons name={post.viewer_liked?'heart':'heart-outline'} size={23} color={post.viewer_liked?'#E64D72':C.text}/><Text style={s.feedActionText}>{post.like_count}</Text></Pressable>
-            <Pressable onPress={() => openPostComments(post)} style={s.feedAction}><Ionicons name="chatbubble-outline" size={21} color={C.text}/><Text style={s.feedActionText}>{post.comment_count}</Text></Pressable>
-            <Pressable onPress={() => void Share.share({message: (post.caption || 'Check out this post on MEEi') + ' · MEEi'})} style={s.feedAction}><Ionicons name="paper-plane-outline" size={21} color={C.text}/><Text style={s.feedActionText}>Share</Text></Pressable>
+            <Pressable onPress={() => void togglePublishedPostLike(post,false)} style={s.feedAction}><Ionicons name={post.viewer_liked?'heart':'heart-outline'} size={23} color={post.viewer_liked?'#FB7185':'#E4E4E7'}/><Text style={s.feedActionText}>{post.like_count}</Text></Pressable>
+            <Pressable onPress={() => openPostComments(post)} style={s.feedAction}><Ionicons name="chatbubble-outline" size={21} color="#E4E4E7"/><Text style={s.feedActionText}>{post.comment_count}</Text></Pressable>
+            <Pressable onPress={() => void Share.share({message: (post.caption || 'Check out this post on MEEi') + ' · MEEi'})} style={s.feedAction}><Ionicons name="paper-plane-outline" size={21} color="#E4E4E7"/><Text style={s.feedActionText}>Share</Text></Pressable>
             <View style={{flex:1}}/>
-            <Pressable disabled={savedPostBusyIds.includes(post.id)} onPress={() => void toggleSavedPost(post.id)} accessibilityRole="button" accessibilityLabel={savedPostIds.includes(post.id) ? 'Remove saved post' : 'Save post'} style={{padding:6}}><Ionicons name={savedPostIds.includes(post.id) ? 'bookmark' : 'bookmark-outline'} size={21} color={savedPostIds.includes(post.id) ? C.pink : C.text}/></Pressable>
+            <Pressable disabled={savedPostBusyIds.includes(post.id)} onPress={() => void toggleSavedPost(post.id)} accessibilityRole="button" accessibilityLabel={savedPostIds.includes(post.id) ? 'Remove saved post' : 'Save post'} style={{padding:6}}><Ionicons name={savedPostIds.includes(post.id) ? 'bookmark' : 'bookmark-outline'} size={21} color={savedPostIds.includes(post.id) ? '#22D3EE' : '#E4E4E7'}/></Pressable>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
-            <Pressable onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 14, backgroundColor: '#F4F9FD' }}>
+            <Pressable onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 14, backgroundColor: '#18181B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)' }}>
               <Text style={{ fontSize: 15 }}>{postReactionSummaries[post.id]?.mine || '😊'}</Text>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>React</Text>
+              <Text style={{ color: '#22D3EE', fontSize: 11, fontWeight: '700' }}>React</Text>
             </Pressable>
-            {Object.entries(postReactionSummaries[post.id]?.counts || {}).sort((a,b) => b[1]-a[1]).slice(0,4).map(([emoji,count]) => <Pressable key={emoji} onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 13, backgroundColor: postReactionSummaries[post.id]?.mine === emoji ? '#E7F4FF' : '#F7F9FB', borderWidth: postReactionSummaries[post.id]?.mine === emoji ? 1 : 0, borderColor: '#9DD6F4' }}><Text style={{ fontSize: 14 }}>{emoji}</Text><Text style={{ color: C.muted, fontSize: 10, fontWeight: '700' }}>{count}</Text></Pressable>)}
+            {Object.entries(postReactionSummaries[post.id]?.counts || {}).sort((a,b) => b[1]-a[1]).slice(0,4).map(([emoji,count]) => <Pressable key={emoji} onPress={() => setReactionPostId(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 13, backgroundColor: postReactionSummaries[post.id]?.mine === emoji ? 'rgba(34,211,238,0.16)' : '#18181B', borderWidth: postReactionSummaries[post.id]?.mine === emoji ? 1 : 0, borderColor: '#FB923C' }}><Text style={{ fontSize: 14 }}>{emoji}</Text><Text style={{ color: '#A1A1AA', fontSize: 10, fontWeight: '700' }}>{count}</Text></Pressable>)}
           </View>
         </View>)}
     </ScrollView>;
@@ -3534,13 +3535,13 @@ const createStyles = (palette: typeof LIGHT_C) => {
   return StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg}, scroll:{padding:16,paddingBottom:22,gap:14},
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
-  feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
-  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  feedComposer:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:16,backgroundColor:C.panel,borderWidth:1,borderColor:C.border},
-  feedPost:{backgroundColor:C.panel,borderRadius:18,borderWidth:1,borderColor:C.border,padding:12,gap:10},
-  feedPostHeader:{flexDirection:'row',alignItems:'center',gap:8},feedFollowButton:{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:'#EAF5FF'},feedFollowText:{color:C.cyan,fontSize:11,fontWeight:'800'},feedCaption:{color:C.text,fontSize:13,lineHeight:19},
-  feedMedia:{width:'100%',height:340,borderRadius:13,backgroundColor:'#EAF5FF'},
-  feedActions:{flexDirection:'row',alignItems:'center',gap:17,paddingTop:2},feedAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},feedActionText:{color:C.text,fontSize:11,fontWeight:'700'},
+  feedScroll:{paddingHorizontal:14,paddingTop:52,paddingBottom:34,gap:16},
+  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:2,paddingBottom:3},
+  feedComposer:{flexDirection:'row',alignItems:'center',gap:11,padding:13,borderRadius:22,backgroundColor:'rgba(255,255,255,0.045)',borderWidth:1,borderColor:'rgba(255,255,255,0.11)',shadowColor:'#FB923C',shadowOpacity:0.12,shadowRadius:16,elevation:3},
+  feedPost:{backgroundColor:'#121215',borderRadius:22,borderWidth:1,borderColor:'rgba(255,255,255,0.10)',padding:14,gap:12,shadowColor:'rgba(0,0,0,0.45)',shadowOpacity:0.28,shadowRadius:18,elevation:4},
+  feedPostHeader:{flexDirection:'row',alignItems:'center',gap:9},feedFollowButton:{paddingHorizontal:13,paddingVertical:8,borderRadius:12,backgroundColor:'rgba(34,211,238,0.12)',borderWidth:1,borderColor:'rgba(34,211,238,0.32)'},feedFollowText:{color:'#22D3EE',fontSize:11,fontWeight:'800'},feedCaption:{color:'#F4F4F5',fontSize:13,lineHeight:20},
+  feedMedia:{width:'100%',height:340,borderRadius:17,backgroundColor:'#09090B'},
+  feedActions:{flexDirection:'row',alignItems:'center',gap:18,paddingTop:4,borderTopWidth:1,borderTopColor:'rgba(255,255,255,0.09)'},feedAction:{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:7},feedActionText:{color:'#D4D4D8',fontSize:11,fontWeight:'700'},
   longVideosScroll:{padding:18,paddingTop:50,paddingBottom:30,gap:14},
   longVideoCard:{flexDirection:'row',alignItems:'center',gap:12,padding:10,borderRadius:16,borderWidth:1,borderColor:C.border,backgroundColor:C.panel},
   longVideoThumb:{width:132,height:90,borderRadius:11,backgroundColor:'#EAF5FF'},longVideoThumbFallback:{width:132,height:90,borderRadius:11,backgroundColor:'#78B9DD',alignItems:'center',justifyContent:'center'},
@@ -3631,7 +3632,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   eyebrow:{color:C.cyan,fontSize:9,fontWeight:'900',letterSpacing:1.5},sectionTitle:{color:C.text,fontSize:16,fontWeight:'900'},
   mutedSmall:{color:C.muted,fontSize:11,marginTop:3},coverCount:{color:C.cyan,fontWeight:'800',fontSize:12},
   businessTag:{flexDirection:'row',alignItems:'center',gap:5,marginTop:5,paddingHorizontal:10,paddingVertical:5,borderRadius:12,backgroundColor:C.accentSoft},businessTagText:{color:C.cyan,fontSize:10,fontWeight:'800'},businessInfo:{alignItems:'center',gap:4,marginTop:7,maxWidth:'90%'},businessName:{color:C.text,fontSize:15,fontWeight:'900'},
-  commentsBackdrop:{flex:1,backgroundColor:'#0007',justifyContent:'flex-end'},commentsSheet:{height:'72%',backgroundColor:C.panel,borderTopLeftRadius:22,borderTopRightRadius:22,paddingHorizontal:18,paddingTop:16,paddingBottom:20},commentsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:10,borderBottomWidth:1,borderBottomColor:C.border},commentsPostCaption:{color:C.muted,fontSize:12,paddingTop:9},commentsList:{flex:1},commentRow:{flexDirection:'row',alignItems:'flex-start',gap:10},commentAvatar:{width:32,height:32,borderRadius:16,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center'},commentAvatarText:{color:C.cyan,fontSize:13,fontWeight:'800'},commentAuthor:{color:C.text,fontSize:12,fontWeight:'800'},commentUsername:{color:C.muted,fontSize:10,fontWeight:'500'},commentBody:{color:C.text,fontSize:13,lineHeight:18},commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderTopWidth:1,borderTopColor:C.border,paddingTop:10},commentInput:{flex:1,minHeight:42,maxHeight:92,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:13,paddingVertical:9,color:C.text,fontSize:13},commentSend:{width:40,height:40,borderRadius:20,backgroundColor:C.cyan,alignItems:'center',justifyContent:'center'},
+  commentsBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.78)',justifyContent:'flex-end'},commentsSheet:{height:'72%',backgroundColor:'#121215',borderTopLeftRadius:24,borderTopRightRadius:24,borderWidth:1,borderColor:'rgba(255,255,255,0.12)',paddingHorizontal:18,paddingTop:16,paddingBottom:20},commentsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:10,borderBottomWidth:1,borderBottomColor:'rgba(255,255,255,0.10)'},commentsPostCaption:{color:'#A1A1AA',fontSize:12,paddingTop:9},commentsList:{flex:1},commentRow:{flexDirection:'row',alignItems:'flex-start',gap:10},commentAvatar:{width:32,height:32,borderRadius:16,backgroundColor:'rgba(34,211,238,0.12)',alignItems:'center',justifyContent:'center'},commentAvatarText:{color:'#22D3EE',fontSize:13,fontWeight:'800'},commentAuthor:{color:'#FAFAFA',fontSize:12,fontWeight:'800'},commentUsername:{color:'#A1A1AA',fontSize:10,fontWeight:'500'},commentBody:{color:'#E4E4E7',fontSize:13,lineHeight:18},commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderTopWidth:1,borderTopColor:'rgba(255,255,255,0.10)',paddingTop:10},commentInput:{flex:1,minHeight:42,maxHeight:92,borderWidth:1,borderColor:'rgba(255,255,255,0.14)',backgroundColor:'rgba(255,255,255,0.05)',borderRadius:16,paddingHorizontal:13,paddingVertical:9,color:'#FAFAFA',fontSize:13},commentSend:{width:40,height:40,borderRadius:20,backgroundColor:'#22D3EE',alignItems:'center',justifyContent:'center'},
   mediaRow:{flexDirection:'row',gap:8},publishedTile:{gap:5},publishedImage:{width:'100%',aspectRatio:.82,borderRadius:10,backgroundColor:C.accentSoft},publishedVideo:{width:'100%',aspectRatio:.82,borderRadius:10,backgroundColor:'#6FAFD0',alignItems:'center',justifyContent:'center',gap:4},publishedCaption:{color:C.muted,fontSize:10,lineHeight:14},tile:{flex:1,aspectRatio:.9,borderRadius:13,borderWidth:1,borderColor:'#D8EAF7',borderStyle:'dashed',backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   tileImage:{width:'100%',height:'100%'},tileLabel:{color:C.muted,fontSize:10,marginTop:5,fontWeight:'700'},
   videoTile:{alignItems:'center',justifyContent:'center',gap:4},videoText:{color:C.cyan,fontSize:9,fontWeight:'900'},
@@ -3658,7 +3659,7 @@ const createStyles = (palette: typeof LIGHT_C) => {
   secondaryText:{color:C.text,fontSize:13,fontWeight:'800'},infoLine:{flexDirection:'row',alignItems:'center',gap:10},infoText:{color:C.subtleText,fontSize:12},
   footerNote:{color:C.muted,fontSize:10,lineHeight:15,paddingHorizontal:3},nav:{height:72,backgroundColor:C.panel,borderTopWidth:1,borderColor:C.border,flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingTop:2,paddingBottom:6},
   navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingBottom:8},navCreateItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2,paddingBottom:3},navCreateButton:{width:45,height:42,borderRadius:15,backgroundColor:C.pink,alignItems:'center',justifyContent:'center',marginTop:-15,shadowColor:C.pink,shadowOpacity:0.24,shadowRadius:7,elevation:4},navLabel:{fontSize:9,color:C.muted,fontWeight:'700'},
-  createMenuBackdrop:{flex:1,backgroundColor:'#0008',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:C.panel,borderTopLeftRadius:25,borderTopRightRadius:25,paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'#D8E1E8',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#F0F3F5'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:C.text,fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:C.muted,fontSize:11},
+  createMenuBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.78)',justifyContent:'flex-end'},createMenuSheet:{backgroundColor:'#121215',borderTopLeftRadius:25,borderTopRightRadius:25,borderWidth:1,borderColor:'rgba(255,255,255,0.12)',paddingHorizontal:20,paddingTop:12,paddingBottom:30,gap:5},createMenuHandle:{width:42,height:4,borderRadius:3,backgroundColor:'rgba(255,255,255,0.28)',alignSelf:'center',marginBottom:10},createMenuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},createMenuOption:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'rgba(255,255,255,0.09)'},createMenuIcon:{width:46,height:46,borderRadius:15,alignItems:'center',justifyContent:'center'},createMenuText:{flex:1,gap:3},createMenuTitle:{color:'#FAFAFA',fontSize:14,fontWeight:'900'},createMenuSubtitle:{color:'#A1A1AA',fontSize:11},
   simple:{flex:1,backgroundColor:C.bg,padding:20,paddingTop:55,gap:18},modalShade:{flex:1,backgroundColor:'#000B',justifyContent:'flex-end'},
   editSheet:{maxHeight:'90%',backgroundColor:C.panel,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20},
   modalTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:16},

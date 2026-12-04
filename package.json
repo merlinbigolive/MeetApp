@@ -51,6 +51,7 @@
   "overrides": {
     "image-size": "npm:image-size-next@1.2.2",
     "decode-uri-component": "0.5.1",
-    "postcss": "8.5.23"
+    "postcss": "8.5.23",
+    "tar": "8.0.2"
   }
 }

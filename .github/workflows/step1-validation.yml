@@ -1,3 +1,4 @@
+# Public Feed branch validation includes the patched transitive dependency tree.
 name: Step 1 validation
 
 on:
@@ -5,11 +6,13 @@ on:
     branches:
       - main
       - feature/meei-premium-profile-rebuild
+      - feature/meei-premium-public-feed
   pull_request:
     branches:
       - main
       - test/profile-load-save
       - feature/shared-profile-view
+      - feature/meei-premium-profile-rebuild
   workflow_dispatch:
 
 permissions:
