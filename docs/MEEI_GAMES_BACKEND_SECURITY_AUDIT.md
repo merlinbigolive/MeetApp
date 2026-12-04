@@ -172,3 +172,17 @@ Remaining activation gates:
 - The protected `main_admin` / country-scoped `country_admin` assignment model is not implemented; marquee administration stays fail-closed.
 - Android build/APK verification has not been performed on this isolated branch.
 - PR #28 remains Draft/Open/unmerged. No production Supabase migration, Edge Function deployment, Gmail/OAuth change, or opening-screen change has been performed.
+
+
+## Verification update — 2026-12-04 (commit 27dafa0)
+
+This update supersedes earlier statements in this document that described the latest Games CI as pending or the settings UI as Coming soon.
+
+- Current isolated branch head at review: `27dafa00f351a7f355670029c47a1c5537436609`.
+- GitHub Actions run **#191** (run ID `47258749483`) completed with conclusion **success**. Every job step passed: dependency install, React Native/Games TypeScript validation, disposable PostgreSQL policy/engine integration suite, Deno type-check of all four Games Edge Functions, and authoritative Chess engine tests.
+- The newly added admin-marquee and service-role-only birthday/matchmaking RPC permission assertions are included in the passing Games test workflow.
+- The Games lobby now exposes Birthday and Matchmaking settings and connects them to the draft Edge Function actions. This is code/UI wiring only: the SQL remains a draft and the Edge Functions are not deployed, so these settings are not live in production until separately reviewed and activated.
+- The admin marquee remains unavailable: the Edge Function and SQL authorization checks deliberately deny all admin actions until the protected `main_admin` / country-scoped `country_admin` role assignment and audit authorization are implemented and verified.
+- Browser CORS uses the exact `GAMES_ALLOWED_ORIGIN` allowlist; when unset, no browser origin is allowed. Native Android requests do not require browser CORS.
+- Expected PostgreSQL error log entries during CI are negative assertions (for example, permission denied, non-member access, invalid player sets, and rate limits); the overall workflow completed successfully.
+- PR #28 remains Draft/Open/unmerged. No production Supabase migration, Edge Function deployment, auth/Gmail change, opening-screen change, or Android APK build was performed.
