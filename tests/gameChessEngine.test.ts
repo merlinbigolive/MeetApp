@@ -1,4 +1,10 @@
-import { assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1";
+
+function expectError(run: () => unknown, pattern: RegExp) {
+  let message = "";
+  try { run(); } catch (error) { message = error instanceof Error ? error.message : String(error); }
+  if (!pattern.test(message)) throw new Error("Expected error matching " + pattern + ", received: " + message);
+}
 import { applyChessAction } from "../supabase/functions/_shared/game-chess.ts";
 
 function state(fen: string) {
@@ -15,8 +21,8 @@ function state(fen: string) {
 
 Deno.test("Chess rejects out-of-turn and illegal moves", () => {
   const initial = state("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-  assertThrows(() => applyChessAction(initial, "black-player", { type: "move", from: "e7", to: "e5" }), /not your turn/i);
-  assertThrows(() => applyChessAction(initial, "white-player", { type: "move", from: "e2", to: "e5" }), /legal chess move/i);
+  expectError(() => applyChessAction(initial, "black-player", { type: "move", from: "e7", to: "e5" }), /not your turn/i);
+  expectError(() => applyChessAction(initial, "white-player", { type: "move", from: "e2", to: "e5" }), /legal chess move/i);
 });
 
 Deno.test("Chess supports kingside castling and updates the rook", () => {
