@@ -47,48 +47,39 @@ function ChessArtwork() {
   );
 }
 
-function GameCard({
-  title, subtitle, players, icon, accent, children, onPress,
-}: {
+function GameCard({ title, subtitle, players, icon, accent, children, onPress }: {
   title: string; subtitle: string; players: string; icon: keyof typeof Ionicons.glyphMap;
   accent: string; children: React.ReactNode; onPress: () => void;
 }) {
+  const isLudo = title.toLowerCase() === 'ludo';
   return (
     <View style={styles.gameCard}>
-      <View style={[styles.artPanel, { backgroundColor: accent }]}>
-        <View style={styles.artGlow} />
-        {children}
-        <View style={styles.artLabel}><Text style={styles.artLabelText}>MEEi ORIGINAL</Text></View>
+      <View style={[styles.artPanel, { backgroundColor: accent, minHeight: 150, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }]}>
+        <View style={{ flex: 1, paddingRight: 8, gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <View style={{ backgroundColor: isLudo ? '#7F1D3D' : '#164E63', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}><Text style={{ color: '#F8FAFC', fontSize: 10, fontWeight: '800' }}>{players.toUpperCase()}</Text></View>
+            <View style={{ backgroundColor: '#14532D', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}><Text style={{ color: '#BBF7D0', fontSize: 10, fontWeight: '900' }}>FREE</Text></View>
+          </View>
+          <Text style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900', letterSpacing: 1.2 }}>{title.toUpperCase()}</Text>
+          <Text style={{ color: '#E2E8F0', fontSize: 11, lineHeight: 16 }}>{subtitle}</Text>
+        </View>
+        <View style={{ width: 112, height: 112, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
       </View>
-      <View style={styles.cardContent}>
-        <View style={styles.cardTopLine}>
-          <View style={styles.titleWrap}>
-            <Text style={styles.gameTitle}>{title}</Text>
-            <Text style={styles.gameSubtitle}>{subtitle}</Text>
+      <View style={[styles.cardContent, { padding: 15 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#E5EDF8', fontSize: 11, fontWeight: '800' }}>{players} · FREE</Text>
+            <Text style={{ color: '#94A3B8', fontSize: 10, marginTop: 3 }}>{isLudo ? 'Roll 6 to enter, capture and reach home.' : 'Legal moves, checkmate and draw rules.'}</Text>
           </View>
-          <View style={styles.freePill}><Text style={styles.freeText}>FREE</Text></View>
+          <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.playButton, { minWidth: 112, backgroundColor: isLudo ? '#E11D48' : '#6366F1' }, pressed && styles.playPressed]}>
+            <Text style={styles.playButtonText}>{isLudo ? 'Play Ludo' : 'Play Chess'}</Text>
+            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+          </Pressable>
         </View>
-        <View style={styles.cardMeta}>
-          <View style={styles.metaItem}>
-            <Ionicons name="people-outline" size={15} color="#9FB0C7" />
-            <Text style={styles.metaText}>{players}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#9FB0C7" />
-            <Text style={styles.metaText}>Text chat</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Ionicons name={icon} size={15} color="#9FB0C7" />
-            <Text style={styles.metaText}>Game rules</Text>
-          </View>
-        </View>
-        <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.playButton, pressed && styles.playPressed]}>
-          <Text style={styles.playButtonText}>Play Now</Text>
-          <Ionicons name="arrow-forward" size={18} color="#07111E" />
-        </Pressable>
       </View>
     </View>
   );
+}
 }
 
 export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
@@ -99,76 +90,19 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topBar}>
           <Text style={styles.pageTitle}>MEEi Games</Text>
-          <View style={styles.topBadge}><View style={styles.statusDot} /><Text style={styles.topBadgeText}>PLAY ZONE</Text></View>
-        </View>
-
-        <View style={styles.hero}>
-          <Text style={styles.heroCopy}>A little friendly competition makes every connection more fun.</Text>
-        </View>
-
-        <View style={styles.promiseStrip}>
-          <View style={styles.promiseIcon}><Ionicons name="shield-checkmark" size={17} color="#83E0BA" /></View>
-          <View style={styles.promiseTextWrap}>
-            <Text style={styles.promiseTitle}>100% Free to play</Text>
-            <Text style={styles.promiseSub}>No diamonds · No entry fees · No betting</Text>
+          <View style={{ backgroundColor: 'rgba(245,158,11,0.13)', borderColor: 'rgba(251,191,36,0.35)', borderWidth: 1, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 }}>
+            <Text style={{ color: '#FBBF24', fontSize: 9, fontWeight: '900', letterSpacing: 0.8 }}>UI / DEMO PROTOTYPE</Text>
           </View>
-          <Ionicons name="checkmark-circle" size={19} color="#83E0BA" />
         </View>
-        <View style={styles.activationNotice}>
-          <Ionicons name="information-circle-outline" size={17} color="#A8D8FF" />
-          <Text style={styles.activationNoticeText}>Play Now opens the secure matchmaking screen. Online matches become available after the Games backend is activated.</Text>
+        <View style={{ backgroundColor: '#171B29', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderRadius: 17, padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 9 }}>
+          <Text style={{ color: '#C4B5FD', backgroundColor: '#38265C', borderRadius: 7, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 4, fontSize: 9, fontWeight: '900' }}>FREE PLAY</Text>
+          <Text style={{ flex: 1, color: '#A1A1AA', fontSize: 10, lineHeight: 15 }}>Ludo and Chess are free. No diamonds, entry fees, betting, voice or video calls.</Text>
         </View>
-        <View style={styles.settingsRow}>
-          <Pressable accessibilityRole="button" onPress={() => setMatchmakingSettingsVisible(true)} style={styles.settingsAction}>
-            <Ionicons name="people-outline" size={16} color="#A8D8FF" />
-            <Text style={styles.settingsActionText}>Matchmaking preferences</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setBirthdaySettingsVisible(true)} style={styles.settingsAction}>
-            <Ionicons name="gift-outline" size={16} color="#A8D8FF" />
-            <Text style={styles.settingsActionText}>Birthday ticker</Text>
-          </Pressable>
-        </View>
+        <GameCard title="Ludo" subtitle="Classic 4-colour token race with safe squares, captures, home stretch and dice turns." players="4 Players" icon="dice-outline" accent="#24172F" onPress={onPlayLudo}><LudoArtwork /></GameCard>
+        <GameCard title="Chess" subtitle="Full chess rules: castling, en passant, promotion, checkmate, draws and resign." players="2 Players" icon="trophy-outline" accent="#17243A" onPress={onPlayChess}><ChessArtwork /></GameCard>
+        <Text style={{ color: '#717B8D', textAlign: 'center', fontSize: 10, paddingTop: 3 }}>More games may be added to MEEi Games in the future.</Text>
         <GamesMatchmakingSettings visible={matchmakingSettingsVisible} onClose={() => setMatchmakingSettingsVisible(false)} />
         <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
-
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Pick your game</Text>
-            <Text style={styles.sectionSubtitle}>Choose a table and make your move</Text>
-          </View>
-          <View style={styles.countPill}><Text style={styles.countText}>02 GAMES</Text></View>
-        </View>
-
-        <GameCard
-          title="Ludo"
-          subtitle="Roll the dice. Race to home."
-          players="4 players"
-          icon="dice-outline"
-          accent="#182A3C"
-          onPress={onPlayLudo}
-        >
-          <LudoArtwork />
-        </GameCard>
-
-        <GameCard
-          title="Chess"
-          subtitle="Think ahead. Own the board."
-          players="2 players"
-          icon="trophy-outline"
-          accent="#202B3A"
-          onPress={onPlayChess}
-        >
-          <ChessArtwork />
-        </GameCard>
-
-        <View style={styles.rulesCard}>
-          <View style={styles.rulesIcon}><Ionicons name="chatbubbles-outline" size={19} color="#A8D8FF" /></View>
-          <View style={styles.rulesCopy}>
-            <Text style={styles.rulesTitle}>Play fair. Stay connected.</Text>
-            <Text style={styles.rulesText}>Text chat is available in matches. Voice and video calls are not part of MEEi Games.</Text>
-          </View>
-        </View>
-        <Text style={styles.footer}>MEEi GAMES  ·  GOOD GAMES, GOOD CONNECTIONS</Text>
       </ScrollView>
     </View>
   );
