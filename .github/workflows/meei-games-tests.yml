@@ -35,4 +35,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run authoritative Chess engine tests
-        run: deno test tests/gameChessEngine.test.ts
+        run: deno test --node-modules-dir=auto tests/gameChessEngine.test.ts
