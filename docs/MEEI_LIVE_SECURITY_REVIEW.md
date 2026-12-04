@@ -6,7 +6,7 @@ Scope: existing LiveKit Edge Function and Live chat/moderation SQL found in this
 
 ## Executive status
 
-**NOT PRODUCTION-READY for the required age policy.**
+**NOT PRODUCTION-READY for the required age policy or complete chat-entry enforcement.**
 
 Product policy:
 - Accounts younger than 13 must not access Live.
@@ -38,6 +38,16 @@ The reviewed `pk_invite` and non-creator `pk_join` paths call `check_live_entry`
 
 The token helper currently issues tokens with a six-hour TTL. A future verification revocation, account restriction, or age-status change must not leave a previously issued token usable for the remainder of a long token lifetime. The final design needs a short, deliberate token lifetime plus server-side revocation/removal handling appropriate to the LiveKit deployment.
 
+### 6. Chat send does not require a server-created room membership
+
+The reviewed `supabase_meei_live_chat_fresh_join_cursor.sql` requires a valid active `live_chat_memberships` row when a viewer fetches chat history. However, the reviewed chat-send implementation in `supabase_meei_live_chat_rate_limit_hardening.sql` accepts only `target_session_id` and `message_body`; it checks sign-in, session state, username and moderation, but does not require the sender to have a current membership cursor or prove they joined the LiveKit room. Therefore the read path has a join boundary, but the write path does not enforce the same room-entry condition. The 6-messages-per-10-seconds rate limit is useful but does not fix this authorization gap.
+
+Required correction: make viewer message-send authorization require an active membership belonging to `auth.uid()` and the target session, and ensure the membership is established only after trusted server-side confirmation of LiveKit room presence. Keep a separate narrowly-scoped creator path for the session owner. Update PK chat behavior consistently and test reconnect, leave, stale membership, and cross-session replay. Do not treat a client-supplied membership UUID by itself as proof of room presence.
+
+### 7. Live reporting workflow not yet established by this review
+
+The reviewed LiveKit control and chat/moderation files show creator moderation, but this review has not established a complete user-facing Live report workflow with report reasons, evidence minimization, reviewer authorization, status transitions, audit trail, appeal handling, and anti-abuse controls. This is an implementation gap to verify before release, not a claim that no reporting code exists anywhere in the repository.
+
 ## Required implementation design — before enabling Live
 
 1. Define one authoritative age-verification record and lifecycle: pending, approved, rejected, expired/revoked. Only a trusted verification/review process may write approval; never trust client-supplied age, DOB, or boolean flags.
@@ -47,7 +57,7 @@ The token helper currently issues tokens with a six-hour TTL. A future verificat
 5. Call that gate before creator room creation/token issuance, activation/session publication, viewer token issuance, chat membership/message access, PK invitation, PK acceptance, and PK room-token issuance. Recheck at sensitive transitions, not only on initial screen load.
 6. Ensure RLS, function grants, and SECURITY DEFINER search paths prevent clients from forging verification status or invoking privileged approval operations.
 7. On verification revocation, account restriction, or loss of eligibility, stop new tokens and terminate/remove affected Live participants promptly. Define handling for already-issued JWTs and active rooms.
-8. Add automated SQL and Edge Function tests for: under-13 account; 13–17 account; adult but unverified; pending/rejected/revoked/expired verification; verified adult; creator-self path; viewer join; chat; PK invite/accept/join; race/revocation after token issue; anonymous caller; forged client fields.
+8. Add automated SQL and Edge Function tests for: under-13 account; 13–17 account; adult but unverified; pending/rejected/revoked/expired verification; verified adult; creator-self path; viewer join; chat send/read; PK invite/accept/join; race/revocation after token issue; anonymous caller; forged client fields; chat send without membership; stale or cross-session membership.
 9. Preserve privacy: no administrator viewing/monitoring of private video calls. Moderation should rely on reports, metadata, policy signals, and authorized review workflows without adding private-call surveillance.
 
 ## Existing controls observed
@@ -57,16 +67,18 @@ The token helper currently issues tokens with a six-hour TTL. A future verificat
 - Viewer room tokens are issued with `canPublish: false`.
 - Creator activation checks for a published camera track.
 - The Live chat/moderation SQL revokes direct client table access and mediates actions through RPCs.
-- Rate-limit RPC calls exist for a set of LiveKit actions.
+- Chat sending has a server-side 6-message/10-second per-user rate limit.
+- LiveKit control actions use server-side rate-limit RPC calls.
 
-These controls are useful but do not replace age eligibility, comprehensive role authorization, or end-to-end production testing.
+These controls are useful but do not replace age eligibility, room-membership authorization on chat writes, comprehensive role authorization, or end-to-end production testing.
 
 ## Release gate
 
 Do not mark MEEi Live production-ready until:
 - an authoritative verification workflow exists;
-- all listed entry/token/chat/PK paths enforce the same fail-closed policy;
-- role authorization and audit logging are tested;
+- all entry/token/chat/PK paths enforce the same fail-closed age policy;
+- viewer chat sends require current server-established room membership;
+- role authorization, report handling and audit logging are tested;
 - token revocation/expiry behavior is tested;
 - privacy-preserving moderation and reporting are validated;
 - Android physical-device tests pass with the required native LiveKit build;
