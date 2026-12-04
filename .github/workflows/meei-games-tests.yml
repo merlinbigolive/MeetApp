@@ -44,6 +44,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install app dependencies for TypeScript validation
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Type-check React Native app and Games integration
+        run: npx tsc --noEmit
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run Games policy and engine tests
