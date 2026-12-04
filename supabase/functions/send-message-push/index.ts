@@ -87,7 +87,7 @@ Deno.serve(async (request) => {
       title: "New message",
       body,
       sound: device.sound_enabled ? "cuckoo_default_natural.wav" : null,
-      channelId: device.sound_enabled ? "messages-cuckoo-sound" : "messages-silent",
+      channelId: device.sound_enabled ? "messages-meei-sound" : "messages-silent",
       priority: "high",
       data: { conversationId: message.conversation_id, messageId: message.id },
     }));
