@@ -39,7 +39,8 @@
     "@config-plugins/react-native-webrtc": "^13.0.0",
     "livekit-client": "^2.25.0",
     "expo-contacts": "~15.0.11",
-    "expo-localization": "~17.0.9"
+    "expo-localization": "~17.0.9",
+    "react-native-webview": "13.15.0"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
