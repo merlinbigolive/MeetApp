@@ -42,7 +42,8 @@
     "expo-linear-gradient": "~15.0.8",
     "react-native-reanimated": "~4.1.1",
     "react-native-worklets": "0.5.1",
-    "react-native-svg": "~15.12.1"
+    "react-native-svg": "~15.12.1",
+    "expo-localization": "~17.0.9"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
