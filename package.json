@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --test --test-concurrency=1 tests/*.test.cjs tests/*.test.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
@@ -38,7 +39,9 @@
     "@config-plugins/react-native-webrtc": "^13.0.0",
     "livekit-client": "^2.25.0",
     "expo-contacts": "~15.0.11",
-    "expo-localization": "~17.0.9"
+    "expo-localization": "~17.0.9",
+    "react-native-webview": "13.15.0",
+    "expo-asset": "~12.0.14"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
