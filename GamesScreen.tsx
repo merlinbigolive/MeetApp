@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   topBadgeText: { color: '#A9DCC8', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   hero: { paddingTop: 5, paddingBottom: 1, gap: 5 },
   eyebrow: { color: '#83BDE8', fontSize: 10, fontWeight: '900', letterSpacing: 2 },
-  pageTitle: { color: '#F5F8FE', fontSize: 31, fontWeight: '900', letterSpacing: -1 },
+  pageTitle: { color: '#F5F8FE', fontSize: 30, fontWeight: '900', fontFamily: 'serif', letterSpacing: 2.8 },
   heroCopy: { color: '#9BAAC0', fontSize: 12, lineHeight: 18, maxWidth: 300 },
   promiseStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 15, backgroundColor: '#10231F', borderWidth: 1, borderColor: '#25483D' },
   activationNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 12, backgroundColor: '#122235', borderWidth: 1, borderColor: '#29445F' },
