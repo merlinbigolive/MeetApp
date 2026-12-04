@@ -77,7 +77,7 @@ function GameCard({
           </View>
           <View style={styles.metaItem}>
             <Ionicons name={icon} size={15} color="#9FB0C7" />
-            <Text style={styles.metaText}>Online</Text>
+            <Text style={styles.metaText}>Game rules</Text>
           </View>
         </View>
         <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.playButton, pressed && styles.playPressed]}>
@@ -111,6 +111,10 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
             <Text style={styles.promiseSub}>No diamonds · No entry fees · No betting</Text>
           </View>
           <Ionicons name="checkmark-circle" size={19} color="#83E0BA" />
+        </View>
+        <View style={styles.activationNotice}>
+          <Ionicons name="information-circle-outline" size={17} color="#A8D8FF" />
+          <Text style={styles.activationNoticeText}>Online matches are being connected. Play buttons will open matchmaking when the secure Games service is enabled.</Text>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -169,6 +173,8 @@ const styles = StyleSheet.create({
   pageTitle: { color: '#F5F8FE', fontSize: 31, fontWeight: '900', letterSpacing: -1 },
   heroCopy: { color: '#9BAAC0', fontSize: 12, lineHeight: 18, maxWidth: 300 },
   promiseStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 15, backgroundColor: '#10231F', borderWidth: 1, borderColor: '#25483D' },
+  activationNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 12, backgroundColor: '#122235', borderWidth: 1, borderColor: '#29445F' },
+  activationNoticeText: { flex: 1, color: '#AFC6DE', fontSize: 10, lineHeight: 15 },
   promiseIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#19372F', alignItems: 'center', justifyContent: 'center' },
   promiseTextWrap: { flex: 1, gap: 2 },
   promiseTitle: { color: '#C8F0DF', fontSize: 12, fontWeight: '900' },
