@@ -17,7 +17,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-async function readRoom(admin: ReturnType<typeof createClient>, userId: string, roomId: string) {
+async function readRoom(admin: ReturnType<typeof createClient<any>>, userId: string, roomId: string) {
   const initialized = await admin.rpc("games_initialize_room", { p_user_id: userId, p_room_id: roomId });
   if (initialized.error) throw initialized.error;
   const snapshot = await admin.rpc("games_get_room_snapshot", { p_user_id: userId, p_room_id: roomId });
@@ -49,7 +49,7 @@ Deno.serve(async (request) => {
     if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
     const body = parsedBody.body;
     if (!isUuid(body?.room_id)) return json({ error: "Invalid game room." }, 400);
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
+    const admin = createClient<any>(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const snapshot = await readRoom(admin, userId, body.room_id);
