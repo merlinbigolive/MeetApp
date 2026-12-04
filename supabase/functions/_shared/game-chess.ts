@@ -29,7 +29,7 @@ export function applyChessAction(
   const color = chess.turn();
   const currentPosition = positionKey(chess.fen());
   const positionHistory = Array.isArray(stateInput.positionHistory)
-    ? stateInput.positionHistory.filter((value): value is string => typeof value === "string").slice()
+    ? stateInput.positionHistory.filter((value: unknown): value is string => typeof value === "string").slice()
     : [];
   if (positionHistory[positionHistory.length - 1] !== currentPosition) positionHistory.push(currentPosition);
   const currentPlayer = players.find(player => player.color === (color === "w" ? "white" : "black"));
