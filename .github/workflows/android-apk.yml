@@ -48,10 +48,7 @@ jobs:
       - name: Install Android SDK packages
         shell: bash
         run: |
-          # sdkmanager exits successfully after accepting licenses, but the
-          # upstream "yes" process can receive SIGPIPE when sdkmanager closes
-          # stdin. Ignore that producer-side pipe status while preserving
-          # sdkmanager's own exit status.
+          # Ignore the producer-side SIGPIPE after sdkmanager closes stdin.
           set +o pipefail
           yes | sdkmanager --licenses
           set -o pipefail
@@ -63,9 +60,12 @@ jobs:
       - name: Generate native Android project from Expo config
         run: npx expo prebuild --platform android --no-install --non-interactive
 
+      - name: Diagnose Expo Android autolinking metadata
+        run: npx expo-modules-autolinking resolve --platform android
+
       - name: Build release APK locally on GitHub runner
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
 
       - name: Verify APK exists
         run: test -s android/app/build/outputs/apk/release/app-release.apk
