@@ -36,6 +36,6 @@ test("room state updates use expected-version locking and append-only move recor
 });
 
 test("the games action endpoint explicitly verifies its bearer token", () => {
-  assert.match(config, /\[functions\.games-action\]\s+verify_jwt = false/);
+  assert.match(config, /\[functions\.games-action\]\s+verify_jwt = true/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
 });
