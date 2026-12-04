@@ -34,8 +34,8 @@ type ChatThread = { id: string; user_one_id: string; user_two_id: string; update
 
 const LONG_VIDEOS_PUBLIC_ENABLED = false; // Keep the completed Long Videos experience private until monetization is ready.
 
-const CUCKOO_SOUND_FILE = 'cuckoo_default_natural.wav';
-const CUCKOO_SOUND_CHANNEL = 'messages-cuckoo-sound';
+const MEEI_SOUND_FILE = 'cuckoo_default_natural.wav';
+const MEEI_SOUND_CHANNEL = 'messages-cuckoo-sound';
 const SILENT_MESSAGE_CHANNEL = 'messages-silent';
 const NOTIFICATION_SOUND_KEY = '@cuckoo/message_notification_sound';
 
@@ -302,9 +302,9 @@ export default function App() {
         if (active) setMessageSoundEnabled(enabled);
         const permission = await Notifications.getPermissionsAsync();
         if (!permission.granted) await Notifications.requestPermissionsAsync();
-        await Notifications.setNotificationChannelAsync(CUCKOO_SOUND_CHANNEL, {
+        await Notifications.setNotificationChannelAsync(MEEI_SOUND_CHANNEL, {
           name: 'Messages - MEEi sound', importance: Notifications.AndroidImportance.HIGH,
-          sound: CUCKOO_SOUND_FILE, vibrationPattern: [0, 180, 100, 180],
+          sound: MEEI_SOUND_FILE, vibrationPattern: [0, 180, 100, 180],
         });
         await Notifications.setNotificationChannelAsync(SILENT_MESSAGE_CHANNEL, {
           name: 'Messages - Silent', importance: Notifications.AndroidImportance.DEFAULT,
