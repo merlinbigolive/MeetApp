@@ -88,46 +88,18 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
     assert.match(privateDate.stdout.trim(), /^\d{1,2}-\d{1,2}:true$/);
   });
 
-  await t.test('authorized admin can publish, list, pause and delete announcements with audit records', async () => {
-    const created = await psql(asService(`
-      select public.games_marquee_admin_upsert(
-        '${ADMIN_USER}', null, 'both', 'Welcome to MEEi Games!', true, now(), null
-      );
-    `));
-    const announcementId = created.stdout.trim().split(/\r?\n/).at(-1);
-    assert.match(announcementId, /^[0-9a-f-]{36}$/i);
-
-    const feed = await psql(asService(`
-      select item_type || ':' || message
-      from public.games_marquee_get_feed('chess')
-      where item_type = 'admin';
-    `));
-    assert.equal(feed.stdout.trim().split(/\r?\n/).at(-1), 'admin:Welcome to MEEi Games!');
-
-    const listed = await psql(asService(`
-      select count(*) from public.games_marquee_admin_list('${ADMIN_USER}');
-    `));
-    assert.equal(listed.stdout.trim().split(/\r?\n/).at(-1), '1');
-
-    await psql(asService(`
-      select public.games_marquee_admin_upsert(
-        '${ADMIN_USER}', '${announcementId}', 'ludo', 'Welcome to Ludo!', false, now(), null
-      );
-    `));
-    const paused = await psql(asService(`
-      select count(*) from public.games_marquee_get_feed('ludo') where item_type = 'admin';
-    `));
-    assert.equal(paused.stdout.trim().split(/\r?\n/).at(-1), '0');
-
-    await psql(asService(`
-      select public.games_marquee_admin_delete('${ADMIN_USER}', '${announcementId}');
-    `));
-    const audit = await psql(`
-      select count(*) from private.games_marquee_audit where announcement_id = '${announcementId}';
-    `);
-    assert.equal(audit.stdout.trim(), '3');
+  await t.test('legacy admin metadata cannot authorize marquee administration', async () => {
+    await assert.rejects(
+      psql(asService(`select public.games_marquee_admin_upsert('${ADMIN_USER}', null, 'both', 'Legacy admin must be blocked', true, now(), null);`)),
+      /Admin access required/i,
+    );
+    await assert.rejects(
+      psql(asService(`select * from public.games_marquee_admin_list('${ADMIN_USER}');`)),
+      /Admin access required/i,
+    );
+    const rows = await psql('select count(*) from private.games_marquee_announcements;');
+    assert.equal(rows.stdout.trim(), '0');
   });
-
   await t.test('non-admin cannot use admin RPCs and authenticated clients cannot call service-only RPCs', async () => {
     await assert.rejects(
       psql(asService(`select * from public.games_marquee_admin_list('${NORMAL_USER}');`)),
