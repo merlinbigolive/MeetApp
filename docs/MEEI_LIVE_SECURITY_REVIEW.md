@@ -706,3 +706,36 @@ Required design before implementation:
 - Add integration tests for provider timeout, 5xx, participant-already-absent, one-room-only PK removal, duplicate/replayed requests, concurrent reconnect, creator/moderator authorization, worker retry exhaustion, and truthful UI status transitions.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+
+## 39. Moderator assignment lifecycle, audit attribution, and privilege scope
+
+Reviewed the creator moderator-assignment table and RPCs, the moderator permission-hardening migration, the fail-closed authentication hardening, and the LiveKit control path.
+
+Confirmed controls:
+
+- The live_moderators table has a creator/moderator pair, creation timestamp, and nullable revocation timestamp. A partial unique index prevents duplicate active assignments for the same pair.
+- Direct table access is revoked from anon and authenticated; the table is service-role-only.
+- set_live_moderator derives the acting creator from auth.uid() and requires that account to own a fresh active Live session. The separate is_live_moderator RPC also rejects a missing authenticated actor and requires creator ownership.
+- get_live_moderation_role checks the current active assignment each time it is called. Revoking an assignment therefore prevents later server-side role checks from treating that user as a moderator.
+- The hardened moderation RPC allows assigned moderators to mute/kickout only; persistent room blocks and moderation reversals are creator-only. This is a meaningful least-privilege boundary.
+
+Gaps and risks:
+
+1. **Assignment history is not a complete audit record.** The assignment row records when it was created and revoked, but not the assigning/revoking actor, reason, originating session, or a separate immutable event. The current RPC restricts assignment changes to the creator, but the database record does not independently preserve who performed each transition or why.
+2. **Moderation-action attribution is incomplete.** moderate_live_viewer derives the actor for authorization, but the reviewed live_moderation_actions insert records the creator and target, not a distinct actor_id. When an assigned moderator applies a mute or kickout, the durable action row therefore does not clearly identify which moderator initiated it.
+3. **Assignment scope is creator-wide, not session-specific.** The table key is creator/moderator, without a session or explicit expiry. A moderator assignment remains active for that creator's future Live sessions until revoked. This may be the intended product behavior, but it must be an explicit policy with clear creator-facing disclosure and a way to review/revoke access between sessions.
+4. **No target participation check is evident at assignment time.** set_live_moderator checks that the target is not the creator, but the reviewed function does not require the target to be a current participant, eligible account, or otherwise trusted account. If moderator selection is intended to be limited to people present in the room, enforce that server-side.
+5. **Revocation and active UI state are separate.** Server-side authorization checks should deny a revoked moderator on the next protected operation, but the reviewed path does not show a push/realtime invalidation event for already-open moderator UI. The UI must not imply continued authority based on stale local state; every sensitive operation must remain server-authorized.
+6. **No dedicated moderator-assignment review/alerting path was found in the reviewed schema.** There is no demonstrated append-only assignment event stream, unusual-assignment alert, or searchable creator security history.
+
+Required design before implementation:
+
+- Keep the current creator-only assignment and moderator-only mute/kickout restrictions. Do not broaden moderator privileges as a shortcut.
+- Add an append-only live_moderator_audit_events record for grant, revoke, and relevant policy changes, with server-derived actor, creator, moderator, timestamp, optional session context, bounded reason code, and correlation ID. Revoke/update operations must append events rather than overwrite the only history.
+- Add a server-derived actor_id to moderation-action records (or a linked immutable event) so creator actions and moderator actions are distinguishable. Do not trust an actor ID supplied by the client.
+- Decide and document whether moderator grants persist across a creator's future sessions. If persistent, show the active list and last-used/assignment history to the creator; if session-scoped, bind the grant to a session and expire it automatically.
+- If the product intends current-participant-only selection, validate the candidate against the provider participant list on the trusted server path before granting the role.
+- Ensure every moderator-only operation rechecks the live assignment in the database; treat UI role state as display-only. Add tests for revoke-then-action, stale UI, creator/moderator attribution, repeated grant/revoke, cross-session persistence, unauthorized assignment, and target-not-present behavior.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
