@@ -396,7 +396,7 @@ const s = StyleSheet.create({
   back: { width: 38, height: 38, borderRadius: 14, backgroundColor: "#EAF2FC", alignItems: "center", justifyContent: "center" },
   backText: { color: "#14233B", fontSize: 28, lineHeight: 30 },
   kicker: { color: "#3B7EC9", fontSize: 10, fontWeight: "900", letterSpacing: 1.4 },
-  title: { color: "#14233B", fontSize: 24, fontWeight: "900", marginTop: 3 },
+  title: { color: "#14233B", fontSize: 24, fontWeight: "900", fontFamily: "serif", letterSpacing: 2.8, marginTop: 3 },
   count: { color: "#2878D8", fontSize: 10, fontWeight: "900" },
   waiting: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 14 },
   waitTitle: { color: "#14233B", fontSize: 20, fontWeight: "900" },
