@@ -44,7 +44,7 @@ test('private matchmaking RPCs are service-role-only and serialize player assign
 test('fallback timeout is explicitly configured and JWT verification is handled by the Edge Function', () => {
   assert.match(edge, /GAMES_MATCHMAKING_FALLBACK_MS/);
   assert.match(edge, /temporarily unavailable/i);
-  assert.match(config, /\[functions\.games-matchmaking\]\s+verify_jwt = false/i);
+  assert.match(config, /\[functions\.games-matchmaking\]\s+verify_jwt = true/i);
 });
 
 test('game chat verifies membership server-side and derives sender username from profiles', () => {
@@ -57,7 +57,7 @@ test('game chat verifies membership server-side and derives sender username from
   assert.match(sql, /select p\.username into v_username/i);
   assert.match(sql, /Game chat rate limit exceeded/i);
   assert.match(sql, /char_length\(btrim\(p_body\)\) > 300/i);
-  assert.match(config, /\[functions\.games-chat\]\s+verify_jwt = false/i);
+  assert.match(config, /\[functions\.games-chat\]\s+verify_jwt = true/i);
 });
 
 
