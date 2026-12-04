@@ -42,6 +42,28 @@ Deno.test("Chess requires and applies an explicit promotion choice", () => {
   assertEquals(next.status, "active");
 });
 
+Deno.test("Chess supports en passant capture", () => {
+  const position = state("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2");
+  const next = applyChessAction(position, "white-player", { type: "move", from: "e5", to: "d6" });
+  assertEquals(next.fen.split(" ")[0], "4k3/8/3P4/8/8/8/8/4K3");
+});
+
+Deno.test("Chess detects threefold repetition across server actions", () => {
+  let position: any = state("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+  const sequence: Array<[string, string, string]> = [
+    ["white-player", "g1", "f3"], ["black-player", "g8", "f6"],
+    ["white-player", "f3", "g1"], ["black-player", "f6", "g8"],
+    ["white-player", "g1", "f3"], ["black-player", "g8", "f6"],
+    ["white-player", "f3", "g1"], ["black-player", "f6", "g8"],
+  ];
+  for (const [actor, from, to] of sequence) {
+    position = applyChessAction(position, actor, { type: "move", from, to });
+  }
+  assertEquals(position.status, "completed");
+  assertEquals(position.winnerUserId, null);
+  assertEquals(position.draw, true);
+});
+
 Deno.test("Chess detects checkmate and assigns the winner to the moving player", () => {
   const beforeMate = state("rnb1kbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2");
   const next = applyChessAction(beforeMate, "black-player", { type: "move", from: "d8", to: "h4" });
