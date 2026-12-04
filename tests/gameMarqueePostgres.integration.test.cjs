@@ -109,5 +109,13 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select * from public.games_marquee_get_feed('ludo');`),
       /permission denied/i,
     );
+    await assert.rejects(
+      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select public.games_marquee_set_my_birthday('${NORMAL_USER}', 1, 1, false, 'UTC');`),
+      /permission denied/i,
+    );
+    await assert.rejects(
+      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select * from public.games_marquee_get_my_birthday('${NORMAL_USER}');`),
+      /permission denied/i,
+    );
   });
 });
