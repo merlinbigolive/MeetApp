@@ -83,3 +83,10 @@ test("the games action endpoint explicitly verifies its bearer token", () => {
   assert.match(config, /\[functions\.games-action\]\s+verify_jwt = true/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
 });
+
+
+test("game updates use private Realtime channels and do not expose wildcard CORS", () => {
+  assert.match(edge, /channel\(\x60game-room:\$\{body\.room_id\}\x60, \{ config: \{ private: true \} \}\)/);
+  assert.doesNotMatch(edge, /Access-Control-Allow-Origin["']\s*:\s*["']\*["']/);
+  assert.match(edge, /getGameCorsHeaders\(Deno\.env\.get\(["']GAMES_ALLOWED_ORIGIN["']\)/);
+});
