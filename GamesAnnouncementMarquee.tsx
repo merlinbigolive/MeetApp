@@ -37,6 +37,14 @@ export default function GamesAnnouncementMarquee({ gameType }: { gameType: "ludo
   const line = ordered.length ? ordered.map(item => item.item_type === "birthday"
     ? "🎂 Happy Birthday, @" + (item.username || "MEEi member") + " " + (item.country_flag || "🌐")
     : "📢 " + (item.message || "")).join("　•　") : fallback;
+  const renderedLine = ordered.length ? ordered.map((item, index) => (
+    <React.Fragment key={item.item_id}>
+      {item.item_type === "birthday" ? (
+        <>🎂 Happy Birthday, <Text style={s.username}>@{item.username || "MEEi member"}</Text> {item.country_flag || "🌐"}</>
+      ) : <>📢 {item.message || ""}</>}
+      {index < ordered.length - 1 ? "　•　" : ""}
+    </React.Fragment>
+  )) : fallback;
   const width = Math.max(420, line.length * 8);
   useEffect(() => {
     offset.setValue(360);
@@ -50,7 +58,7 @@ export default function GamesAnnouncementMarquee({ gameType }: { gameType: "ludo
     <View style={s.wrap}>
       <Text style={s.brand}>MEEi</Text>
       <View style={s.viewport}>
-        <Animated.Text numberOfLines={1} style={[s.line, { width, transform: [{ translateX: offset }] }]}>{line}</Animated.Text>
+        <Animated.Text numberOfLines={1} style={[s.line, { width, transform: [{ translateX: offset }] }]}>{renderedLine}</Animated.Text>
       </View>
     </View>
   );
@@ -60,4 +68,5 @@ const s = StyleSheet.create({
   brand: { color: "#E8B85B", fontSize: 10, fontWeight: "900", paddingHorizontal: 11 },
   viewport: { flex: 1, overflow: "hidden", height: 38, justifyContent: "center" },
   line: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
+  username: { color: "#FFFFFF", fontWeight: "900" },
 });
