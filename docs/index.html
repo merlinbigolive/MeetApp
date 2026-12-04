@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<title>MEEi — Opening Animation Preview</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050914;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.screen{position:relative;width:100%;height:100%;min-height:520px;overflow:hidden;background:#060D1E;color:#F8FAFC}
+.mid{position:absolute;inset:18% 0 22%;background:rgba(11,27,56,.55)}
+.lower{position:absolute;left:0;right:0;bottom:0;height:38%;background:rgba(5,11,24,.85)}
+.glow{position:absolute;border-radius:50%;pointer-events:none}
+.glow.one{width:420px;height:420px;top:-92px;left:-67px;background:rgba(56,189,248,.11);animation:orb1 7.2s ease-in-out infinite alternate}
+.glow.two{width:340px;height:340px;right:-61px;bottom:-88px;background:rgba(14,165,233,.08);animation:orb2 8.8s ease-in-out infinite alternate}
+.content{position:relative;z-index:2;height:100%;padding: max(env(safe-area-inset-top),28px) 24px max(env(safe-area-inset-bottom),36px);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.brand{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:24px}
+h1{margin:0;color:#F8FAFC;font-size:clamp(38px,12vw,52px);font-weight:800;letter-spacing:1.6px;text-align:center;opacity:0;transform:translateY(14px) scale(.95);animation:titleIn .46s cubic-bezier(.2,.8,.2,1) .08s forwards}
+.rule{width:44px;height:3px;border-radius:2px;background:#38BDF8;margin:12px 0 14px;opacity:0;animation:fadeIn .42s ease .22s forwards}
+.tagline{margin:0;color:#CBD5E1;font-size:15px;font-weight:500;letter-spacing:.4px;text-align:center;opacity:0;transform:translateY(10px);animation:riseIn .42s ease .25s forwards}
+.actions{width:min(100%,360px);display:flex;flex-direction:column;gap:12px;align-items:center;opacity:0;transform:translateY(12px);animation:riseIn .42s ease .38s forwards}
+.gmail{width:100%;min-height:54px;border-radius:27px;border:1px solid rgba(125,211,252,.28);background:rgba(15,23,42,.9);display:flex;align-items:center;justify-content:center;gap:10px;color:#F8FAFC;font-size:15.5px;font-weight:700;letter-spacing:.3px;cursor:pointer;transition:transform .14s ease,background .14s ease,border-color .14s ease}
+.gmail:active{transform:scale(.97);background:rgba(23,37,64,.96);border-color:rgba(56,189,248,.5)}
+.gmail svg{width:22px;height:22px;flex:none}
+.note{position:absolute;z-index:3;bottom:8px;left:0;right:0;text-align:center;color:rgba(203,213,225,.48);font-size:10px;letter-spacing:.2px}
+@keyframes titleIn{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes riseIn{to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes orb1{from{transform:translate(0,0) scale(.96)}to{transform:translate(10px,7px) scale(1.04)}}
+@keyframes orb2{from{transform:translate(9px,-8px) scale(.95)}to{transform:translate(-9px,8px) scale(1.01)}}
+@media(max-height:620px){.brand{padding-bottom:12px}.content{padding-top:20px;padding-bottom:24px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="screen" aria-label="MEEi opening interface animation preview">
+<div class="mid"></div><div class="lower"></div><div class="glow one"></div><div class="glow two"></div>
+<section class="content">
+<div class="brand"><h1>MEEi</h1><div class="rule"></div><p class="tagline">Social, Live, Gossip, Fun</p></div>
+<div class="actions">
+<button class="gmail" type="button" aria-label="Gmail visual preview button" onclick="this.blur()">
+<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+<path d="M3.5 6.5C3.5 5.395 4.395 4.5 5.5 4.5h13c1.105 0 2 .895 2 2v11c0 1.105-.895 2-2 2h-13c-1.105 0-2-.895-2-2v-11Z" fill="#fff"/>
+<path d="M3.5 6.75V17.5c0 1.105.895 2 2 2h1.7v-9.4L3.5 6.75Z" fill="#4285F4"/>
+<path d="M20.5 6.75V17.5c0 1.105-.895 2-2 2h-1.7v-9.4l3.7-3.35Z" fill="#34A853"/>
+<path d="m3.5 6.75 8.5 6.7 8.5-6.7V6.5c0-1.105-.895-2-2-2h-.9L12 8.95 6.4 4.5h-.9c-1.105 0-2 .895-2 2v.25Z" fill="#EA4335"/>
+<path d="M16.8 10.1v9.4h1.7l-1.7-1.55V10.1Z" fill="#FBBC05"/>
+</svg><span>Gmail</span>
+</button>
+</div>
+</section>
+<div class="note">Visual preview only · Gmail sign-in is not connected</div>
+</main>
+</body>
+</html>
