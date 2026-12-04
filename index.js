@@ -9,10 +9,11 @@ registerGlobals();
 
 function Root() {
   const [openingDone, setOpeningDone] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
   return (
     <View style={{ flex: 1 }}>
-      <AuthGate><App /></AuthGate>
-      {!openingDone && <MEEiOpeningExperience onComplete={() => setOpeningDone(true)} />}
+      <AuthGate initialMode={authMode}><App /></AuthGate>
+      {!openingDone && <MEEiOpeningExperience onComplete={mode => { setAuthMode(mode); setOpeningDone(true); }} />}
     </View>
   );
 }
