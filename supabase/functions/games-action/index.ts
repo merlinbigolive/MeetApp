@@ -89,10 +89,13 @@ Deno.serve(async (request) => {
     const stateVersion = applied.data?.state_version;
     const updateChannel = admin.channel(`game-room:${body.room_id}`, { config: { private: true } });
     try {
-      await updateChannel.send({
+      const broadcastStatus = await updateChannel.send({
         type: "broadcast", event: "game_update",
         payload: { room_id: body.room_id, state_version: stateVersion },
       });
+      if (broadcastStatus !== "ok") {
+        console.error("Game update notification status:", broadcastStatus);
+      }
     } catch (broadcastError) {
       console.error("Game update notification failed:", broadcastError);
     } finally {
