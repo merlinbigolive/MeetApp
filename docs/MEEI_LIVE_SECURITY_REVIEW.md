@@ -739,3 +739,37 @@ Required design before implementation:
 - Ensure every moderator-only operation rechecks the live assignment in the database; treat UI role state as display-only. Add tests for revoke-then-action, stale UI, creator/moderator attribution, repeated grant/revoke, cross-session persistence, unauthorized assignment, and target-not-present behavior.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+
+## 40. Live chat content-safety controls and enforcement boundaries
+
+Reviewed the Live chat SQL setup and fresh-join cursor migration, the LiveKit moderation action path, and repository searches for Live chat text filtering or policy enforcement.
+
+Confirmed controls:
+
+- Live chat message bodies are constrained to 1–500 characters and stored through a SECURITY DEFINER RPC; direct client table access is revoked.
+- The send RPC requires an authenticated account, a currently active/fresh Live session, a configured username for viewers, and checks creator-level block/mute/kickout restrictions before inserting a message.
+- A per-user rate limit is applied in the Edge Function to reduce message flooding.
+- Chat history filters messages from accounts currently blocked/muted/kicked by the room creator, and viewer history is bounded by the current join cursor in the fresh-join implementation.
+- User reports and moderator actions are separate concepts; a mute/block row is not itself a report-review or appeal record.
+
+Gaps and risks:
+
+1. **No explicit content-policy classifier or text rule engine was identified in the reviewed Live chat send path.** The SQL checks length, account/session eligibility and moderation state, but does not inspect message content for sexual/explicit/vulgar content, targeted harassment, hate, threats, scams, or other prohibited material. Repository search did not surface a separate Live chat text-moderation service; this is a bounded review finding, not proof that no external provider or operational control exists.
+2. **No per-message report workflow is established by the reviewed send/read path.** Users need a way to report a specific chat message and its session context without exposing private room media or creating unrestricted evidence capture.
+3. **The current “mute” semantics are chat suppression, not verified microphone muting.** The SQL prevents the muted user from sending chat, but the reviewed moderation path does not demonstrate a LiveKit track-mute operation for their audio/video. UI wording must clearly distinguish “Mute chat” from “Mute microphone/audio” unless provider enforcement is implemented and verified.
+4. **Creator moderation is not a substitute for platform safety review.** Creator block/mute/kickout gives room-level control but does not provide platform-wide triage for credible threats, child-safety concerns, repeated abuse, or urgent reports.
+5. **Message deletion, edit history, and retention are not defined in these reviewed SQL files.** The table has no edit/deletion lifecycle, report/legal-hold linkage, or explicit retention schedule. Cascading profile/session deletion can remove records; retention must be deliberately designed and legally bounded rather than retaining everything indefinitely.
+6. **False positives and appeals need a policy path.** Any automated detection should use severity tiers, proportionate actions, human review for consequential account restrictions, transparent user notices, and an appeal process. Do not automatically suspend accounts solely on an opaque classifier score.
+7. **No admin surveillance of private video calls should be introduced.** Content safety should use user reports, chat text signals, room metadata, authorized moderator actions and narrowly scoped evidence—not routine administrator access to private video/audio.
+
+Required design before release:
+
+- Define a platform-wide Live chat policy consistent with MEEi's prohibition on nudity, pornography, sexually explicit and vulgar content, plus harassment, hate, threats, scams and spam.
+- Add a privacy-minimized server-side text-safety boundary before message persistence, with deterministic checks for clear prohibited patterns and a review/escalation path for uncertain or high-severity cases. Document language coverage and known limitations; preserve the original message for authorized review only under a defined retention/legal basis.
+- Add a per-message report action tied to message ID, Live session, reporter, target account and bounded reason codes. Store minimal evidence and protect access with scoped safety-review roles and append-only audit events.
+- Separate chat mute, microphone mute, kickout and persistent block as distinct actions. Each must have clear UI labels and provider/database confirmation where applicable; do not claim microphone muting when only chat sending is disabled.
+- Define retention, deletion, legal hold, appeal, escalation and user-notice rules. Keep any retained safety record access-controlled, pseudonymized where appropriate, and subject to a documented expiry.
+- Add tests for prohibited text, multilingual variants, evasion/obfuscation, benign false positives, spam bursts, blocked/muted users, report authorization, evidence minimization, appeals, and retention expiry.
+
+Boundary: source review and documentation-only update on the isolated branch. No application source, SQL, production Supabase, moderation provider configuration, Edge Function deployment, merge, or APK build was changed or performed.
