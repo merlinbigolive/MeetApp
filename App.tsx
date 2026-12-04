@@ -275,7 +275,7 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
 
       const browserResult = await WebBrowser.openAuthSessionAsync(data.url, redirectTo, {
         showInRecents: false,
-        toolbarColor: '#4B26F5',
+        toolbarColor: '#2563EB',
       });
       if (browserResult.type !== 'success') return;
 
