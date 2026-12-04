@@ -119,3 +119,12 @@ test("game action endpoint releases its private Realtime channel after each noti
   assert.match(edge, /const updateChannel = admin\.channel/);
   assert.match(edge, /finally \{[\s\S]*admin\.removeChannel\(updateChannel\)/);
 });
+
+
+test("Games ticker respects reduced-motion accessibility settings and exposes readable text", () => {
+  const ticker = readFileSync(new URL("../GamesAnnouncementMarquee.tsx", import.meta.url), "utf8");
+  assert.match(ticker, /AccessibilityInfo\.isReduceMotionEnabled/);
+  assert.match(ticker, /reduceMotionChanged/);
+  assert.match(ticker, /if \(reduceMotion\) return/);
+  assert.match(ticker, /accessible accessibilityLabel=\{line\}/);
+});
