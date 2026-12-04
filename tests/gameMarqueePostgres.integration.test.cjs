@@ -110,7 +110,7 @@ test('Games birthday and admin marquee data obey privacy and server-side authori
       /permission denied/i,
     );
     await assert.rejects(
-      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select public.games_marquee_set_my_birthday('${NORMAL_USER}', 1, 1, false, 'UTC');`),
+      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select public.games_marquee_set_my_birthday('${NORMAL_USER}'::uuid, 1::smallint, 1::smallint, false, 'UTC'::text);`),
       /permission denied/i,
     );
     await assert.rejects(
