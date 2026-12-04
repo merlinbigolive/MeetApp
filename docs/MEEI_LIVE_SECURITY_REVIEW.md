@@ -407,3 +407,25 @@ Remaining security/lifecycle requirements:
 The existing service-role RPC boundary, row lock, and unique session locks are positive controls and must be retained. They do not replace age eligibility, LiveKit presence proof, or reliable room cleanup.
 
 Boundary: documentation-only source review. No SQL, application source, production Supabase object, Edge Function deployment, LiveKit setting, merge, or build was changed or performed.
+
+## 28. Chat read-cursor lifecycle and stale-membership review
+
+The exact SQL in `supabase_meei_live_chat_fresh_join_cursor.sql` was inspected, including the membership table, start/end functions, read function, and grants. The PK chat read function in `supabase_meei_live_pk_battle_core.sql` was also checked.
+
+Confirmed protections:
+
+- `live_chat_memberships` has RLS enabled, direct table access revoked from anon/authenticated, and service-role table access only.
+- A viewer's chat read requires a membership UUID matching the authenticated viewer, requested session, and an unclosed `left_at`; SQL filters history to messages at or after that membership's `joined_at`.
+- The PK chat reader checks the base-room membership and the opponent session's current `check_live_entry` result, and clips history to the later of membership join and PK start.
+- The membership end RPC only closes a membership owned by `auth.uid()`.
+
+Remaining gaps and required hardening:
+
+1. `start_live_chat_membership(uuid)` is explicitly executable by every authenticated user. It checks `check_live_entry` but does not itself prove LiveKit room presence. The Edge Function `chat_join` does check presence before calling it, but direct authenticated RPC invocation bypasses that Edge check. Revoke direct authenticated execution and make membership creation callable only from the trusted server path after presence verification.
+2. Membership validity has no server-enforced maximum age, lease expiry, or LiveKit participant reconciliation. If the app crashes, loses network, or skips `end_live_chat_membership`, the row can remain `left_at is null` and continue authorizing reads. Add short renewable leases or server-maintained presence state, and invalidate memberships on disconnect, kickout, block, room end, and eligibility revocation.
+3. The read RPC proves a database membership exists, not that the viewer is still physically connected to the LiveKit room at read time. Bind reads to a fresh server-validated presence lease and recheck moderation/age/block state on each read or lease renewal.
+4. The creator read path intentionally bypasses viewer membership and reads from `-infinity`, so it can retrieve the entire retained room chat history. Confirm this is an explicit product/privacy decision; if creators should see only messages from their current broadcast or a retention window, enforce that limit server-side. Creator reads must still be blocked when creator account/Live eligibility is suspended or revoked.
+5. PK chat authorization must require valid, unexpired presence for the viewer in the base room and current eligibility for both PK sessions. The current SQL checks a non-closed membership and `check_live_entry` on both sides, but a stale membership can outlive actual room presence. Creator-specific PK read paths also need the same adult-eligibility gate.
+6. Add tests for direct RPC attempts, replayed membership IDs, stale membership after crash, expired lease, reconnect creating a fresh cursor, cross-session cursor reuse, kickout/block during polling, PK opponent access revocation, and creator eligibility revocation.
+
+Boundary: this is a source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
