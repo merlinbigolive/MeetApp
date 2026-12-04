@@ -321,3 +321,24 @@ This creates integration constraints for the supplied Gemini source set:
 ## 23. Scope confirmation
 
 This compatibility review is based on the current isolated GitHub branch files and repository code search. It is documentation-only. Opening experience, Gmail/Google OAuth, AuthGate, index.js, production Supabase, package manifests, Live SQL, Edge Functions, and Android build configuration remain unchanged. No merge, deployment, or build was performed.
+
+## 24. LiveKit participant lifecycle and webhook review
+
+A repository code search for LiveKit webhook handling (`WebhookReceiver`, webhook terminology, and the configured LiveKit API secret) returned no matching webhook receiver/handler in the reviewed code index. The inspected `livekit-control` Edge Function does use the LiveKit room service to list participants, remove a kicked/blocked viewer, and delete rooms when a creator ends a session. Those explicit action paths are useful, but they do not establish a durable participant lifecycle reconciliation mechanism.
+
+Before public Live is enabled, confirm whether a webhook receiver exists outside the indexed source snapshot. If none exists, implement and test a trusted LiveKit webhook boundary that:
+- verifies the webhook signature using the server-held LiveKit API secret and rejects invalid or replayed events;
+- maps the provider room and participant identity to the authoritative MEEi session and authenticated user;
+- handles participant joined/left, room ended, and relevant participant/track lifecycle events idempotently;
+- updates membership/seat state without trusting client leave events;
+- reconciles unexpected disconnects, stale chat memberships, stale Live House seats, and ended sessions;
+- triggers prompt removal/denial when account, age-verification, moderation, or room eligibility is revoked;
+- records minimal operational audit data and retries failed cleanup safely.
+
+Do not infer that a webhook is configured merely because LiveKit credentials are present. Do not expose the webhook secret or accept unsigned client-originated lifecycle callbacks.
+
+### Validation required
+
+Test valid and invalid signatures, replayed event delivery, duplicate/out-of-order events, unknown room names, mismatched participant identities, creator disconnect/reconnect, viewer disconnect/reconnect, abrupt app termination, room deletion, and failed database/provider cleanup. The reconciliation job must be safe to run repeatedly and must not resurrect ended memberships or sessions.
+
+Implementation status: source-search finding and release requirement only. No webhook, database object, Edge Function, LiveKit configuration, or production service was changed.
