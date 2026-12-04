@@ -105,9 +105,9 @@ jobs:
         run: npx expo export --platform ios --output-dir dist/ios
 
   android-native-build:
-    name: Android native debug build
+    name: Android standalone release APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,6 +116,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Set up Expo and EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -128,6 +134,23 @@ jobs:
       - name: Install dependencies from lockfile
         run: npm ci --no-audit --no-fund
 
+      - name: Link EAS project and load preview build variables
+        shell: bash
+        run: |
+          set -euo pipefail
+          eas init --account meetappindias-team --json --non-interactive
+          eas env:pull --environment preview --path .env.local --non-interactive
+          set -a
+          source .env.local
+          set +a
+          test -n "${EXPO_PUBLIC_SUPABASE_URL:-}" || { echo "Preview environment is missing EXPO_PUBLIC_SUPABASE_URL."; exit 1; }
+          test -n "${EXPO_PUBLIC_SUPABASE_ANON_KEY:-}" || { echo "Preview environment is missing EXPO_PUBLIC_SUPABASE_ANON_KEY."; exit 1; }
+          {
+            printf 'EXPO_PUBLIC_SUPABASE_URL=%s\\n' "$EXPO_PUBLIC_SUPABASE_URL"
+            printf 'EXPO_PUBLIC_SUPABASE_ANON_KEY=%s\\n' "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          } >> "$GITHUB_ENV"
+          echo "Required public build variables loaded (values hidden)."
+
       - name: Generate Android native project
         run: npx expo prebuild --platform android --no-install --clean
 
@@ -138,14 +161,24 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name: Compile Android debug APK
-        timeout-minutes: 20
-        run: cd android && ./gradlew assembleDebug --no-daemon --stacktrace --console=plain --max-workers=2
+      - name: Compile standalone Android release APK
+        timeout-minutes: 30
+        run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace --console=plain --max-workers=2
 
-      - name: Upload Android debug APK
+      - name: Validate standalone APK bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.android.bundle'
+          echo "Standalone APK is valid and contains the embedded Android JavaScript bundle."
+
+      - name: Upload standalone Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: meei-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: meei-android-standalone
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
