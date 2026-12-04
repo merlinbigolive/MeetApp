@@ -363,7 +363,7 @@ export default function App() {
           if (!requested.granted) {
             setMessageSoundEnabled(false);
             await AsyncStorage.setItem(NOTIFICATION_SOUND_KEY, 'false');
-            Alert.alert('Notifications disabled', 'Allow notifications in your phone settings to hear the Cuckoo sound.');
+            Alert.alert('Notifications disabled', 'Allow notifications in your phone settings to hear the MEEi notification sound.');
           }
         }
       }
