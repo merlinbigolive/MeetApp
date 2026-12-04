@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
-import { Chess } from "npm:chess.js@1.4.0";
+import { applyChessAction } from "../_shared/game-chess.ts";
 import { applyLudoAction } from "../_shared/game-ludo.mjs";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -24,40 +24,6 @@ async function readRoom(admin: ReturnType<typeof createClient>, userId: string, 
   return snapshot.data as {
     room_id: string; game_type: "ludo" | "chess"; status: string;
     state_version: number; state: Record<string, unknown>; players: Array<Record<string, unknown>>;
-  };
-}
-
-function applyChessAction(stateInput: Record<string, unknown>, actorUserId: string, action: Record<string, unknown>) {
-  if (action.type !== "move" || typeof action.from !== "string" || typeof action.to !== "string") {
-    throw new Error("Choose a valid chess move.");
-  }
-  const players = Array.isArray(stateInput.players) ? stateInput.players as Array<Record<string, unknown>> : [];
-  const chess = new Chess(String(stateInput.fen || ""));
-  const color = chess.turn();
-  const currentPlayer = players.find(player => player.color === (color === "w" ? "white" : "black"));
-  if (!currentPlayer || currentPlayer.userId !== actorUserId) throw new Error("It is not your turn.");
-  let move;
-  try {
-    move = chess.move({
-      from: action.from,
-      to: action.to,
-      ...(action.promotion === "q" || action.promotion === "r" || action.promotion === "b" || action.promotion === "n"
-        ? { promotion: action.promotion } : {}),
-    });
-  } catch {
-    throw new Error("That is not a legal chess move.");
-  }
-  if (!move) throw new Error("That is not a legal chess move.");
-  const isOver = chess.isGameOver();
-  const checkmate = chess.isCheckmate();
-  return {
-    game: "chess",
-    status: isOver ? "completed" : "active",
-    fen: chess.fen(),
-    turn: chess.turn(),
-    winnerUserId: checkmate ? actorUserId : null,
-    draw: isOver && !checkmate,
-    players,
   };
 }
 
