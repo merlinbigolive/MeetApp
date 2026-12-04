@@ -1,21 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Pressable,
+  StatusBar,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   DEFAULT_OPENING_TAGLINE,
   DEFAULT_SAFE_AUTH_ERROR_MESSAGE,
@@ -23,10 +17,10 @@ import {
   sanitizeSafeAuthErrorMessage,
 } from '../../types/opening';
 import type { OpeningScreenProps } from '../../types/opening';
-import { GmailEnvelopeIcon } from './GmailEnvelopeIcon';
-import { OpeningBackdrop } from './OpeningBackdrop';
 
-const MIN_TOUCH_TARGET = 52;
+const WHITE = '#FFFFFF';
+const ROYAL_BLUE = '#1D4ED8';
+const ROYAL_BLUE_DARK = '#1E40AF';
 
 export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   tagline = DEFAULT_OPENING_TAGLINE,
@@ -35,62 +29,15 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   onPressGmailSignIn,
   onClearAuthError,
 }) => {
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-
   const [localAuthLoading, setLocalAuthLoading] = useState(false);
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
 
-  const titleOpacity = useSharedValue(0);
-  const titleTranslateY = useSharedValue(14);
-  const titleScale = useSharedValue(0.95);
-  const taglineOpacity = useSharedValue(0);
-  const taglineTranslateY = useSharedValue(10);
-  const ctaOpacity = useSharedValue(0);
-  const ctaTranslateY = useSharedValue(12);
-  const ctaPressScale = useSharedValue(1);
-
-  useEffect(() => {
-    const ease = Easing.out(Easing.cubic);
-    titleOpacity.value = withTiming(1, { duration: 460, easing: ease });
-    titleTranslateY.value = withTiming(0, { duration: 460, easing: ease });
-    titleScale.value = withTiming(1, { duration: 460, easing: ease });
-    taglineOpacity.value = withDelay(170, withTiming(1, { duration: 420, easing: ease }));
-    taglineTranslateY.value = withDelay(170, withTiming(0, { duration: 420, easing: ease }));
-    ctaOpacity.value = withDelay(290, withTiming(1, { duration: 420, easing: ease }));
-    ctaTranslateY.value = withDelay(290, withTiming(0, { duration: 420, easing: ease }));
-
-    return () => {
-      cancelAnimation(titleOpacity);
-      cancelAnimation(titleTranslateY);
-      cancelAnimation(titleScale);
-      cancelAnimation(taglineOpacity);
-      cancelAnimation(taglineTranslateY);
-      cancelAnimation(ctaOpacity);
-      cancelAnimation(ctaTranslateY);
-      cancelAnimation(ctaPressScale);
-    };
-  }, [
-    titleOpacity, titleTranslateY, titleScale, taglineOpacity,
-    taglineTranslateY, ctaOpacity, ctaTranslateY, ctaPressScale,
-  ]);
-
-  useEffect(() => {
-    if (isAuthenticating) setLocalAuthError(null);
-  }, [isAuthenticating]);
-
-  const titleAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: titleOpacity.value,
-    transform: [{ translateY: titleTranslateY.value }, { scale: titleScale.value }],
-  }));
-  const taglineAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: taglineOpacity.value,
-    transform: [{ translateY: taglineTranslateY.value }],
-  }));
-  const ctaAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: ctaOpacity.value,
-    transform: [{ translateY: ctaTranslateY.value }, { scale: ctaPressScale.value }],
-  }));
+  const brandOpacity = useRef(new Animated.Value(0)).current;
+  const brandTranslateY = useRef(new Animated.Value(18)).current;
+  const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const buttonOpacity = useRef(new Animated.Value(0)).current;
+  const buttonTranslateY = useRef(new Animated.Value(16)).current;
+  const buttonScale = useRef(new Animated.Value(1)).current;
 
   const resolvedTagline = useMemo(
     () => sanitizeOpeningTagline(tagline, DEFAULT_OPENING_TAGLINE),
@@ -103,20 +50,80 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   const visibleErrorMessage = externalSafeError ?? localAuthError;
   const busy = Boolean(isAuthenticating || localAuthLoading);
 
+  useEffect(() => {
+    const entrance = Animated.sequence([
+      Animated.parallel([
+        Animated.timing(brandOpacity, {
+          toValue: 1,
+          duration: 300,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(brandTranslateY, {
+          toValue: 0,
+          duration: 300,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.timing(taglineOpacity, {
+        toValue: 1,
+        duration: 250,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.parallel([
+        Animated.timing(buttonOpacity, {
+          toValue: 1,
+          duration: 350,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(buttonTranslateY, {
+          toValue: 0,
+          duration: 350,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]);
+
+    entrance.start();
+    return () => entrance.stop();
+  }, [
+    brandOpacity,
+    brandTranslateY,
+    taglineOpacity,
+    buttonOpacity,
+    buttonTranslateY,
+  ]);
+
+  useEffect(() => {
+    if (isAuthenticating) setLocalAuthError(null);
+  }, [isAuthenticating]);
+
   const handlePressIn = useCallback(() => {
-    if (!busy) ctaPressScale.value = withTiming(0.97, {
-      duration: 110, easing: Easing.out(Easing.quad),
-    });
-  }, [busy, ctaPressScale]);
+    if (busy) return;
+    Animated.spring(buttonScale, {
+      toValue: 0.97,
+      friction: 7,
+      tension: 140,
+      useNativeDriver: true,
+    }).start();
+  }, [busy, buttonScale]);
 
   const handlePressOut = useCallback(() => {
-    ctaPressScale.value = withTiming(1, {
-      duration: 140, easing: Easing.out(Easing.quad),
-    });
-  }, [ctaPressScale]);
+    Animated.spring(buttonScale, {
+      toValue: 1,
+      friction: 7,
+      tension: 120,
+      useNativeDriver: true,
+    }).start();
+  }, [buttonScale]);
 
   const handleGmailPress = useCallback(async () => {
     if (busy) return;
+
     setLocalAuthError(null);
     onClearAuthError?.();
 
@@ -131,7 +138,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
       if (outcome && outcome.success === false) {
         setLocalAuthError(
           sanitizeSafeAuthErrorMessage(outcome.errorMessage) ??
-          DEFAULT_SAFE_AUTH_ERROR_MESSAGE
+            DEFAULT_SAFE_AUTH_ERROR_MESSAGE
         );
       }
     } catch {
@@ -141,40 +148,49 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
     }
   }, [busy, onClearAuthError, onPressGmailSignIn]);
 
-  const topSafePadding = Math.max(insets.top, 16) + 12;
-  const bottomSafePadding = Math.max(insets.bottom, 20) + 16;
-  const isCompactWidth = windowWidth < 340;
-  const isCompactHeight = windowHeight < 620;
-  const titleFontSize = isCompactWidth ? 36 : 44;
-  const horizontalMargin = isCompactWidth ? 16 : 24;
-
   return (
-    <View style={styles.root} testID="opening-screen">
-      <OpeningBackdrop isActive={!busy} />
-      <View style={[
-        styles.content,
-        {
-          paddingTop: topSafePadding,
-          paddingBottom: bottomSafePadding,
-          paddingLeft: horizontalMargin + Math.max(insets.left, 0),
-          paddingRight: horizontalMargin + Math.max(insets.right, 0),
-        },
-      ]}>
-        <View style={[styles.brandBlock, isCompactHeight && styles.brandBlockCompact]}>
+    <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
+      style={styles.safeArea}
+    >
+      <StatusBar barStyle="dark-content" backgroundColor={WHITE} />
+
+      <View style={styles.container} testID="opening-screen">
+        <View style={styles.centerBlock}>
           <Animated.Text
             testID="opening-brand-title"
             accessibilityRole="header"
-            style={[styles.brandTitle, { fontSize: titleFontSize }, titleAnimatedStyle]}
+            style={[
+              styles.brandTitle,
+              {
+                opacity: brandOpacity,
+                transform: [{ translateY: brandTranslateY }],
+              },
+            ]}
           >
             MEEi
           </Animated.Text>
-          <Animated.View style={[styles.accentRule, titleAnimatedStyle]} />
-          <Animated.Text testID="opening-tagline" style={[styles.taglineText, taglineAnimatedStyle]}>
+
+          <Animated.Text
+            testID="opening-tagline"
+            style={[styles.tagline, { opacity: taglineOpacity }]}
+          >
             {resolvedTagline}
           </Animated.Text>
         </View>
 
-        <Animated.View style={[styles.actionBlock, ctaAnimatedStyle]}>
+        <Animated.View
+          style={[
+            styles.bottomBlock,
+            {
+              opacity: buttonOpacity,
+              transform: [
+                { translateY: buttonTranslateY },
+                { scale: buttonScale },
+              ],
+            },
+          ]}
+        >
           {visibleErrorMessage !== null && (
             <View
               testID="opening-auth-error"
@@ -185,80 +201,110 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
               <Text style={styles.errorText}>{visibleErrorMessage}</Text>
             </View>
           )}
+
           <Pressable
             testID="gmail-signin-button"
+            disabled={busy}
             onPress={handleGmailPress}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
-            disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel="Gmail"
+            accessibilityLabel="Continue With Gmail"
             accessibilityState={{ disabled: busy, busy }}
             style={({ pressed }) => [
               styles.gmailButton,
-              busy && styles.gmailButtonDisabled,
               pressed && !busy && styles.gmailButtonPressed,
+              busy && styles.gmailButtonDisabled,
             ]}
           >
-            {busy ? (
-              <View style={styles.buttonInnerRow} testID="gmail-signin-loading">
-                <ActivityIndicator size="small" color="#38BDF8" />
-                <Text style={styles.gmailButtonLabel} numberOfLines={1}>Gmail</Text>
-              </View>
-            ) : (
-              <View style={styles.buttonInnerRow}>
-                <GmailEnvelopeIcon size={22} testID="gmail-signin-icon" />
-                <Text style={styles.gmailButtonLabel} numberOfLines={1}>Gmail</Text>
-              </View>
-            )}
+            {busy && <ActivityIndicator size="small" color={WHITE} />}
+            <Text style={styles.gmailButtonText}>Continue With Gmail</Text>
           </Pressable>
         </Animated.View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, width: '100%', backgroundColor: '#050914' },
-  content: {
-    flex: 1, width: '100%', justifyContent: 'space-between', alignItems: 'center',
+  safeArea: {
+    flex: 1,
+    backgroundColor: WHITE,
   },
-  brandBlock: {
-    flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingBottom: 24,
+  container: {
+    flex: 1,
+    backgroundColor: WHITE,
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 28,
   },
-  brandBlockCompact: { paddingBottom: 12 },
+  centerBlock: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   brandTitle: {
-    color: '#F8FAFC', fontWeight: '800', letterSpacing: 1.6, textAlign: 'center',
+    fontSize: 54,
+    fontWeight: '900',
+    letterSpacing: 2.5,
+    color: ROYAL_BLUE,
+    textAlign: 'center',
   },
-  accentRule: {
-    width: 44, height: 3, borderRadius: 2, backgroundColor: '#38BDF8',
-    marginTop: 12, marginBottom: 14,
+  tagline: {
+    marginTop: 18,
+    fontSize: 16,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    color: ROYAL_BLUE_DARK,
+    textAlign: 'center',
   },
-  taglineText: {
-    color: '#CBD5E1', fontSize: 15, fontWeight: '500', letterSpacing: 0.4,
-    textAlign: 'center', maxWidth: 320,
+  bottomBlock: {
+    width: '100%',
+    gap: 12,
   },
-  actionBlock: { width: '100%', maxWidth: 360, alignItems: 'center', gap: 12 },
   errorBanner: {
-    width: '100%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
-    backgroundColor: 'rgba(127, 29, 29, 0.35)', borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.45)',
+    width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
   errorText: {
-    color: '#FECACA', fontSize: 13, lineHeight: 18, textAlign: 'center', fontWeight: '500',
+    color: '#991B1B',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    fontWeight: '500',
   },
   gmailButton: {
-    width: '100%', minHeight: MIN_TOUCH_TARGET, paddingHorizontal: 20,
-    borderRadius: MIN_TOUCH_TARGET / 2, backgroundColor: 'rgba(15, 23, 42, 0.9)',
-    borderWidth: 1, borderColor: 'rgba(125, 211, 252, 0.28)',
-    alignItems: 'center', justifyContent: 'center',
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ROYAL_BLUE,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    gap: 10,
+    shadowColor: ROYAL_BLUE_DARK,
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 5,
   },
   gmailButtonPressed: {
-    backgroundColor: 'rgba(23, 37, 64, 0.96)', borderColor: 'rgba(56, 189, 248, 0.5)',
+    backgroundColor: ROYAL_BLUE_DARK,
   },
-  gmailButtonDisabled: { opacity: 0.72 },
-  buttonInnerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  gmailButtonLabel: {
-    color: '#F8FAFC', fontSize: 15.5, fontWeight: '700', letterSpacing: 0.3,
+  gmailButtonDisabled: {
+    opacity: 0.7,
+  },
+  gmailButtonText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: WHITE,
+    letterSpacing: 0.3,
   },
 });
