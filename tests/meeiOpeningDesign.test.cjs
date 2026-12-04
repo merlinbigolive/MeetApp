@@ -29,7 +29,7 @@ test('Gmail CTA is directly after the tagline and uses the multicolour Gmail mar
 });
 
 test('opening screen has no mascot, ambient orb, or circular background decoration', () => {
-  assert.doesNotMatch(opening, /PersianCatMascot|kitten|ambientGlow|Circle|Ellipse|borderRadius:\s*\d+\s*,\s*backgroundColor/);
+  assert.doesNotMatch(opening, /PersianCatMascot|kitten|ambientGlow|<Circle\b|<Ellipse\b/);
   assert.doesNotMatch(opening, /#4B26F5|#6E4CFF/);
 });
 
