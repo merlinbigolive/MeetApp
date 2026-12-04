@@ -1,6 +1,4 @@
-import React, { useState } from 'react';
-import GamesBirthdaySettings from './GamesBirthdaySettings';
-import GamesMatchmakingSettings from './GamesMatchmakingSettings';
+import React from 'react';
 import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -92,12 +90,8 @@ function GameCard({
 }
 
 export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
-  const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
-  const [matchmakingSettingsVisible, setMatchmakingSettingsVisible] = useState(false);
   return (
     <View style={styles.root}>
-      <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
-      <GamesMatchmakingSettings visible={matchmakingSettingsVisible} onClose={() => setMatchmakingSettingsVisible(false)} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topBar}>
           <View style={styles.brandMark}><Ionicons name="game-controller" size={22} color="#B9E2FF" /></View>
@@ -123,14 +117,14 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
           <Text style={styles.activationNoticeText}>Play Now opens the secure matchmaking screen. Online matches become available after the Games backend is activated.</Text>
         </View>
         <View style={styles.settingsRow}>
-          <Pressable onPress={() => setMatchmakingSettingsVisible(true)} style={styles.settingsAction}>
-            <Ionicons name="people-outline" size={16} color="#A8D8FF" />
-            <Text style={styles.settingsActionText}>Matchmaking preferences</Text>
-          </Pressable>
-          <Pressable onPress={() => setBirthdaySettingsVisible(true)} style={styles.settingsAction}>
-            <Ionicons name="gift-outline" size={16} color="#A8D8FF" />
-            <Text style={styles.settingsActionText}>Birthday ticker</Text>
-          </Pressable>
+          <View style={[styles.settingsAction, styles.settingsActionDisabled]}>
+            <Ionicons name="people-outline" size={16} color="#7890A8" />
+            <Text style={styles.settingsActionText}>Matchmaking preferences · Coming soon</Text>
+          </View>
+          <View style={[styles.settingsAction, styles.settingsActionDisabled]}>
+            <Ionicons name="gift-outline" size={16} color="#7890A8" />
+            <Text style={styles.settingsActionText}>Birthday ticker · Coming soon</Text>
+          </View>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -193,7 +187,8 @@ const styles = StyleSheet.create({
   activationNoticeText: { flex: 1, color: '#AFC6DE', fontSize: 10, lineHeight: 15 },
   settingsRow: { flexDirection: 'row', gap: 9 },
   settingsAction: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 11, backgroundColor: '#122235', borderWidth: 1, borderColor: '#29445F' },
-  settingsActionText: { color: '#C5D9EE', fontSize: 9, fontWeight: '800' },
+  settingsActionText: { color: '#9AAFC2', fontSize: 9, fontWeight: '800' },
+  settingsActionDisabled: { opacity: 0.72 },
   promiseIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#19372F', alignItems: 'center', justifyContent: 'center' },
   promiseTextWrap: { flex: 1, gap: 2 },
   promiseTitle: { color: '#C8F0DF', fontSize: 12, fontWeight: '900' },
