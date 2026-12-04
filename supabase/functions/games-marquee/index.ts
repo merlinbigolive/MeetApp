@@ -73,7 +73,7 @@ Deno.serve(async (request) => {
           ? String(row.birthday_month).padStart(2, '0') + '-' + String(row.birthday_day).padStart(2, '0')
           : '',
         opted_in: row?.opted_in === true,
-        time_zone: row?.time_zone || "UTC",
+        time_zone: row?.time_zone || null,
       });
     }
 
