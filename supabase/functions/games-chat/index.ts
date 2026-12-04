@@ -1,4 +1,5 @@
 import { readGameJsonBody } from "../_shared/game-http.mjs";
+import { containsUnsupportedGameEmoji } from "../_shared/game-chat.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -55,6 +56,9 @@ Deno.serve(async (request) => {
     if (action === "send") {
       if (typeof body.message !== "string") return json({ error: "Enter a text message." }, 400);
       const message = body.message.trim();
+      if (containsUnsupportedGameEmoji(message)) {
+        return json({ error: "Only the approved MEEi Games emojis are allowed in chat." }, 400);
+      }
       if (message.length < 1 || message.length > 300) {
         return json({ error: "Game chat messages must be 1 to 300 characters." }, 400);
       }
