@@ -110,14 +110,14 @@ function VoiceMessageBubble({ uri, transcript, mine }: { uri: string; transcript
 }
 
 function CoverMediaSlide({ media }: { media: Media }) {
-  const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; });
+  const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
     if (media.type === 'video') player.play();
     return () => { if (media.type === 'video') player.pause(); };
   }, [media.type, player]);
   return media.type === 'image'
-    ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
-    : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
+    ? <Image source={{ uri: media.uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    : <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="cover" nativeControls={false} />;
 }
 
 const CHAT_EMOJI_CATEGORIES = [
@@ -1785,7 +1785,6 @@ export default function App() {
       if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
       lastProfileScrollY.current = y;
     }}>
-      <View style={s.top}><Text style={s.pageTitle}>MEEi</Text></View>
       <View style={{ backgroundColor: '#FFFFFF' }}>
         <View style={{ height: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: '#0F172A', fontSize: 20, fontWeight: '900' }}>MEEi</Text>
@@ -1800,10 +1799,6 @@ export default function App() {
           {accountType === 'business' && !!businessName && <Text style={{ color: '#475569', fontSize: 12, marginTop: 7 }}>{businessName}{businessCategory ? ' · ' + businessCategory : ''}</Text>}
           {!!bio && <Text style={{ color: '#475569', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 10, maxWidth: 340 }}>{bio}</Text>}
           {!!website && <Pressable onPress={openWebsite} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 9 }}><Ionicons name="link-outline" size={15} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 12, fontWeight: '700' }}>{website}</Text></Pressable>}
-          <View style={{ flexDirection: 'row', width: '100%', gap: 9, marginTop: 17 }}>
-            <Pressable onPress={() => setEditing(true)} style={{ flex: 1, minHeight: 44, borderRadius: 11, backgroundColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Ionicons name="create-outline" color="#FFFFFF" size={17}/><Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Edit Profile</Text></Pressable>
-            <Pressable onPress={() => chooseMedia('cover')} style={{ flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1, borderColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Ionicons name="images-outline" color="#1D4ED8" size={17}/><Text style={{ color: '#1D4ED8', fontSize: 13, fontWeight: '800' }}>Add Media</Text></Pressable>
-          </View>
         </View>
       </View>
       <View style={s.profileBody}>
@@ -1911,11 +1906,6 @@ export default function App() {
           <View style={s.stat}><Text style={s.statNum}>{otherFollowingCount.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
           <View style={s.stat}><Text style={s.statNum}>{otherFollowerCount.toLocaleString()}</Text><Text style={s.statLabel}>Followers</Text></View>
           <View style={s.stat}><Text style={s.statNum}>{otherLikesCount.toLocaleString()}</Text><Text style={s.statLabel}>Likes</Text></View>
-        </View>
-        <View style={s.actions}>
-          <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
-          {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
-          <Pressable style={[s.secondary, { borderColor: C.danger }]} onPress={() => blockProfile(selectedProfile)}><Ionicons name="ban-outline" color={C.danger} size={17}/><Text style={[s.secondaryText, { color: C.danger }]}>Block</Text></Pressable>
         </View>
         {selectedProfile.is_private && !following ? <View style={s.section}>
           <Ionicons name="lock-closed" size={26} color={C.cyan}/>
