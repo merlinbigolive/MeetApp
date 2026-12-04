@@ -98,13 +98,11 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topBar}>
-          <View style={styles.brandMark}><Ionicons name="game-controller" size={22} color="#B9E2FF" /></View>
+          <Text style={styles.pageTitle}>MEEi Games</Text>
           <View style={styles.topBadge}><View style={styles.statusDot} /><Text style={styles.topBadgeText}>PLAY ZONE</Text></View>
         </View>
 
         <View style={styles.hero}>
-          <Text style={styles.eyebrow}>WELCOME TO</Text>
-          <Text style={styles.pageTitle}>MEEi Games</Text>
           <Text style={styles.heroCopy}>A little friendly competition makes every connection more fun.</Text>
         </View>
 
@@ -179,14 +177,14 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#080D16' },
   content: { paddingHorizontal: 17, paddingTop: 14, paddingBottom: 34, gap: 17 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42 },
   brandMark: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#14263A', borderWidth: 1, borderColor: '#294560', alignItems: 'center', justifyContent: 'center' },
   topBadge: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#14251F', borderColor: '#29483B', borderWidth: 1, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 30 },
   statusDot: { width: 6, height: 6, borderRadius: 4, backgroundColor: '#83E0BA' },
   topBadgeText: { color: '#A9DCC8', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   hero: { paddingTop: 5, paddingBottom: 1, gap: 5 },
   eyebrow: { color: '#83BDE8', fontSize: 10, fontWeight: '900', letterSpacing: 2 },
-  pageTitle: { color: '#F5F8FE', fontSize: 31, fontWeight: '900', letterSpacing: -1 },
+  pageTitle: { color: '#F5F8FE', fontSize: 30, fontWeight: '900', fontFamily: 'serif', letterSpacing: 2.8 },
   heroCopy: { color: '#9BAAC0', fontSize: 12, lineHeight: 18, maxWidth: 300 },
   promiseStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 15, backgroundColor: '#10231F', borderWidth: 1, borderColor: '#25483D' },
   activationNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 12, backgroundColor: '#122235', borderWidth: 1, borderColor: '#29445F' },
