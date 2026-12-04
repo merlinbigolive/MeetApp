@@ -474,3 +474,27 @@ Security implications and required hardening:
 6. Test least-privilege grants, data-publish denial for viewers, role confusion, token replay, expired-token reconnect, active participant removal after revocation, and renewal denial after kickout/block or age-status change.
 
 Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
+
+## 31. Live action rate limits and abuse-resistance review
+
+Reviewed the Live chat rate-limit migration, LiveKit action rate-limit migration, PK rate-limit extension, and the rate-limit dispatch in `supabase/functions/livekit-control/index.ts`.
+
+Confirmed protections:
+
+- Rate-limit counters are stored in the private `private.meei_user_rate_limits` table; client roles have no direct table access.
+- The counter function derives the account from `auth.uid()`, validates allowed action keys and bounded limit/window inputs, and uses an atomic upsert on the (user, action) key.
+- Live chat is limited to 6 messages per authenticated user per 10-second window; message length is limited to 500 characters.
+- LiveKit action limits include start 2/hour, join 30/minute, activate 4/minute, moderate 20/minute, heartbeat 12/minute, end/cancel 4/minute. The PK extension adds invite 5/hour, respond 20/minute, PK join 30/minute, PK moderate 20/minute, PK end 5/minute, inbox 30/minute, and chat join 30/minute.
+- The Edge Function applies the action limit before dispatching the matching LiveKit action and returns HTTP 429 when the account exceeds its allowance.
+
+Remaining abuse and resilience gaps:
+
+1. These limits are per authenticated account and action key. They do not independently constrain bursts from multiple accounts on one device/network, coordinated account farms, or repeated targeting of one creator/session. Add carefully designed IP/network/device-risk signals and target/session-level limits at a trusted edge layer, with privacy minimization and shared-network safeguards; do not use IP alone as an automatic enforcement verdict.
+2. The counter uses a fixed window that resets after the configured interval. A user can burst near the end of one window and again at the beginning of the next. Consider token-bucket or sliding-window enforcement for high-impact actions and chat, with explicit burst capacity.
+3. A single per-user counter key does not distinguish target sessions or target accounts. Add secondary per-session/per-target throttles for join floods, repeated moderation attempts against one viewer, PK invite harassment, and chat-join churn. Keep account-wide ceilings as a second layer.
+4. The Edge Function currently throws on rate-limit RPC errors, resulting in a generic 500. For abuse-sensitive actions, fail closed (do not proceed when the limiter is unavailable), return a controlled retryable response such as 503, and emit a privacy-minimized operational metric. Never silently bypass limits during database/limiter failure.
+5. Review whether routine heartbeat calls share a scarce action budget with user-triggered actions. Keep heartbeat retry behavior bounded and separate from abuse-sensitive user actions where necessary, so transient network retries do not lock a creator out of ending or safely managing a Live.
+6. Add observability for allowed/denied counts, action, coarse time bucket, and anonymized account/session references; restrict access and retention. Avoid logging message bodies, access tokens, raw IP addresses, or unnecessary device identifiers.
+7. Add automated tests for fixed-window boundary bursts, concurrent requests at the threshold, limiter database failure, action-key mismatch, per-target throttling, shared-network false positives, and recovery after the window expires.
+
+Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
