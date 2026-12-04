@@ -11,6 +11,8 @@ test('MEEi opening screen uses the approved full blue background and white brand
   assert.match(opening, /MEEi/);
   assert.match(opening, /Social, Live, Gossip, Fun/);
   assert.match(opening, /color:\s*COLORS\.white/);
+  assert.match(opening, /fontFamily:\s*'serif'/);
+  assert.match(opening, /letterSpacing:\s*2\.8/);
 });
 
 test('Gmail CTA is directly after the tagline and uses the multicolour Gmail mark', () => {
