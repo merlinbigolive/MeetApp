@@ -63,7 +63,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
       select count(*) || ':' ||
         count(*) filter (where matching_gender = 'male') || ':' ||
         count(*) filter (where matching_gender = 'female')
-      from public.games_matchmaking_candidates('ludo', 16);
+      from public.games_matchmaking_candidates('ludo', 16, '20000000-0000-4000-8000-000000000001');
     `));
     assert.equal(candidates.stdout.trim().split(/\r?\n/).at(-1), '4:2:2');
 
