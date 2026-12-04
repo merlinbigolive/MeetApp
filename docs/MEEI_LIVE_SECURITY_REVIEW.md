@@ -551,3 +551,31 @@ Lifecycle reliability and security gaps:
 8. Add automated tests for concurrent starts, abandoned start before activation, token-issuance failure, activation replay with a different room, heartbeat loss, provider API timeout, failed PK teardown, failed room deletion, duplicate end/cancel calls, and eventual reconciliation after transient failures.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
+
+## 34. Age-verification enforcement trace and release-blocker assessment
+
+Performed a focused end-to-end trace of the age-verification requirement across the current isolated branch: repository path inventory, the latest `check_live_entry(uuid)` definition, LiveKit creator start/activation/viewer join/heartbeat paths, and the PK entry paths that call the shared entry check.
+
+Repository evidence:
+
+- The branch tree contains no dedicated age-verification schema, migration, Edge Function, provider callback handler, reviewer workflow, or age-status service. Searches for common implementation identifiers such as `age_verification`, `age_verified_at`, `date_of_birth`, `is_adult`, and `verification_status` did not locate an implementation in the reviewed repository.
+- The current `check_live_entry(target_session_id)` checks authentication, a fresh active Live session, username readiness, global account blocks, creator blocks, and session kickouts. It does not check an approved 18+ verification status, verification expiry, revocation, or jurisdictional eligibility.
+- The function explicitly returns `allowed = true` for the creator after the username and global-block checks. This means the creator branch is not an adult-verification gate.
+- The LiveKit `start` path creates a room and issues a publish-capable creator token before any age-verification check. The `activate` path checks room ownership convention and camera publication, but no approved-18+ status. The viewer `join` path delegates to `check_live_entry`, which currently has no adult check.
+- PK entry paths reuse the same `check_live_entry` function for relevant viewer/opponent access, so that shared function cannot currently provide the required adult-only guarantee. Creator-specific PK paths also require independent eligibility validation; creator identity must never be treated as proof of age.
+
+Release-blocking conclusion:
+
+**The repository evidence reviewed does not demonstrate an implemented server-side age-verification gate for MEEi Live.** The previously documented age-gate architecture is a recommendation, not an active control. Do not launch or enable Live on the assumption that the existing entry checks enforce 18+ verification.
+
+Required implementation sequence (must remain isolated until separately approved):
+
+1. Define a private, server-owned age-verification record with minimal status data: user ID, pending/approved/rejected/expired/revoked state, verified age band (18+ only), provider/reviewer reference, verification/expiry/revocation timestamps, and immutable audit events. Do not store raw identity documents, full date of birth, biometrics, or provider secrets in client-readable tables.
+2. Implement a trusted verification completion path with provider signature validation, replay/idempotency protection, reviewer RBAC where manual review is supported, and append-only audit. Clients must not be able to set or update approval state.
+3. Create one fail-closed server-side eligibility function that derives the user from the authenticated context and checks active account status, approved 18+ state, non-expired/non-revoked verification, and country/legal restrictions. Missing, unavailable, malformed, or stale verification data must deny entry.
+4. Enforce eligibility before creator room creation and token issuance; recheck before activation; enforce before viewer token issuance; and apply the same gate to PK invite/accept/join, chat membership creation/read/send, Live House entry/seats, reconnect, and token renewal. No creator or moderator bypass.
+5. On verification expiry/revocation or account restriction, deny new actions, remove the participant from every active room, revoke chat/seat/membership access, end or safely transfer creator/PK roles, and enqueue durable retry/reconciliation if provider removal fails.
+6. Add negative and race-condition tests for unverified, pending, rejected, expired, revoked, under-18, deleted/disabled accounts, country restriction, missing verification service, provider callback replay, concurrent verification state change during join/activation, PK creator bypass, stale token reconnect, and active-room revocation.
+7. Before any production rollout, require a separate reviewed migration/deployment plan and an auditable operational process. This review did not authorize production changes.
+
+Boundary: repository inspection and documentation-only update on the isolated review branch. No age-verification implementation, SQL migration, app code, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
