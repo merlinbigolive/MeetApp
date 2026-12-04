@@ -44,11 +44,17 @@ The reviewed `supabase_meei_live_chat_fresh_join_cursor.sql` requires a valid ac
 
 Required correction: make viewer message-send authorization require an active membership belonging to `auth.uid()` and the target session, and ensure the membership is established only after trusted server-side confirmation of LiveKit room presence. Keep a separate narrowly-scoped creator path for the session owner. Update PK chat behavior consistently and test reconnect, leave, stale membership, and cross-session replay. Do not treat a client-supplied membership UUID by itself as proof of room presence.
 
-### 7. Live reporting workflow not yet established by this review
+### 7. Live House tile/backend is not present in the reviewed Live home screen
+
+The reviewed `LiveScreen` currently renders the MEEi Live heading, Countries & regions, and Trending creator discovery. No `Live House` or `LiveHouse` tile/ID is present in that screen. Do not add a decorative tile that opens a dead end: Live House needs a real server-authoritative room/session, ownership/host role, capacity, join/leave lifecycle, moderation, reporting, and Android QA before the tile is connected.
+
+### 8. Live reporting workflow not yet established by this review
 
 The reviewed LiveKit control and chat/moderation files show creator moderation, but this review has not established a complete user-facing Live report workflow with report reasons, evidence minimization, reviewer authorization, status transitions, audit trail, appeal handling, and anti-abuse controls. This is an implementation gap to verify before release, not a claim that no reporting code exists anywhere in the repository.
 
 ## Required implementation design — before enabling Live
+
+10. Implement Live House as a real backend-backed room, not a static card. The required visible name is `Live House` and its ID is `LiveHouse`; define capacity, host succession, membership, access controls, reporting, moderation, and reconnect behavior before exposing it.
 
 1. Define one authoritative age-verification record and lifecycle: pending, approved, rejected, expired/revoked. Only a trusted verification/review process may write approval; never trust client-supplied age, DOB, or boolean flags.
 2. Minimize sensitive data. Prefer storing verification outcome, verifier/audit metadata, and timestamps rather than raw identity documents or unnecessary DOB. Keep evidence in a separately secured system if legally required; do not expose it to ordinary app clients or Live moderators.
