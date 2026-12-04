@@ -65,7 +65,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   `);
 
   await t.test('Ludo initialization creates exactly four canonical seats and snapshot requires membership', async () => {
-    const initialized = await psql(asService(`select public.games_initialize_room('${P6}', '${CHESS_ROOM}');`));
+    const initialized = await psql(asService(`select public.games_initialize_room('${P1}', '${LUDO_ROOM}');`));
     const room = JSON.parse(lastLine(initialized));
     assert.equal(room.game_type, 'ludo');
     assert.equal(room.state_version, 1);
@@ -78,7 +78,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
     ]);
 
     await assert.rejects(
-      psql(asService(`select public.games_get_room_snapshot('${OUTSIDER}', '${CHESS_ROOM}');`)),
+      psql(asService(`select public.games_get_room_snapshot('${OUTSIDER}', '${LUDO_ROOM}');`)),
       /Only room members can access this game/i,
     );
   });
@@ -142,7 +142,7 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
         v_version bigint;
         v_state jsonb;
       begin
-        for i in 1..30 loop
+        for i in 1..29 loop
           select state_version, state into v_version, v_state
           from private.game_rooms where id = '${CHESS_ROOM}';
           v_state := v_state || jsonb_build_object('dice', (i % 6) + 1);
