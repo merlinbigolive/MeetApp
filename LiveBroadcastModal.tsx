@@ -809,7 +809,7 @@ function OpponentTracks() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#071522" },
   header: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#1C3142" },
-  headerTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+  headerTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "900", fontFamily: "serif", letterSpacing: 2.8 },
   closeButton: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#203447" },
   closeText: { color: "#FFFFFF", fontSize: 28, lineHeight: 30 },
   form: { padding: 22, gap: 12 },
