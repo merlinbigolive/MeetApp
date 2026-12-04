@@ -10,7 +10,7 @@
 
 Do **not** merge PR #16 wholesale. Its diff combines the Games work with unrelated profile, navigation, Google OAuth, and authentication changes, and it is based on `feature/public-long-videos-page` rather than the current MEEi premium-profile branch. Reuse only reviewed, isolated components and backend pieces.
 
-The existing Games backend drafts are a useful starting point for matchmaking and text chat, but they are not a complete playable multiplayer system. The current `GamesScreen.tsx` explicitly labels itself a preview: dice are generated locally, Chess taps can move pieces without legal-move validation, and chat is local React state. It must not be presented as online multiplayer.
+The existing Games backend drafts now include a server-side Ludo engine, a server-side Chess engine using `chess.js`, matchmaking/chat/marquee Edge Functions, and a mobile room client. This is an integration candidate, not a verified playable service: the SQL and Edge Functions are still drafts, no production backend has been deployed, and CI/runtime tests for the current branch have not yet been observed.
 
 ## Findings
 
@@ -40,26 +40,25 @@ Required before adoption:
 - Add schema constraints for all state invariants that can be enforced in PostgreSQL.
 - Confirm that RPC callers always pass the authenticated user ID obtained by server-side JWT verification; never accept an actor ID from request JSON.
 
-### 3. Critical missing multiplayer game engine — BLOCKER
+### 3. Server-authoritative game engine — IMPLEMENTED IN DRAFT, NOT YET VERIFIED
 
-The SQL draft creates room/state/move tables and matchmaking/chat RPCs, but does not provide authoritative Ludo or Chess state-transition RPCs.
+The isolated branch now contains `game-ludo.mjs` and `game-chess.ts`. The `games-action` Edge Function verifies the caller, reads the canonical room snapshot, applies server-side rules, and submits the resulting state through the service-role-only `games_apply_action` RPC. The SQL RPC locks the room row and checks membership, active status, and `state_version` before storing the move. The database RPC itself trusts the server-supplied `p_next_state`; therefore, its execute grant must remain service-role-only and the Edge Function must remain the only application path.
 
-Before online games can be enabled, implement server-authoritative operations for:
+Before online games can be enabled, verify these server-authoritative operations end to end:
 
 - Creating and retrieving a canonical room snapshot with a state version.
-- Ludo dice generation on the server, turn ownership, token movement, safe squares, captures, home entry, extra turns, finish conditions, and winner calculation.
-- Chess legal-move validation, check/checkmate, castling, en passant, promotion, stalemate, draw/resign handling, turn ownership, and winner calculation.
-- Atomic state-version checks to reject stale/replayed moves.
+- Ludo server dice generation, turn ownership, blockade/safe-square/capture rules, home entry, extra turns, finish conditions, and winner calculation.
+- Chess legal-move validation, check/checkmate, castling, en passant, explicit promotion, stalemate, and automatic draw conditions; resign/draw-offer behavior remains to be specified if required.
+- Atomic state-version checks to reject stale/replayed moves, including concurrent actions.
 - Realtime notifications as hints only; clients must reload canonical server state.
 - Room membership checks for every read/write and reconnection path.
+- Regression tests and a real Deno/Node CI run on this exact branch; the current tests are not yet confirmed passing.
 
 Clients must never choose authoritative dice values, declare legal moves, set the winner, or submit an authoritative resulting board.
 
-### 4. Edge Function authentication — HARDEN BEFORE DEPLOYMENT
+### 4. Edge Function authentication — GATEWAY CHECK ENABLED, STILL REVIEW BEFORE DEPLOYMENT
 
-The three Games Edge Functions currently set `verify_jwt = false` and manually call Supabase Auth `getUser(jwt)`. This is an explicit manual verification path, not an unauthenticated endpoint, but it disables the platform-level JWT check.
-
-Current Supabase guidance says user-only functions should normally keep `verify_jwt` enabled; disabling it removes the gateway check and leaves handler-level validation as the only check. Before deployment, test enabling the default platform check for these user-facing functions while retaining server-side identity derivation. Do not copy this setting blindly to webhooks or unrelated existing functions.
+The isolated branch sets `verify_jwt = true` for all four Games Edge Functions in `supabase/config.toml`; each handler also calls Supabase Auth `getUser(jwt)` and derives the actor ID from the verified user. This is the intended user-only function pattern for this draft. Confirm the deployed project uses this exact configuration and keep service-role keys server-side.
 
 Also:
 - Keep the service-role key server-side only.
@@ -67,17 +66,17 @@ Also:
 - Replace wildcard CORS with the actual trusted web origins if browser clients are supported; native Android calls do not need a wildcard browser origin.
 - Add request-size limits, structured validation, abuse throttles, and safe error responses.
 
-### 5. Games marquee admin authorization — BLOCKER
+### 5. Games marquee admin authorization — FAIL-CLOSED, ACTIVATION BLOCKED
 
-The draft currently authorizes `meei_role = admin` or `super_admin` in both the Edge Function and SQL.
+The isolated Edge Function admin check returns false for every caller, and the draft SQL rejects admin writes. This intentionally prevents legacy `meei_role=admin/super_admin` metadata from authorizing the Games admin panel.
 
-This conflicts with the current MEEi RBAC blueprint:
+Before enabling admin actions, implement and verify the protected MEEi role-assignment model:
 - `main_admin` has global authority.
 - `country_admin` is scoped to assigned ISO country codes.
-- The legacy server-managed `meei_role=admin` claim is a global legacy check, not proof of the canonical Main Admin.
-- Existing blueprint explicitly says not to automatically equate every legacy `admin` account with `main_admin`.
+- A legacy `admin` claim must not automatically become `main_admin`.
+- Every admin action needs an audit record and server-side authorization; no role may be inferred from client-editable user metadata.
 
-Do not enable the Games admin panel or deploy these admin RPCs using the current role check. Align it with the protected role-assignment model and audit requirements first. No role should be inferred from client-editable user metadata.
+The admin panel is not wired into the app navigation and must remain unavailable until these controls are complete.
 
 ### 6. Birthday marquee privacy
 
@@ -89,25 +88,20 @@ Before enabling:
 - Confirm users can withdraw consent and remove their birthday record.
 - Test feed output to ensure no private birthday settings leak.
 
-### 7. Current mobile UI is preview-only
+### 7. Mobile integration — WIRED TO DRAFT ENDPOINTS, NOT LIVE
 
-`GamesScreen.tsx` currently:
-- Generates dice locally with `Math.random()`.
-- Allows Chess piece movement by tapping without legal-move enforcement.
-- Stores chat in local component state.
-- Shows a disclaimer that online matchmaking, shared game state, and cross-user chat require service integration.
+`App.tsx` now routes the Games tab to `GamesScreen` and opens `GamesMultiplayerRoom` for Ludo/Chess. The room client invokes the matchmaking, action, and chat Edge Functions and reloads canonical snapshots. It does not implement local dice or local authoritative Chess moves. The lobby explicitly says online matches require backend activation.
 
-Reuse the visual foundation only after it is adapted to real room/session state. Do not ship the current interactions as a working online game.
+Matchmaking preferences and birthday ticker controls are marked **Coming soon** in the lobby so users are not sent into settings that cannot yet save. The admin panel remains unwired. Do not present the online game as active until the SQL drafts and Edge Functions have been deployed through a separately approved process and the integration tests pass.
 
 ## Implementation order
 
-1. Preserve this audit and isolate the PR #16 source files; do not merge its App.tsx.
-2. Complete the server-authoritative game engine and state transition contract.
-3. Harden and test matchmaking, room membership, chat, reconnect, and rate limits on a disposable test database.
+1. Preserve this audit and keep the Games-only changes isolated from PR #27 and all locked authentication/opening-screen work.
+2. Verify the Ludo and Chess engines and Edge Function contracts with real CI results.
+3. Run SQL, RLS/grant, concurrency, transaction rollback, matchmaking, room-membership, chat-rate-limit, and reconnect tests on a disposable PostgreSQL project.
 4. Reconcile marquee authorization with MEEi `main_admin` / `country_admin` RBAC before enabling admin controls.
-5. Integrate the Games UI into the existing app navigation without changing the locked global navigation design or authentication.
-6. Run unit, SQL integration, concurrency, static security, and Android build tests.
-7. Only after test evidence, prepare a reviewable PR. Production Supabase deployment remains a separate explicit gate.
+5. Finish Android typecheck/build verification without changing locked authentication or opening-screen code.
+6. Review the isolated Draft PR; merging and production deployment remain separate explicit approval gates.
 
 ## Evidence references
 
@@ -127,7 +121,7 @@ Reuse the visual foundation only after it is adapted to real room/session state.
 
 The previously supplied Gemini Games artifacts were recovered from the existing `work/meei-games-only-integration` branch and copied into this isolated working branch. The current branch now contains the SQL drafts, server-side Ludo engine, four Games Edge Function drafts, shared matchmaking/marquee helpers, mobile room/settings components, and unit/contract/PostgreSQL integration tests. The architecture and birthday/admin-marquee notes are preserved here as well.
 
-The mobile lobby remains intentionally disconnected from the new room component until backend security review and runtime validation are complete. The original MEEi opening and Google authentication code were not changed. The Games Edge Function entries in `supabase/config.toml` use gateway JWT verification (`verify_jwt = true`) in addition to the handlers' explicit Supabase Auth user check.
+The Games tab and room component are now connected in `App.tsx`, but the lobby clearly states that online matches require backend activation. The Birthday ticker and Matchmaking preferences controls are marked Coming soon until their draft backend functions and SQL are deployed and verified. The original MEEi opening and Google authentication code were not changed. The Games Edge Function entries in `supabase/config.toml` use gateway JWT verification (`verify_jwt = true`) in addition to the handlers' explicit Supabase Auth user check.
 
 Still blocking activation:
 - Matchmaking candidate selection now always includes the authenticated caller's waiting ticket, then fills the remaining candidate slots with the oldest other waiters. This prevents a caller outside the first 16 queue entries from being silently starved; the atomic SQL match-claim still decides the winner.
@@ -135,7 +129,8 @@ Still blocking activation:
 - Replace the Games marquee legacy `meei_role=admin/super_admin` authorization with the protected MEEi role-assignment model (`main_admin` and country-scoped `country_admin`) before enabling admin actions.
 - Review CORS, request-size limits, and error/abuse handling on all four Edge Functions.
 - Verify all SQL drafts against a disposable PostgreSQL database, including concurrency and transaction rollback.
-- Validate the mobile API contracts against the SQL RPC return shapes and the current app navigation.
+- Continue validating the mobile API contracts against SQL RPC return shapes and current app navigation.
+- Validate explicit Chess promotion choices and all engine edge cases with real Deno/Node CI.
 - Obtain a real CI run and Android build from this exact branch before calling the integration verified.
 
 No migration has been applied to Supabase, no Edge Function has been deployed, and no production data or auth configuration has been changed.
