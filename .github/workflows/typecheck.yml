@@ -1,4 +1,4 @@
-name: USay TypeScript Check
+name: MEEi TypeScript Check
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: usay-typecheck
+  group: meei-typecheck
   cancel-in-progress: true
 
 jobs:
