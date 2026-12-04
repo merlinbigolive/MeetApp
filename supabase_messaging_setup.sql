@@ -1,4 +1,4 @@
--- USay direct messaging: private one-to-one conversations and messages.
+-- MEEi direct messaging: private one-to-one conversations and messages.
 create table if not exists public.conversations (
   id uuid primary key default gen_random_uuid(),
   user_one_id uuid not null references auth.users(id) on delete cascade,
