@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable,
-  StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  StyleSheet, Text, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
+
+WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -12,9 +17,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [profileReady, setProfileReady] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileAttempt, setProfileAttempt] = useState(0);
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -28,6 +30,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (!alive) return;
       if (error) setMessage(error.message);
       setSession(data.session);
+      setChecking(false);
+    }).catch(error => {
+      if (!alive) return;
+      setMessage(error instanceof Error ? error.message : 'Could not check your sign-in status.');
       setChecking(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -55,10 +61,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           .from('profiles').select('id').eq('id', session.user.id).maybeSingle();
         if (error) throw new Error('Could not check your profile: ' + error.message);
         if (!data) {
-          const emailName = (session.user.email || 'usayuser').split('@')[0]
-            .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'usayuser';
+          const emailName = (session.user.email || 'meeiuser').split('@')[0]
+            .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'meeiuser';
           const username = emailName + '_' + session.user.id.slice(0, 6);
-          const displayName = session.user.user_metadata?.display_name || emailName;
+          const displayName = session.user.user_metadata?.full_name
+            || session.user.user_metadata?.name
+            || session.user.user_metadata?.display_name
+            || emailName;
           const { error: insertError } = await client.from('profiles').insert({
             id: session.user.id,
             username,
@@ -67,54 +76,59 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           if (insertError) throw new Error('Could not create your profile: ' + insertError.message);
         }
         if (active) setProfileReady(true);
-      } catch (error: any) {
-        if (active) setProfileError(error?.message || 'Profile setup failed. Please try again.');
+      } catch (error: unknown) {
+        if (active) setProfileError(error instanceof Error ? error.message : 'Profile setup failed. Please try again.');
       }
     };
-    createProfileIfMissing();
+    void createProfileIfMissing();
     return () => { active = false; };
   }, [session, profileAttempt]);
 
-  const sendCode = async () => {
+  const signInWithGoogle = async () => {
     const client = supabase;
-    if (!client) return;
-    const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setMessage('Please enter a valid email address.');
-      return;
-    }
+    if (!client || busy) return;
     setBusy(true);
     setMessage('');
-    const { error } = await client.auth.signInWithOtp({
-      email: cleanEmail,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else {
-      setEmail(cleanEmail);
-      setSent(true);
-      setMessage('A one-time code has been sent to your email.');
-    }
-  };
+    try {
+      const redirectTo = Linking.createURL('auth/callback');
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error('Google sign-in did not return an authorization URL.');
 
-  const verifyCode = async () => {
-    const client = supabase;
-    if (!client) return;
-    const token = code.trim();
-    if (!/^\d{6}$/.test(token)) {
-      setMessage('Enter the 6-digit code from your email.');
-      return;
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type === 'cancel' || result.type === 'dismiss') {
+        setMessage('Google sign-in was cancelled. You can try again.');
+        return;
+      }
+      if (result.type !== 'success' || !result.url) {
+        throw new Error('Google sign-in did not return to MEEi. Please try again.');
+      }
+
+      const parsed = Linking.parse(result.url);
+      const params = parsed.queryParams || {};
+      const providerError = params.error_description || params.error;
+      if (providerError) {
+        throw new Error(Array.isArray(providerError) ? String(providerError[0]) : String(providerError));
+      }
+      const codeValue = params.code;
+      const code = Array.isArray(codeValue) ? codeValue[0] : codeValue;
+      if (typeof code !== 'string' || !code) {
+        throw new Error('Google did not return a valid sign-in code. Check the MEEi redirect URL in Supabase.');
+      }
+
+      const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
+      if (exchangeError) throw exchangeError;
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(true);
-    setMessage('');
-    const { error } = await client.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token,
-      type: 'email',
-    });
-    setBusy(false);
-    if (error) setMessage(error.message);
   };
 
   if (checking) {
@@ -141,44 +155,27 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       <View style={styles.panel}>
         <Text style={styles.brand}>MEEi</Text>
         <Text style={styles.heading}>Welcome to MEEi</Text>
-        <Text style={styles.subheading}>Sign in with your email to continue.</Text>
+        <Text style={styles.subheading}>Meet people. Share moments. Make every connection count.</Text>
         {!supabase ? (
-          <Text style={styles.error}>Supabase is not configured yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the Expo project's environment variables.</Text>
+          <Text style={styles.error}>Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the Expo project's environment variables.</Text>
         ) : (
-          <>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Email address"
-              placeholderTextColor="#8A98A5"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!sent && !busy}
-              style={styles.input}
-            />
-            {sent && (
-              <TextInput
-                value={code}
-                onChangeText={setCode}
-                placeholder="6-digit email code"
-                placeholderTextColor="#8A98A5"
-                keyboardType="number-pad"
-                maxLength={6}
-                style={styles.input}
-              />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Gmail"
+            disabled={busy}
+            onPress={() => void signInWithGoogle()}
+            style={({ pressed }) => [styles.googleButton, pressed && !busy ? styles.googleButtonPressed : null, busy && styles.buttonDisabled]}
+          >
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : (
+              <>
+                <Ionicons name="logo-google" size={21} color="#FFFFFF" />
+                <Text style={styles.googleButtonText}>Continue with Gmail</Text>
+              </>
             )}
-            <Pressable disabled={busy} onPress={sent ? verifyCode : sendCode} style={styles.button}>
-              {busy ? <ActivityIndicator color="#FFFFFF" /> :
-                <Text style={styles.buttonText}>{sent ? 'Verify email code' : 'Send email code'}</Text>}
-            </Pressable>
-            {sent && <Pressable disabled={busy} onPress={() => { setSent(false); setCode(''); setMessage(''); }}>
-              <Text style={styles.link}>Use a different email</Text>
-            </Pressable>}
-          </>
+          </Pressable>
         )}
-        {!!message && <Text style={styles.message}>{message}</Text>}
-        <Text style={styles.footnote}>Your email is used to secure your MEEi account.</Text>
+        {!!message && <Text accessibilityRole="alert" style={styles.message}>{message}</Text>}
+        <Text style={styles.footnote}>Secure sign-in powered by Google.</Text>
       </View>
     </KeyboardAvoidingView>
   );
@@ -186,15 +183,17 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', padding: 24 },
-  loading: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  loading: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
   panel: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 14 },
   brand: { color: '#258FEA', fontSize: 36, fontWeight: '900', textAlign: 'center', letterSpacing: 2 },
   heading: { color: '#172B3A', fontSize: 23, fontWeight: '800', textAlign: 'center', marginTop: 12 },
-  subheading: { color: '#667887', fontSize: 14, textAlign: 'center', marginBottom: 10 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: '#DCE8F1', borderRadius: 13, paddingHorizontal: 15, color: '#172B3A', backgroundColor: '#FFFFFF' },
-  button: { minHeight: 50, borderRadius: 13, backgroundColor: '#258FEA', alignItems: 'center', justifyContent: 'center' },
+  subheading: { color: '#667887', fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 10 },
+  googleButton: { minHeight: 54, borderRadius: 15, backgroundColor: '#258FEA', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 18 },
+  googleButtonPressed: { opacity: 0.86 },
+  buttonDisabled: { opacity: 0.72 },
+  googleButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  button: { minHeight: 48, minWidth: 150, borderRadius: 13, backgroundColor: '#258FEA', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  link: { color: '#258FEA', textAlign: 'center', fontWeight: '700', padding: 8 },
   message: { color: '#526B7D', fontSize: 12, textAlign: 'center', lineHeight: 18 },
   error: { color: '#B45309', fontSize: 13, textAlign: 'center', lineHeight: 20, padding: 12, backgroundColor: '#FFF7ED', borderRadius: 10 },
   footnote: { color: '#8A98A5', fontSize: 11, textAlign: 'center', marginTop: 12 },
