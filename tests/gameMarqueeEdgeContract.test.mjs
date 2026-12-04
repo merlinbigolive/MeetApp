@@ -34,3 +34,11 @@ test("games marquee Edge Function is configured for its own JWT verification", (
   assert.match(edge, /auth\.getUser\(jwt\)/);
   assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+
+test("new birthday settings use the device timezone unless the user already saved one", () => {
+  assert.match(edge, /time_zone: row\?\.time_zone \|\| null/);
+  const settings = readFileSync(new URL("../GamesBirthdaySettings.tsx", import.meta.url), "utf8");
+  assert.match(settings, /resolvedOptions\(\)\.timeZone/);
+  assert.match(settings, /data\?\.time_zone[\s\S]*detectedZone/);
+});
