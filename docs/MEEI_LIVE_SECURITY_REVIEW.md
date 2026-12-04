@@ -146,3 +146,119 @@ The current `LiveScreen` in `App.tsx` renders the `MEEi Live` heading, `Countrie
 Before implementation, define the authoritative room/session record, designated host and backup/moderator roles, seat/capacity enforcement, participant membership and reconnect behavior, age eligibility, creator controls, reporting/moderation, lifecycle/cleanup, and privacy boundaries. Reuse the existing LiveKit infrastructure only after these controls are specified and tested.
 
 **Implementation status:** review/documentation only. No Live House UI, schema, Edge Function, SQL, or production service was changed.
+
+
+## 15. Authoritative age-verification architecture
+
+This section is a proposed implementation contract, not a claim that these records or services already exist.
+
+### 15.1 Separate age eligibility from ordinary profile data
+
+Use a private, non-client-writable verification record keyed to the authenticated user. Keep it outside the ordinary profile fields exposed to the app wherever practical. The minimum server-side state should represent:
+
+- account/user ID;
+- verification status: `pending`, `approved`, `rejected`, `expired`, or `revoked`;
+- verified age band/outcome sufficient to establish 13+ and 18+ without exposing a full date of birth to Live features;
+- verification method/provider and an opaque provider transaction reference where needed;
+- submitted/decided/verified/expiry/revocation timestamps;
+- reviewer or trusted provider actor and a reason code;
+- immutable audit events for every state transition.
+
+Do not store raw identity documents, selfie images, full date of birth, or biometric templates in the general Live database merely for convenience. If a lawful verification provider or manual process requires evidence retention, keep that evidence in a separately access-controlled system with a defined retention/deletion policy. Live moderators should receive only the minimum eligibility outcome, never identity evidence.
+
+### 15.2 Trusted state transitions only
+
+Clients may request verification and read a minimal status suitable for their own settings screen. They must never be able to set or update approval, verified age, reviewer identity, provider result, expiry, or revocation fields.
+
+Approval must come from a verified provider callback or an authorized reviewer action performed through a server-side function. Validate callback signatures, timestamps, replay/idempotency keys, provider transaction state, and the user-to-transaction binding. Manual review must use the existing explicit RBAC model with scoped Country Admin and India Main Admin authority; a generic legacy `admin` claim or user-editable metadata is not sufficient. Every decision must produce an audit event.
+
+### 15.3 One reusable fail-closed eligibility decision
+
+Define one server-owned eligibility contract used by every Live capability. Its result must be false if any required record is missing, inconsistent, stale, expired, revoked, or unavailable:
+
+- user is authenticated and account is not suspended/disabled;
+- verified age outcome establishes age 13 or older;
+- status is currently `approved`;
+- verified outcome explicitly establishes 18+ for any Live participation;
+- approval has not expired or been revoked;
+- any applicable country/legal restriction and platform safety restriction passes.
+
+The 13+ check is a minimum platform threshold, not permission to enter Live. Under-18 users and adults without approved 18+ verification are denied Live access. Do not implement a creator-self bypass, owner bypass, PK exception, Live House exception, or moderator bypass. If an authorized moderator needs to act, that role does not waive age eligibility to join/watch the room.
+
+The server must derive the subject user ID from the validated Supabase JWT. Never accept a caller-supplied user ID, `is_adult`, `age_verified`, DOB, or role as the authorization subject or proof.
+
+### 15.4 Mandatory enforcement points
+
+Run the eligibility decision server-side, immediately before each protected transition:
+
+1. Creator `start`: before creating a LiveKit room or issuing any publish token.
+2. Creator `activate`: recheck before publishing the discovery/session record.
+3. Viewer `join`: recheck before issuing a subscribe token.
+4. Chat: check on membership creation and every send/read boundary; a Live chat membership is not an age-verification substitute.
+5. PK: check both creator identities on invite, accept, room join/token issue, and any reconnect/rejoin.
+6. Live House: check before seat reservation, room token issue, promotion to speaker/host, and reconnect.
+7. Token renewal/reconnect: recheck eligibility rather than relying on the status at the original join time.
+
+Perform the check against authoritative server-side data, not a profile snapshot cached in the mobile app. For multi-step writes, use a transaction or narrowly scoped server RPC so eligibility cannot be changed between the check and the protected state transition.
+
+### 15.5 Revocation and already-connected participants
+
+Token expiry alone is not a revocation strategy: a participant already connected to a LiveKit room may remain connected after the token used to establish the connection expires. On revocation, expiry, account suspension, or loss of eligibility:
+
+- deny all new tokens, renewals, joins, chat operations, speaker promotions, and PK transitions;
+- promptly remove the affected participant from every active LiveKit room using the server-side room service;
+- end or safely transfer creator/host ownership when the affected user is the host;
+- invalidate server-side chat memberships and seat reservations;
+- reconcile missed removal events through trusted LiveKit webhooks and a periodic server-side consistency check;
+- record the reason and completion/failure state in an audit log, without exposing sensitive verification evidence.
+
+Use a deliberately short token lifetime appropriate to reconnect and renewal behavior, but treat participant removal and server-side rechecks as the enforcement mechanism. If LiveKit removal/reconciliation fails, fail closed for new actions and raise an operational alert; do not silently mark revocation complete.
+
+## 16. Live House backend contract
+
+The exact visible tile name is `Live House`; the stable product identifier is `LiveHouse`. The tile must be connected only after the server-backed room lifecycle exists.
+
+### 16.1 Authoritative records and roles
+
+The backend design should include:
+
+- a Live House room record with immutable ID, stable `LiveHouse` product key, title/description, country/locale, lifecycle status, configured capacity, and timestamps;
+- an active room/session instance with a unique LiveKit room name, owner/host, optional backup host, and current lifecycle version;
+- participant membership rows tied to authenticated user, exact room/session, role, join/leave timestamps, and status;
+- seat reservations and speaker/host assignments enforced atomically on the server;
+- role grants with explicit scope and expiry; room host, backup host, moderator, speaker, and listener must not be inferred from client UI state;
+- append-only audit events for host transfer, role changes, removals, room closure, and moderation actions.
+
+A room may have only one authoritative active session for its stable room identity unless an explicitly designed multi-instance policy is approved. Enforce capacity in a transaction to prevent two concurrent joins from taking the same final seat.
+
+### 16.2 Join, leave, reconnect, and host succession
+
+The server must validate age eligibility, room status, bans/blocks, capacity, and role before creating a membership or issuing a LiveKit token. Reconnect must reuse or safely replace the same user's active membership and must not create duplicate seats. A heartbeat/webhook reconciliation process must expire stale reservations and detect participants who disappeared without a client leave event.
+
+If the host disconnects, use a deterministic, audited succession policy: transfer to an eligible designated backup host when available; otherwise transition the room to a safe paused/ended state. Do not let a client nominate itself as host or change another participant's role.
+
+### 16.3 Privacy, moderation, and reports
+
+Moderation actions must be server-authorized and scoped to the room. Reports should capture the reported room/session and target, reason, reporter, timestamp, and only the minimum necessary contextual evidence. Provide status tracking, reviewer audit, anti-spam/rate limits, appeal handling, and retention limits. Do not add administrator viewing or recording of private video calls. No private-call surveillance is part of this design.
+
+## 17. Security test matrix and release evidence
+
+The implementation is not complete until automated tests demonstrate all of the following:
+
+| Area | Required negative/positive cases |
+|---|---|
+| Age policy | Under 13 denied; 13–17 denied; adult unverified/pending/rejected/expired/revoked denied; verified 18+ allowed only while active |
+| Trust boundary | Client cannot write approval; forged DOB/age flags ignored; forged user ID ignored; invalid/replayed provider callback rejected |
+| Creator | Start denied before room/token creation; activation rechecks; creator-self path cannot bypass |
+| Viewer | Join and reconnect denied without current eligibility; no token issued on gate failure |
+| PK | Both creators independently eligible on invite, accept, join, reconnect; either revocation terminates the battle safely |
+| Chat | No send/read without server-created active membership; direct RPC blocked; foreign/stale/cross-session membership rejected |
+| Live House | Capacity race, duplicate seat, role escalation, host disconnect/succession, stale reservation, reconnect and ended-room cases |
+| Revocation | Existing connected participant is removed; new tokens and writes denied; failed removal is surfaced and retried |
+| Privacy/reporting | No admin media access; report evidence minimized; reviewer scope and appeal/audit controls enforced |
+
+Release evidence must include passing SQL/RPC and Edge Function tests, Android physical-device join/reconnect tests, LiveKit webhook/removal tests, and a reviewed permission/grant matrix. A source-only document review or a successful TypeScript check is not proof that the production policy works.
+
+## 18. Explicit change and implementation boundary
+
+This architecture is documentation only. It does not authorize or perform production Supabase changes. Any future implementation must first be built and tested on an isolated branch/local test database with synthetic users and provider fixtures. Production schema changes, provider setup, verification evidence retention, LiveKit deployment changes, and public Live enablement require separate explicit approval. Opening screen, Gmail/Google OAuth, AuthGate, `index.js`, and production Supabase remain outside scope.
