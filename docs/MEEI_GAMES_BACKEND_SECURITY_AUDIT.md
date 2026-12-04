@@ -155,3 +155,20 @@ Still not authorized or completed:
 - No Gmail/Google OAuth, opening screen, or production authentication code was changed.
 - No Android APK/build verification has been performed for this isolated branch.
 - CORS allow-origin policy, request-size limits, broader abuse throttling, and the protected MEEi `main_admin` / country-scoped `country_admin` role-assignment model remain review/implementation gates before activation.
+
+
+## Verification update — 2026-12-04 (request hardening and app checks)
+
+- Run #91 completed successfully on isolated branch commit `404622bff7a82b3dc5e1e93e71e469f612d3028c`: **72 Node/PostgreSQL tests passed, 0 failed** and **10 Deno Chess engine tests passed**.
+- Run #95 completed successfully on commit `cda18d2f1cd26897f47b4dc3855b084cf210d6ed`, including the Expo/React Native app TypeScript check (`npx tsc --noEmit`).
+- Added a shared 16 KiB bounded JSON reader to all four Games Edge Functions. It enforces the limit against both declared Content-Length and streamed bytes, rejects malformed/non-object JSON, and returns explicit 400/413 responses. Five Node tests cover these cases.
+- Games room snapshot/chat fallback polling and waiting-queue retry intervals were reduced from approximately 1.8/2.2 seconds to 5 seconds. Realtime broadcast notifications still trigger immediate canonical snapshot refreshes; polling remains a fallback.
+- Added server-side enforcement of the approved Games chat emoji set: `😁😍🥳🤪😡🤬🧐👋`. Unapproved pictographs, flags, skin-tone modifiers, and keycap emoji are rejected. Unit tests cover allowed emoji, rejected emoji, and ordinary text/numbers.
+- Added Deno type-checking of all four Games Edge Functions to CI. The first type-check exposed a dynamic Supabase RPC client typing issue and a missing JSDoc input property in the matchmaking selector; the source has been corrected and the latest CI reruns are pending. Do not count those checks as passed until a successful run is recorded.
+
+Remaining activation gates:
+- Broader abuse throttling for matchmaking and game actions is still required; the existing chat limit is five messages per sender per ten seconds.
+- Wildcard CORS remains in the draft endpoints. This does not replace JWT authentication; before adding browser clients, configure an explicit trusted-origin allowlist. Native Android calls do not rely on browser CORS.
+- The protected `main_admin` / country-scoped `country_admin` assignment model is not implemented; marquee administration stays fail-closed.
+- Android build/APK verification has not been performed on this isolated branch.
+- PR #28 remains Draft/Open/unmerged. No production Supabase migration, Edge Function deployment, Gmail/OAuth change, or opening-screen change has been performed.
