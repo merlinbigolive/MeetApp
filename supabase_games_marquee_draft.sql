@@ -215,7 +215,7 @@ begin
   if p_actor_user_id is null or not exists (
     select 1 from auth.users u
     where u.id = p_actor_user_id
-      and coalesce(u.raw_app_meta_data ->> 'meei_role', '') in ('admin', 'super_admin')
+      and false /* FAIL CLOSED: wire protected private.verification_admin_assignments main_admin/country_admin lookup before enabling. */
   ) then
     raise exception 'Admin access required' using errcode = '42501';
   end if;
@@ -253,7 +253,7 @@ begin
   if p_actor_user_id is null or not exists (
     select 1 from auth.users u
     where u.id = p_actor_user_id
-      and coalesce(u.raw_app_meta_data ->> 'meei_role', '') in ('admin', 'super_admin')
+      and false /* FAIL CLOSED: wire protected private.verification_admin_assignments main_admin/country_admin lookup before enabling. */
   ) then
     raise exception 'Admin access required' using errcode = '42501';
   end if;
@@ -321,7 +321,7 @@ begin
   if p_actor_user_id is null or not exists (
     select 1 from auth.users u
     where u.id = p_actor_user_id
-      and coalesce(u.raw_app_meta_data ->> 'meei_role', '') in ('admin', 'super_admin')
+      and false /* FAIL CLOSED: wire protected private.verification_admin_assignments main_admin/country_admin lookup before enabling. */
   ) then
     raise exception 'Admin access required' using errcode = '42501';
   end if;
