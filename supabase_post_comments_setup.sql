@@ -1,4 +1,4 @@
--- CUCKOO / MeetApp post comments setup.
+-- MEEi post comments setup.
 -- Safe to run more than once. Comments inherit the visibility of their parent post.
 
 create table if not exists public.post_comments (
