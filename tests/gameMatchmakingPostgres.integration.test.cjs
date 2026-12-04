@@ -173,6 +173,14 @@ test('game matchmaking queue and match creation are private and transaction-safe
       /permission denied/i,
     );
     await assert.rejects(
+      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select public.games_set_matchmaking_profile('${M1}', 'male', true);`),
+      /permission denied/i,
+    );
+    await assert.rejects(
+      psql(`set role authenticated; select set_config('request.jwt.claim.role','authenticated',false); select * from public.games_get_my_matchmaking_profile('${M1}');`),
+      /permission denied/i,
+    );
+    await assert.rejects(
       psql(`set role authenticated; select count(*) from private.game_matchmaking_queue;`),
       /permission denied/i,
     );
