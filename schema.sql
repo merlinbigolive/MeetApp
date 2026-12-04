@@ -73,7 +73,7 @@ alter table public.verification_plans enable row level security;
 alter table public.subscriptions enable row level security;
 
 
--- USay security policies (safe to re-run).
+-- MEEi security policies (safe to re-run).
 -- Profiles: signed-in users can discover public profiles; private profiles are
 -- visible only to their owner and approved followers.
 drop policy if exists "profiles_read_visible" on public.profiles;
