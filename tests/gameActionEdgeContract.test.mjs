@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const edge = readFileSync(new URL("../supabase/functions/games-action/index.ts", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase_games_multiplayer_runtime_draft.sql", import.meta.url), "utf8");
+const matchmakingSql = readFileSync(new URL("../supabase_games_multiplayer_draft.sql", import.meta.url), "utf8");
+const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
+const roomUi = readFileSync(new URL("../GamesMultiplayerRoom.tsx", import.meta.url), "utf8");
+const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+
+test("game action verifies the Supabase JWT and derives identity from the verified user", () => {
+  assert.match(edge, /auth\.getUser\(jwt\)/);
+  assert.match(edge, /const userId = authData\.user\.id/);
+  assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(edge, /body\.user_id|body\.username/);
+});
+
+test("Chess moves are validated by chess.js on the server, not accepted as client board state", () => {
+  assert.match(edge, /npm:chess\.js/);
+  assert.match(edge, /chess\.move\(/);
+  assert.match(edge, /chess\.isGameOver\(\)/);
+  assert.match(edge, /That is not a legal chess move/);
+  assert.doesNotMatch(edge, /body\.fen|body\.state/);
+});
+
+test("Ludo actions use the server rules module and server-side random dice", () => {
+  assert.match(edge, /applyLudoAction/);
+  assert.match(readFileSync(new URL("../supabase/functions/_shared/game-ludo.mjs", import.meta.url), "utf8"), /crypto\.getRandomValues/);
+  assert.match(edge, /token_index/);
+});
+
+test("room state updates use expected-version locking and append-only move records", () => {
+  assert.match(sql, /for update/i);
+  assert.match(sql, /state_version <> p_expected_version/i);
+  assert.match(sql, /insert into private\.game_moves/i);
+  assert.match(sql, /revoke all on function public\.games_apply_action[\s\S]*from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\.games_apply_action[\s\S]*to service_role/i);
+});
+
+
+
+test("Games page is wired into the existing app navigation and room modal", () => {
+  assert.match(app, /import GamesScreen from '\.\/GamesScreen'/);
+  assert.match(app, /import GamesMultiplayerRoom from '\.\/GamesMultiplayerRoom'/);
+  assert.match(app, /tab === 'Games' \? <GamesScreen/);
+  assert.match(app, /'Live','Games'/);
+  assert.match(app, /<GamesMultiplayerRoom game=\{activeGame\}/);
+});
+
+test("Ludo token controls use server-computed legal moves", () => {
+  assert.match(roomUi, /state\.legalMoves\.includes\(token\)/);
+  assert.match(roomUi, /legalMoves\)\s*\|\|\s*!state\.legalMoves\.includes/);
+});
+
+test("Chess UI distinguishes piece colours and offers all four promotion choices", () => {
+  assert.match(roomUi, /WHITE_CHESS_PIECES/);
+  assert.match(roomUi, /promotionMove/);
+  assert.match(roomUi, /value: "q".*value: "r".*value: "b".*value: "n"/s);
+});
+
+test("Games chat exposes only the approved quick-reaction emoji set", () => {
+  assert.match(roomUi, /GAME_CHAT_EMOJIS = \["😁", "😍", "🥳", "🤪", "😡", "🤬", "🧐", "👋"\]/);
+});
+
+test("matchmaking retries cannot overlap queue cancellation", () => {
+  assert.match(roomUi, /joiningRef\.current/);
+  assert.match(roomUi, /cancelRequestedRef\.current/);
+  assert.match(roomUi, /Never race a queue cancellation/);
+});
+
+
+test("Games chat rate limiting is serialized per sender before counting messages", () => {
+  assert.match(matchmakingSql, /pg_advisory_xact_lock\(hashtextextended\(p_user_id::text \|\| ':game-chat', 0\)\)[\s\S]*select count\(\*\)::integer into v_recent_count[\s\S]*v_recent_count >= 5[\s\S]*interval '10 seconds'/i);
+});
+
+test("the games action endpoint explicitly verifies its bearer token", () => {
+  assert.match(config, /\[functions\.games-action\]\s+verify_jwt = true/);
+  assert.match(edge, /auth\.getUser\(jwt\)/);
+});

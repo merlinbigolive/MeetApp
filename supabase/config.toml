@@ -3,3 +3,16 @@ verify_jwt = false
 
 [functions.livekit-control]
 verify_jwt = false
+
+# Games endpoints require gateway JWT validation and handler-level auth.getUser checks.
+[functions.games-matchmaking]
+verify_jwt = true
+
+[functions.games-chat]
+verify_jwt = true
+
+[functions.games-marquee]
+verify_jwt = true
+
+[functions.games-action]
+verify_jwt = true
