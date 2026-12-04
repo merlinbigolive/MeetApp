@@ -55,6 +55,15 @@ Deno.test("Chess detects stalemate as a completed draw", () => {
   assertEquals(next.draw, true);
 });
 
+
+Deno.test("Chess detects the fifty-move rule as a completed draw", () => {
+  const beforeDraw = state("7k/8/8/8/8/8/8/R6K w - - 99 50");
+  const next = applyChessAction(beforeDraw, "white-player", { type: "move", from: "a1", to: "a2" });
+  assertEquals(next.status, "completed");
+  assertEquals(next.winnerUserId, null);
+  assertEquals(next.draw, true);
+});
+
 Deno.test("Chess detects insufficient-material draws after a legal move", () => {
   const beforeDraw = state("7k/8/5B2/8/3r4/8/8/7K w - - 0 1");
   const next = applyChessAction(beforeDraw, "white-player", { type: "move", from: "f6", to: "d4" });
