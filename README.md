@@ -1,4 +1,4 @@
-# Meetapp — Phase 1 starter
+# MEEi — app foundation
 
 Cross-platform React Native + Expo foundation for Android and iOS.
 
