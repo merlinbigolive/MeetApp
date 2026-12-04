@@ -190,6 +190,7 @@ begin
     raise exception 'Service role required' using errcode = '42501';
   end if;
   if p_user_id is null
+     or p_action_key is null
      or p_action_key not in ('queue_join', 'game_action')
      or p_limit is null or p_limit < 1 or p_limit > 1000
      or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 3600 then
