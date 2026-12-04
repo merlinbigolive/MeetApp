@@ -9,8 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test --test-concurrency=1 tests/*.test.cjs tests/*.test.mjs",
-    "test:unit": "node --test tests/*.test.cjs tests/*.test.mjs"
+    "test:unit": "node --test --test-concurrency=1 tests/*.test.cjs tests/*.test.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
