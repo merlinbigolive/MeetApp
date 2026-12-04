@@ -5,7 +5,7 @@ import { selectFairMatch } from "../_shared/game-matchmaking.mjs";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const fallbackAfterMsRaw = Deno.env.get("GAMES_MATCHMAKING_FALLBACK_MS") || "";
+const fallbackAfterMsRaw = Deno.env.get("GAMES_MATCHMAKING_FALLBACK_MS") ?? "30000";
 
 const corsHeaders = getGameCorsHeaders(Deno.env.get("GAMES_ALLOWED_ORIGIN") || "");
 
