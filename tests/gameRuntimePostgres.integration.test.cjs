@@ -94,12 +94,12 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
   });
 
   await t.test('expected state version prevents stale moves and every accepted action is appended', async () => {
-    const snapshot = JSON.parse(lastLine(await psql(asService(`select public.games_get_room_snapshot('${P1}', '${LUDO_ROOM}');`))));
+    const snapshot = JSON.parse(lastLine(await psql(asService(`select public.games_get_room_snapshot('${P6}', '${CHESS_ROOM}');`))));
     const nextState = { ...snapshot.state, dice: 6 };
     const nextJson = JSON.stringify(nextState).replace(/'/g, "''");
     const accepted = await psql(asService(`
       select public.games_apply_action(
-        '${P1}', '${LUDO_ROOM}', ${snapshot.state_version},
+        '${P6}', '${CHESS_ROOM}', ${snapshot.state_version},
         '{"type":"roll"}'::jsonb,
         '${nextJson}'::jsonb
       );
@@ -142,12 +142,12 @@ test('game runtime RPCs initialize rooms, serialize moves, and protect private R
         v_version bigint;
         v_state jsonb;
       begin
-        for i in 1..29 loop
+        for i in 1..30 loop
           select state_version, state into v_version, v_state
           from private.game_rooms where id = '${LUDO_ROOM}';
           v_state := v_state || jsonb_build_object('dice', (i % 6) + 1);
           perform public.games_apply_action(
-            '${P1}', '${LUDO_ROOM}', v_version,
+            '${P6}', '${CHESS_ROOM}', v_version,
             jsonb_build_object('type', 'roll'), v_state
           );
         end loop;
