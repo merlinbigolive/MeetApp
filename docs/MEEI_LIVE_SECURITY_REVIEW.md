@@ -644,3 +644,33 @@ Required design before implementation:
 - Provide a user-visible completion result and an internal exception queue for failed provider/storage cleanup. Make every step idempotent and auditable.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+
+## 37. Global account blocks versus already-connected Live participants and viewer-profile scope
+
+Reviewed the global account-block helper and mutation RPCs, the latest Live entry/chat/viewer-profile RPC definitions, the LiveKit control actions, the current Live viewer-profile UI call site, and the relevant permission-hardening migration.
+
+Confirmed controls:
+
+- `public.is_blocked_for_current_user(other_user_id)` checks `user_blocks` in both directions, so a block in either direction is treated as a relationship block by callers that invoke the helper.
+- `block_user(target_user_id)` derives the blocker from `auth.uid()`, rejects self-blocks/nonexistent accounts, inserts the block, and removes follow relationships in both directions. Direct client mutation of `user_blocks` is revoked.
+- The global-block integration applies the helper to Live entry checks, chat sending/reading, and creator-side viewer-profile lookup. New viewer token issuance calls `check_live_entry` before issuing a viewer token.
+- The viewer-profile RPC is authenticated-only and requires the caller to own a currently live session. The UI calls it from the creator's viewer/chat profile action.
+
+Gaps and risks:
+
+1. **A global block does not actively evict an already-connected Live participant.** `block_user` only writes the block and removes follow rows; it does not notify the LiveKit control service, remove a participant from an active room, revoke their already-issued token, or enqueue a durable removal job. The Live entry check is performed before a new viewer token is issued, but an already-connected participant can continue receiving the room's media until the provider connection is removed or otherwise expires. A six-hour token lifetime is not an immediate revocation mechanism.
+2. **Block state changes are not shown as a durable LiveKit reconciliation event.** No transactional outbox/event or verified webhook path was found that turns a new global block into removal from every room involving either account. A best-effort client refresh is not sufficient because either account may be offline and the participant may remain connected.
+3. **The viewer-profile RPC validates the creator/session relationship but does not validate that `target_viewer_id` is actually a participant in that session, has an active chat membership, or authored a message in that room.** A caller who owns any active Live session and can invoke the authenticated RPC can supply another profile UUID directly. The returned fields include username, display name, bio, and avatar storage path. The normal UI passes a viewer ID selected from Live UI, but client-side call-site behavior is not a server authorization boundary.
+4. **Private-profile visibility is not independently enforced in this RPC.** The function returns the profile fields after its Live creator check and block check; it does not verify the target's profile privacy/follow relationship or narrow the response to the minimum needed for room moderation. RLS does not protect against an over-broad SECURITY DEFINER function's own query.
+5. **Global blocking, creator Live blocking, kickout, and temporary mute are separate policy layers.** Their precedence and expected behavior for both parties should be explicit, especially when a block is created while the accounts share an active Live or PK room.
+
+Required design before implementation:
+
+- Make global block creation a server-owned event/outbox transaction. A worker/reconciler must find all active rooms in which either account is present, remove the blocked relationship's participant(s) according to the product's bidirectional-block policy, invalidate chat memberships/seats, and record retryable provider-cleanup state. Do not claim the block is fully enforced until provider removal is confirmed; expose a safe pending state if necessary.
+- Recheck block state on token renewal/reconnect and every privileged Live/PK/chat action. Keep short-lived credentials as defense in depth, but do not use token expiry as the only revocation control.
+- Restrict `get_live_viewer_profile` to an authenticated creator of the exact active session and a target proven to be a current room participant or valid room member/message sender. Derive or verify participant identity server-side rather than trusting a client-supplied UUID. Apply the intended public/private profile policy and return only fields required by the moderation UI.
+- Add tests for block-before-join, block-during-viewing, block while either account is creator, simultaneous block/unblock and reconnect, both directions of block, provider removal timeout/retry, PK rooms, chat memberships, arbitrary profile UUID probing, nonparticipant target, private profile, and cross-session target.
+- Preserve an auditable distinction between the user's block action, platform enforcement decision, provider removal attempt, and successful removal confirmation.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
