@@ -190,7 +190,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
       /Game request rate limit exceeded/i,
     );
     const left = await psql(asService(`select public.games_queue_leave('${RATE_LIMIT_USER}', 'chess');`));
-    assert.equal(lastLine(left), 't');
+    assert.equal(left.stdout.trim().split(/\r?\n/).at(-1), 't');
   });
 
   await t.test('a player already seated in an active Ludo room cannot enter the Chess queue', async () => {
