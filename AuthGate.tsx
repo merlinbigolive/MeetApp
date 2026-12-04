@@ -4,11 +4,13 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
+import type { GmailSignInResult } from './src/types/opening';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export interface AuthLoginScreenProps {
-  onGmailPress: () => Promise<void>;
+  onGmailPress: () => Promise<GmailSignInResult>;
+  onClearAuthError: () => void;
   isAuthenticating: boolean;
   authError: string | null;
 }
@@ -91,9 +93,9 @@ export default function AuthGate({ children, renderLogin }: AuthGateProps) {
     return () => { active = false; };
   }, [session, profileAttempt]);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (): Promise<GmailSignInResult> => {
     const client = supabase;
-    if (!client || busy) return;
+    if (!client || busy) return { success: false, errorMessage: 'Unable to sign in with Gmail right now. Please try again.' };
     setBusy(true);
     setMessage('');
     try {
@@ -108,7 +110,7 @@ export default function AuthGate({ children, renderLogin }: AuthGateProps) {
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (result.type === 'cancel' || result.type === 'dismiss') {
         setMessage('Google sign-in was cancelled. You can try again.');
-        return;
+        return { success: false, errorMessage: 'Google sign-in was cancelled.' };
       }
       if (result.type !== 'success' || !result.url) {
         throw new Error('Google sign-in did not return to MEEi. Please try again.');
@@ -126,8 +128,10 @@ export default function AuthGate({ children, renderLogin }: AuthGateProps) {
       }
       const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
+      return { success: true };
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.');
+      return { success: false, errorMessage: error instanceof Error ? error.message : undefined };
     } finally {
       setBusy(false);
     }
@@ -156,6 +160,7 @@ export default function AuthGate({ children, renderLogin }: AuthGateProps) {
 
   return <>{renderLogin({
     onGmailPress: signInWithGoogle,
+    onClearAuthError: () => setMessage(''),
     isAuthenticating: busy,
     authError: !supabase
       ? 'Supabase is not configured. Add the existing Expo Supabase URL and anon key to the build environment.'
