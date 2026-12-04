@@ -1,4 +1,4 @@
--- CUCKOO / USay personal-to-professional-business account conversion.
+-- MEEi personal-to-professional business account conversion.
 -- Run once in the Supabase SQL Editor. Safe to re-run.
 
 alter table public.profiles
