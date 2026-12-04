@@ -7,11 +7,12 @@ const opening = readFileSync(join(__dirname, '..', 'MEEiOpeningScreen.tsx'), 'ut
 const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
 
 test('MEEi opening screen uses the approved full blue background and white branding', () => {
-  assert.match(opening, /background:\s*'#2563EB'/);
+  assert.match(opening, /background:\s*'#1DA1F2'/);
   assert.match(opening, /MEEi/);
-  assert.match(opening, /Social, Live, Gossip, Fun/);
+  assert.match(opening, /Social, Live, Fun/);
   assert.match(opening, /color:\s*COLORS\.white/);
-  assert.match(opening, /fontFamily:\s*'serif'/);
+  assert.match(opening, /gradientBottom:\s*'#0A66C2'/);
+  assert.match(opening, /LinearGradient/);
   assert.match(opening, /letterSpacing:\s*2\.8/);
 });
 
@@ -19,6 +20,7 @@ test('Gmail CTA is directly after the tagline and uses the multicolour Gmail mar
   const taglineIndex = opening.indexOf('Social, Live, Gossip, Fun');
   const buttonIndex = opening.indexOf('styles.buttonAnimation');
   assert.ok(taglineIndex >= 0 && buttonIndex > taglineIndex);
+  assert.match(opening, /marginTop: 14/);
   assert.match(opening, /Continue With Gmail/);
   assert.match(opening, /#4285F4/);
   assert.match(opening, /#EA4335/);
