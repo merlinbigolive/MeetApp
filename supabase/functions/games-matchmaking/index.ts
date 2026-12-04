@@ -207,6 +207,9 @@ Deno.serve(async (request) => {
     });
   } catch (error) {
     console.error("Game matchmaking request failed:", error);
+    if (error && typeof error === "object" && "code" in error && error.code === "P0001" && "message" in error && /rate limit/i.test(String(error.message))) {
+      return json({ error: "Too many matchmaking requests. Please wait before trying again." }, 429);
+    }
     return json({ error: "Matchmaking failed. Please try again." }, 500);
   }
 });
