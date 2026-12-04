@@ -115,3 +115,34 @@ A follow-up review of `LiveBroadcastModal.tsx`, `supabase/functions/livekit-cont
 5. Cover direct RPC attempts, cross-session membership replay, guessed/foreign membership IDs, reconnect, abrupt disconnect, stale membership, ended session, kickout/block/mute, creator chat, and PK transitions in automated tests.
 
 **Implementation status:** design findings only. No SQL, Edge Function, application code, production Supabase object, deployment, or merge was changed in this follow-up. Do not treat the current membership cursor as a trusted room-presence proof until the issuance and send paths are corrected.
+
+
+## 12. Creator start/activation and age-gate verification
+
+A direct review of the current `livekit-control/index.ts` confirms that both creator lifecycle actions need the same authoritative eligibility check:
+
+- `start` creates a LiveKit room and issues a creator-publish token after validating the title/country and existing-session state. No age-verification or 18+ approval check appears before room creation/token issuance.
+- `activate` checks that the creator is present and publishing a camera track, then inserts the Live session. It does not check an authoritative age-verification/adult-approval state.
+- Viewer `join` calls `check_live_entry` before issuing a viewer token, but the reviewed `check_live_entry(uuid)` function checks username, session liveness, blocks and kickouts—not age or adult verification.
+- PK invite/accept paths depend on the same incomplete entry checks and therefore do not establish an independent age gate for both creators.
+
+**Required policy:** account age of at least 13 is necessary for Live eligibility; only users with approved 18+ age verification may enter, watch, host, or join Live. This must be enforced server-side before creator token issuance, activation, viewer token issuance, and both sides of PK. Unknown, pending, rejected, expired, or unavailable verification state must fail closed. A UI date-of-birth field or client claim is not authoritative verification.
+
+**Implementation status:** no age-verification workflow or schema has been added by this review. The current reviewed Live paths do not enforce the required policy.
+
+## 13. Reporting scope — existing post reports are not Live reports
+
+The repository does contain a post-report workflow:
+
+- `post_reports` stores reports against `posts`, with reasons such as spam, harassment, hate, violence, nudity, scam, copyright, and other.
+- The reviewed admin queue migration adds reviewer, review timestamp, moderation note, and an admin-only review RPC using a server-managed JWT `app_metadata.meei_role` claim.
+
+That is useful for post moderation, but it is not evidence of a Live-room/user/stream reporting workflow. In the reviewed repository tree, no Live-specific report table, Live report RPC, or corresponding Live report queue was found. The required Live report flow remains unestablished by this review: report target and reason, minimized evidence handling, authorized reviewer actions, status/audit trail, anti-abuse controls, and an appeal path still need an explicit design and tests. Private video calls must not be exposed to admin monitoring as a substitute for user reports or privacy-respecting moderation.
+
+## 14. Live House remains a product/backend integration gap
+
+The current `LiveScreen` in `App.tsx` renders the `MEEi Live` heading, `Countries & regions`, and `Trending` creator discovery. No `Live House` tile or `LiveHouse` ID is present in that screen. The reviewed repository tree also contains no dedicated Live House session/room implementation. The required top tile should be labelled exactly `Live House`, with ID `LiveHouse`; it must not be represented by a non-functional placeholder.
+
+Before implementation, define the authoritative room/session record, designated host and backup/moderator roles, seat/capacity enforcement, participant membership and reconnect behavior, age eligibility, creator controls, reporting/moderation, lifecycle/cleanup, and privacy boundaries. Reuse the existing LiveKit infrastructure only after these controls are specified and tested.
+
+**Implementation status:** review/documentation only. No Live House UI, schema, Edge Function, SQL, or production service was changed.
