@@ -16,6 +16,7 @@ const F2 = '20000000-0000-4000-8000-000000000004';
 const M3 = '20000000-0000-4000-8000-000000000005';
 const M4 = '20000000-0000-4000-8000-000000000006';
 const U1 = '20000000-0000-4000-8000-000000000007';
+const RATE_LIMIT_USER = '20000000-0000-4000-8000-000000000008';
 
 async function psql(sql, options = {}) {
   const args = ['-X', '-v', 'ON_ERROR_STOP=1', '--dbname', databaseUrl];
@@ -38,7 +39,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
   await psql('', { file: schemaPath });
   await psql(`
     insert into auth.users(id) values
-      ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}'), ('${U1}')
+      ('${M1}'), ('${M2}'), ('${F1}'), ('${F2}'), ('${M3}'), ('${M4}'), ('${U1}'), ('${RATE_LIMIT_USER}')
     on conflict (id) do nothing;
     insert into public.profiles(id, username, display_name) values
       ('${M1}', 'male_one', 'Male One'), ('${M2}', 'male_two', 'Male Two'),
@@ -177,6 +178,20 @@ test('game matchmaking queue and match creation are private and transaction-safe
     );
   });
 
+
+
+  await t.test('server-side queue join rate limit blocks rapid retry abuse', async () => {
+    const repeatedJoins = Array.from({ length: 15 }, () =>
+      `select public.games_queue_join('${RATE_LIMIT_USER}', 'chess');`
+    ).join("\\n");
+    await psql(asService(repeatedJoins));
+    await assert.rejects(
+      psql(asService(`select public.games_queue_join('${RATE_LIMIT_USER}', 'chess');`)),
+      /Game request rate limit exceeded/i,
+    );
+    const left = await psql(asService(`select public.games_queue_leave('${RATE_LIMIT_USER}', 'chess');`));
+    assert.equal(lastLine(left), 't');
+  });
 
   await t.test('a player already seated in an active Ludo room cannot enter the Chess queue', async () => {
     await assert.rejects(
