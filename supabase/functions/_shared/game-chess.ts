@@ -1,4 +1,4 @@
-import { Chess } from "npm:chess.js@1.4.0";
+import { Chess, type Square } from "npm:chess.js@1.4.0";
 
 export type ChessGameState = {
   game: "chess";
@@ -18,6 +18,9 @@ export function applyChessAction(
   if (action.type !== "move" || typeof action.from !== "string" || typeof action.to !== "string") {
     throw new Error("Choose a valid chess move.");
   }
+  if (!/^[a-h][1-8]$/.test(action.from) || !/^[a-h][1-8]$/.test(action.to)) {
+    throw new Error("That is not a legal chess move.");
+  }
   const players = Array.isArray(stateInput.players) ? stateInput.players as Array<Record<string, unknown>> : [];
   const chess = new Chess(String(stateInput.fen || ""));
   const color = chess.turn();
@@ -29,7 +32,7 @@ export function applyChessAction(
   if (action.promotion !== undefined && !validPromotion) {
     throw new Error("Choose a valid promotion piece.");
   }
-  const candidate = chess.moves({ square: action.from, verbose: true })
+  const candidate = chess.moves({ square: action.from as Square, verbose: true })
     .find((available: { to: string; flags: string }) => available.to === action.to);
   if (!candidate) throw new Error("That is not a legal chess move.");
   if (candidate.flags.includes("p") && !validPromotion) {
@@ -39,8 +42,8 @@ export function applyChessAction(
   let move;
   try {
     move = chess.move({
-      from: action.from,
-      to: action.to,
+      from: action.from as Square,
+      to: action.to as Square,
       ...(validPromotion ? { promotion: action.promotion as "q" | "r" | "b" | "n" } : {}),
     });
   } catch {
