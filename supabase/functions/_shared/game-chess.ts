@@ -1,5 +1,7 @@
 import { Chess, type Square } from "npm:chess.js@1.4.0";
 
+const positionKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
+
 export type ChessGameState = {
   game: "chess";
   status: "active" | "completed";
@@ -7,6 +9,7 @@ export type ChessGameState = {
   turn: "w" | "b";
   winnerUserId: string | null;
   draw: boolean;
+  positionHistory: string[];
   players: Array<Record<string, unknown>>;
 };
 
@@ -24,6 +27,11 @@ export function applyChessAction(
   const players = Array.isArray(stateInput.players) ? stateInput.players as Array<Record<string, unknown>> : [];
   const chess = new Chess(String(stateInput.fen || ""));
   const color = chess.turn();
+  const currentPosition = positionKey(chess.fen());
+  const positionHistory = Array.isArray(stateInput.positionHistory)
+    ? stateInput.positionHistory.filter((value): value is string => typeof value === "string").slice()
+    : [];
+  if (positionHistory[positionHistory.length - 1] !== currentPosition) positionHistory.push(currentPosition);
   const currentPlayer = players.find(player => player.color === (color === "w" ? "white" : "black"));
   if (!currentPlayer || currentPlayer.userId !== actorUserId) throw new Error("It is not your turn.");
 
@@ -51,8 +59,11 @@ export function applyChessAction(
   }
   if (!move) throw new Error("That is not a legal chess move.");
 
-  const isOver = chess.isGameOver();
+  const nextPosition = positionKey(chess.fen());
+  positionHistory.push(nextPosition);
+  const threefoldRepetition = positionHistory.filter(value => value === nextPosition).length >= 3;
   const checkmate = chess.isCheckmate();
+  const isOver = chess.isGameOver() || threefoldRepetition;
   return {
     game: "chess",
     status: isOver ? "completed" : "active",
@@ -60,6 +71,7 @@ export function applyChessAction(
     turn: chess.turn(),
     winnerUserId: checkmate ? actorUserId : null,
     draw: isOver && !checkmate,
+    positionHistory,
     players,
   };
 }
