@@ -1,4 +1,4 @@
-# USay Supabase setup
+# MEEi Supabase setup
 
 The app code reads only these Expo public environment variables:
 
@@ -9,7 +9,7 @@ Do not add a Supabase account password, database password, or `service_role` key
 
 ## 1. Apply the database schema
 
-1. Open the USay Supabase project.
+1. Open the MEEi Supabase project.
 2. Open **SQL Editor** and create a new query.
 3. Copy the complete contents of `schema.sql` from this repository.
 4. Run it once and confirm that it completes without an error.
@@ -29,7 +29,7 @@ Never use the Supabase `service_role` key in an Expo variable beginning with `EX
 
 ## 3. Configure email OTP
 
-The USay login screen asks for a six-digit email code. In Supabase, open **Authentication → Email Templates** and ensure the email OTP template includes `{{ .Token }}` so the user receives a code (not only a magic-link button).
+The MEEi login screen asks for a six-digit email code. In Supabase, open **Authentication → Email Templates** and ensure the email OTP template includes `{{ .Token }}` so the user receives a code (not only a magic-link button).
 
 Also check **Authentication → Providers → Email** and make sure email sign-in is enabled.
 
@@ -37,7 +37,7 @@ Also check **Authentication → Providers → Email** and make sure email sign-i
 
 After the environment variables are saved and a new preview APK is built:
 
-1. Open USay and enter an email address.
+1. Open MEEi and enter an email address.
 2. Enter the six-digit code received by email.
 3. Confirm the app opens the profile screen.
 4. Edit the profile and save it.
