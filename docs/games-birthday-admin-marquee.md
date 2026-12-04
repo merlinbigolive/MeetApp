@@ -30,10 +30,17 @@ Display one premium horizontal scrolling announcement strip immediately above th
 
 ## Implementation status
 - `GamesScreen.tsx` renders the ticker above both boards and requests the selected game's feed from the `games-marquee` Edge Function every 30 seconds. Birthday usernames are bold and country flags are included.
-- `GamesBirthdaySettings.tsx` lets a signed-in user set their date and explicitly opt in/out. Only birthday month and day are stored in a private table; the birth year is never collected or stored.
-- `GamesMarqueeAdminPanel.tsx` provides admin-only create, edit, publish, pause/resume and delete controls for plain-text announcements scoped to Ludo, Chess or both.
-- Admin visibility in the app uses server-managed `app_metadata.meei_role`; the Edge Function verifies the user JWT and the SQL admin RPCs independently check the stored app metadata. The app currently has no general-purpose Admin Dashboard, so this Games Marquee panel is reachable from the Games page by authorized admins.
+- `GamesBirthdaySettings.tsx` is a draft settings component, but the Games page currently labels birthday settings as coming soon; it is not connected as an active user control. The SQL stores only birthday month/day, never a birth year.
+- `GamesMarqueeAdminPanel.tsx` is a draft admin UI component and is not reachable from the Games page. Admin access is deliberately fail-closed in both the Edge Function and SQL (`isAdmin` always denies; SQL checks `and false`). Do not treat legacy JWT claims or `app_metadata.meei_role` as authorization.
+- The protected `main_admin` / country-scoped RBAC table and audit authorization still need to be designed, implemented, and verified before admin publishing can be enabled.
 - `supabase_games_marquee_draft.sql` contains the private birthday storage, feed and admin RPCs. `supabase/functions/games-marquee/index.ts` implements the authenticated API. Neither is deployed or applied to production.
 - Automated helper, Edge Function contract and PostgreSQL integration tests have been added. CI must pass before calling this implementation verified.
 - The UI will show a neutral ticker message until the Edge Function and SQL draft are deployed together.
 - No production Supabase schema changes or deployment are authorized by this draft.
+
+
+### Edge Function CORS policy
+- Games Edge Functions do not use wildcard CORS.
+- Native Android requests without an `Origin` header continue to use the authenticated endpoints normally.
+- Browser access is opt-in through the exact `GAMES_ALLOWED_ORIGIN` environment value (one complete HTTP(S) origin, with no path or trailing slash). If it is unset or invalid, no browser origin is allowed.
+- Configure a real, approved web origin before enabling browser-based Games clients. Do not guess or use a wildcard origin.
