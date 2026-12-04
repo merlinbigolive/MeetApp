@@ -1,3 +1,4 @@
+import { readGameJsonBody } from "../_shared/game-http.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { selectFairMatch } from "../_shared/game-matchmaking.mjs";
 
@@ -53,7 +54,9 @@ Deno.serve(async (request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const body = await request.json();
+    const parsedBody = await readGameJsonBody(request);
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
+    const body = parsedBody.body;
     const action = String(body?.action || "");
 
     if (action === "get_preferences") {
