@@ -35,7 +35,7 @@ type ChatThread = { id: string; user_one_id: string; user_two_id: string; update
 const LONG_VIDEOS_PUBLIC_ENABLED = false; // Keep the completed Long Videos experience private until monetization is ready.
 
 const MEEI_SOUND_FILE = 'cuckoo_default_natural.wav';
-const MEEI_SOUND_CHANNEL = 'messages-cuckoo-sound';
+const MEEI_SOUND_CHANNEL = 'messages-meei-sound';
 const SILENT_MESSAGE_CHANNEL = 'messages-silent';
 const NOTIFICATION_SOUND_KEY = '@cuckoo/message_notification_sound';
 
