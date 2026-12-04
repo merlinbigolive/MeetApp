@@ -88,7 +88,7 @@ Deno.serve(async (request) => {
     // Notification only; clients must fetch the canonical snapshot after this event.
     const stateVersion = applied.data?.state_version;
     try {
-      await admin.channel(`game-room:${body.room_id}`).send({
+      await admin.channel(`game-room:${body.room_id}`, { config: { private: true } }).send({
         type: "broadcast", event: "game_update",
         payload: { room_id: body.room_id, state_version: stateVersion },
       });
