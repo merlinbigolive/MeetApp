@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     width: 40, height: 40, borderRadius: 14, backgroundColor: COLORS.panel,
     alignItems: 'center', justifyContent: 'center',
   },
-  topTitle: { color: COLORS.text, fontSize: 18, fontWeight: '800' },
+  topTitle: { color: COLORS.text, fontSize: 18, fontWeight: '900', fontFamily: 'serif', letterSpacing: 2.8 },
   profileCard: {
     backgroundColor: COLORS.panel, borderRadius: 24, padding: 16,
     borderWidth: 1, borderColor: COLORS.border,
