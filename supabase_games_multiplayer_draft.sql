@@ -243,6 +243,18 @@ begin
     raise exception 'Player is already in an active game' using errcode = '23505';
   end if;
 
+  -- A player may wait in only one game queue at a time. Same-game retries
+  -- remain idempotent through the partial unique index below.
+  if exists (
+    select 1
+    from private.game_matchmaking_queue q
+    where q.user_id = p_user_id
+      and q.status = 'waiting'
+      and q.game_type <> p_game_type
+  ) then
+    raise exception 'Player is already queued for another game' using errcode = '23505';
+  end if;
+
   insert into private.game_matchmaking_queue(game_type, user_id, status, queued_at, matched_room_id, updated_at)
   values (p_game_type, p_user_id, 'waiting', now(), null, now())
   on conflict (game_type, user_id) where status = 'waiting'
