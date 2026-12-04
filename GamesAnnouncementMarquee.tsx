@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./supabase";
 
 type Item = { item_id: string; item_type: "birthday" | "admin"; username: string | null; country_flag: string | null; message: string | null };
@@ -7,6 +7,16 @@ type Item = { item_id: string; item_type: "birthday" | "admin"; username: string
 export default function GamesAnnouncementMarquee({ gameType }: { gameType: "ludo" | "chess" }) {
   const offset = useRef(new Animated.Value(360)).current;
   const [items, setItems] = useState<Item[]>([]);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then(enabled => { if (active) setReduceMotion(enabled); })
+      .catch(() => { if (active) setReduceMotion(false); });
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => { active = false; subscription.remove(); };
+  }, []);
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -47,18 +57,19 @@ export default function GamesAnnouncementMarquee({ gameType }: { gameType: "ludo
   )) : fallback;
   const width = Math.max(420, line.length * 8);
   useEffect(() => {
-    offset.setValue(360);
+    offset.setValue(reduceMotion ? 0 : 360);
+    if (reduceMotion) return;
     const animation = Animated.loop(Animated.timing(offset, {
       toValue: -width, duration: Math.max(12000, width * 22), easing: Easing.linear, useNativeDriver: true,
     }));
     animation.start();
     return () => animation.stop();
-  }, [offset, width, line]);
+  }, [offset, width, line, reduceMotion]);
   return (
     <View style={s.wrap}>
       <Text style={s.brand}>MEEi</Text>
       <View style={s.viewport}>
-        <Animated.Text numberOfLines={1} style={[s.line, { width, transform: [{ translateX: offset }] }]}>{renderedLine}</Animated.Text>
+        <Animated.Text accessible accessibilityLabel={line} numberOfLines={1} style={[s.line, { width, transform: [{ translateX: offset }] }]}>{renderedLine}</Animated.Text>
       </View>
     </View>
   );
