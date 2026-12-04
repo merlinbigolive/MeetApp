@@ -62,6 +62,14 @@ create table if not exists private.game_chat_messages (
 -- Gender is not present in the current public.profiles table. Keep this
 -- optional self-declared matching attribute private and separate from profile
 -- display data. A user must explicitly opt in before it affects matchmaking.
+create table if not exists private.game_request_rate_limits (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  action_key text not null check (action_key in ('queue_join', 'game_action')),
+  window_started_at timestamptz not null,
+  request_count integer not null check (request_count >= 0),
+  primary key (user_id, action_key)
+);
+
 create table if not exists private.game_matchmaking_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   matching_gender text not null default 'undisclosed'
@@ -120,7 +128,8 @@ revoke all on schema private from anon, authenticated;
 grant usage on schema private to service_role;
 grant all on private.game_rooms, private.game_room_players,
   private.game_moves, private.game_chat_messages,
-  private.game_matchmaking_profiles, private.game_match_history to service_role;
+  private.game_matchmaking_profiles, private.game_match_history,
+  private.game_request_rate_limits to service_role;
 grant usage, select on all sequences in schema private to service_role;
 
 
@@ -160,6 +169,55 @@ grant all on private.game_matchmaking_queue to service_role;
 -- service-role key. They are SECURITY DEFINER only to reach private tables;
 -- the Edge Function MUST verify the caller JWT and pass authData.user.id.
 -- The service-role key must never be sent to a mobile client.
+-- Server-side sliding-window throttling. One compact row per user/action key;
+-- the advisory lock serializes concurrent increments across Edge Function instances.
+create or replace function public.games_enforce_rate_limit(
+  p_user_id uuid,
+  p_action_key text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $
+declare
+  v_count integer;
+  v_now timestamptz := clock_timestamp();
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_user_id is null
+     or p_action_key not in ('queue_join', 'game_action')
+     or p_limit is null or p_limit < 1 or p_limit > 1000
+     or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 3600 then
+    raise exception 'Invalid game rate limit request' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':game-rate:' || p_action_key, 0));
+  insert into private.game_request_rate_limits(user_id, action_key, window_started_at, request_count)
+  values (p_user_id, p_action_key, v_now, 1)
+  on conflict (user_id, action_key) do update
+    set window_started_at = case
+          when private.game_request_rate_limits.window_started_at
+            <= v_now - make_interval(secs => p_window_seconds)
+          then v_now else private.game_request_rate_limits.window_started_at end,
+        request_count = case
+          when private.game_request_rate_limits.window_started_at
+            <= v_now - make_interval(secs => p_window_seconds)
+          then 1 else private.game_request_rate_limits.request_count + 1 end
+  returning request_count into v_count;
+
+  if v_count > p_limit then
+    raise exception 'Game request rate limit exceeded' using errcode = 'P0001';
+  end if;
+end;
+$;
+revoke all on function public.games_enforce_rate_limit(uuid, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.games_enforce_rate_limit(uuid, text, integer, integer) to service_role;
+
 create or replace function public.games_set_matchmaking_profile(
   p_user_id uuid,
   p_gender text,
@@ -232,6 +290,7 @@ begin
     raise exception 'Invalid matchmaking request' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+  perform public.games_enforce_rate_limit(p_user_id, 'queue_join', 15, 60);
   if exists (
     select 1
     from private.game_room_players rp
