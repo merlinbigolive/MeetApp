@@ -56,5 +56,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Type-check Games Edge Functions
+        run: >-
+          deno check --node-modules-dir=auto
+          supabase/functions/games-matchmaking/index.ts
+          supabase/functions/games-action/index.ts
+          supabase/functions/games-chat/index.ts
+          supabase/functions/games-marquee/index.ts
       - name: Run authoritative Chess engine tests
         run: deno test --node-modules-dir=auto tests/gameChessEngine.test.ts
