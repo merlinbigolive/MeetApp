@@ -262,3 +262,35 @@ Release evidence must include passing SQL/RPC and Edge Function tests, Android p
 ## 18. Explicit change and implementation boundary
 
 This architecture is documentation only. It does not authorize or perform production Supabase changes. Any future implementation must first be built and tested on an isolated branch/local test database with synthetic users and provider fixtures. Production schema changes, provider setup, verification evidence retention, LiveKit deployment changes, and public Live enablement require separate explicit approval. Opening screen, Gmail/Google OAuth, AuthGate, `index.js`, and production Supabase remain outside scope.
+
+
+## 19. PK acceptance and token lifecycle — additional call-path findings
+
+A further inspection of the current livekit-control Edge Function and PK SQL narrows the PK findings:
+
+- The PK invite database operations create_live_pk_invite_server, respond_live_pk_invite_server, and moderate_live_pk_viewer_server are revoked from public, anon, and authenticated, and granted to service_role. This is a useful privilege boundary; do not weaken it.
+- The Edge Function's pk_respond accept path checks that both Live sessions are active, their heartbeats are fresh, and both creator participants are publishing camera video before calling the service-role RPC.
+- However, that accept path does not independently call an authoritative adult-eligibility check for both creators. The database response RPC checks invitation ownership, expiry, and active session count, but has no age-verification check. An eligibility decision made earlier at invite time would also be insufficient if either creator's status changes before acceptance. Recheck both creators immediately before the state transition, inside the trusted server boundary, and protect the transition against a check/use race.
+- The pk_join action issues a viewer token for the opponent room after checking the current PK state. Non-creator viewers are checked against check_live_entry for the opponent session; that function currently lacks the required age policy. Creator identities also receive a special path. Neither path currently establishes approved 18+ status for every participant.
+- The token helper issues a six-hour LiveKit JWT. This is too long to rely on as the only response to changed eligibility or account restriction. Shorter token TTL is useful defense-in-depth, but an already-connected participant must still be removed server-side and prevented from sending chat or receiving protected data.
+
+### Required PK release conditions
+
+1. Before invite creation, verify both creator accounts are eligible for Live.
+2. On acceptance, atomically recheck both creators' eligibility and both current Live sessions before changing the battle to active.
+3. Before issuing any PK viewer token, verify the requesting viewer and both creator accounts remain eligible.
+4. On PK reconnect, recheck eligibility and current battle/session state; do not rely on a previously returned battle object or an old JWT.
+5. If either creator loses eligibility, end the PK safely, remove the affected participant, and prevent new PK tokens/chat access. If a viewer loses eligibility, remove that viewer from both rooms and invalidate the corresponding chat access.
+6. Keep the service-role-only RPC grants intact and add tests that authenticated clients cannot call those privileged PK RPCs directly.
+
+Implementation status: source-review finding only. No PK SQL, Edge Function, token TTL, or production configuration was changed.
+
+## 20. Gemini Live source files — repository search result
+
+A fresh exact-name GitHub code search on the repository for DiscussLiveHomeScreen, DiscussLiveNavigator, DiscussEntryBanner, and useDiscussRoom returned no matching files. The supplied Gemini source filenames therefore are not currently present in the searched repository code index. This does not establish that the source is lost or absent from every external location; it means integration cannot safely proceed from the repository snapshot alone.
+
+The 20-file Gemini source set remains the intended source of truth for the MEEi Live UI. Do not recreate those screens from memory, substitute a generic UI, or claim that Gemini's exact design has been integrated. Continue integration only when the original files are accessible as conversation attachments, Library files, or in a confirmed Git branch. Any imported code must be reviewed for navigation/dependency compatibility and connected to the existing backend only after its trust boundaries are corrected.
+
+## 21. Change boundary
+
+This follow-up added source-review findings and integration-search status to this document only. No application source, SQL, Edge Function, opening screen, Gmail/Google OAuth, AuthGate, index.js, production Supabase object, or deployment configuration was modified. No production migration, deployment, merge, or build was performed.
