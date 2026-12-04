@@ -1,0 +1,58 @@
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { applyChessAction } from "../supabase/functions/_shared/game-chess.ts";
+
+function state(fen: string) {
+  return {
+    game: "chess",
+    status: "active",
+    fen,
+    players: [
+      { userId: "white-player", color: "white" },
+      { userId: "black-player", color: "black" },
+    ],
+  };
+}
+
+Deno.test("Chess rejects out-of-turn and illegal moves", () => {
+  const initial = state("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+  assertThrows(() => applyChessAction(initial, "black-player", { type: "move", from: "e7", to: "e5" }), /not your turn/i);
+  assertThrows(() => applyChessAction(initial, "white-player", { type: "move", from: "e2", to: "e5" }), /legal chess move/i);
+});
+
+Deno.test("Chess supports kingside castling and updates the rook", () => {
+  const openBoard = state("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+  const next = applyChessAction(openBoard, "white-player", { type: "move", from: "e1", to: "g1" });
+  assertEquals(next.status, "active");
+  assertEquals(next.fen.split(" ")[0], "r3k2r/8/8/8/8/8/8/R4RK1");
+});
+
+Deno.test("Chess requires and applies an explicit promotion choice", () => {
+  const promotion = state("7k/P7/8/8/8/8/8/7K w - - 0 1");
+  const next = applyChessAction(promotion, "white-player", { type: "move", from: "a7", to: "a8", promotion: "q" });
+  assertEquals(next.fen.split(" ")[0], "Q6k/8/8/8/8/8/8/7K");
+  assertEquals(next.status, "active");
+});
+
+Deno.test("Chess detects checkmate and assigns the winner to the moving player", () => {
+  const beforeMate = state("rnb1kbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2");
+  const next = applyChessAction(beforeMate, "black-player", { type: "move", from: "d8", to: "h4" });
+  assertEquals(next.status, "completed");
+  assertEquals(next.winnerUserId, "black-player");
+  assertEquals(next.draw, false);
+});
+
+Deno.test("Chess detects stalemate as a completed draw", () => {
+  const beforeStalemate = state("7k/8/5KQ1/8/8/8/8/8 w - - 0 1");
+  const next = applyChessAction(beforeStalemate, "white-player", { type: "move", from: "g6", to: "f7" });
+  assertEquals(next.status, "completed");
+  assertEquals(next.winnerUserId, null);
+  assertEquals(next.draw, true);
+});
+
+Deno.test("Chess detects insufficient-material draws after a legal move", () => {
+  const beforeDraw = state("7k/8/5B2/8/3r4/8/8/7K w - - 0 1");
+  const next = applyChessAction(beforeDraw, "white-player", { type: "move", from: "f6", to: "d4" });
+  assertEquals(next.status, "completed");
+  assertEquals(next.winnerUserId, null);
+  assertEquals(next.draw, true);
+});
