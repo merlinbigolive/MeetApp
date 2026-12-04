@@ -99,3 +99,17 @@ test("Games screen exposes opt-in birthday and private matchmaking preference se
   assert.match(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /setMatchmakingSettingsVisible\(true\)/);
   assert.doesNotMatch(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /Coming soon/);
 });
+
+
+test("Games preference panels call only the authenticated user-scoped settings actions", () => {
+  const birthdaySettings = readFileSync(new URL("../GamesBirthdaySettings.tsx", import.meta.url), "utf8");
+  const matchmakingSettings = readFileSync(new URL("../GamesMatchmakingSettings.tsx", import.meta.url), "utf8");
+  assert.match(birthdaySettings, /action: 'get_birthday_settings'/);
+  assert.match(birthdaySettings, /action: 'set_birthday'/);
+  assert.match(birthdaySettings, /opted_in: optedIn/);
+  assert.match(birthdaySettings, /resolvedOptions\(\)\.timeZone/);
+  assert.match(matchmakingSettings, /action: "get_preferences"/);
+  assert.match(matchmakingSettings, /action: "set_preferences"/);
+  assert.match(matchmakingSettings, /gender_matchmaking_opt_in: optedIn/);
+  assert.doesNotMatch(birthdaySettings + matchmakingSettings, /p_user_id|user_id:/);
+});
