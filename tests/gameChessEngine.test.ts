@@ -23,6 +23,7 @@ Deno.test("Chess rejects out-of-turn and illegal moves", () => {
   const initial = state("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
   expectError(() => applyChessAction(initial, "black-player", { type: "move", from: "e7", to: "e5" }), /not your turn/i);
   expectError(() => applyChessAction(initial, "white-player", { type: "move", from: "e2", to: "e5" }), /legal chess move/i);
+  expectError(() => applyChessAction(initial, "white-player", { type: "move", from: "z9", to: "e5" }), /legal chess move/i);
 });
 
 Deno.test("Chess supports kingside castling and updates the rook", () => {
