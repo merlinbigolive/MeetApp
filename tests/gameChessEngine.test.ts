@@ -33,6 +33,12 @@ Deno.test("Chess supports kingside castling and updates the rook", () => {
   assertEquals(next.fen.split(" ")[0], "r3k2r/8/8/8/8/8/8/R4RK1");
 });
 
+Deno.test("Chess supports queenside castling and updates the rook", () => {
+  const openBoard = state("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+  const next = applyChessAction(openBoard, "white-player", { type: "move", from: "e1", to: "c1" });
+  assertEquals(next.fen.split(" ")[0], "r3k2r/8/8/8/8/8/8/2KR3R");
+});
+
 Deno.test("Chess requires and applies an explicit promotion choice", () => {
   const promotion = state("7k/P7/8/8/8/8/8/7K w - - 0 1");
   expectError(() => applyChessAction(promotion, "white-player", { type: "move", from: "a7", to: "a8" }), /promotion piece/i);
