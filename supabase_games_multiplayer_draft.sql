@@ -181,7 +181,7 @@ returns void
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
-as $
+as $$
 declare
   v_count integer;
   v_now timestamptz := clock_timestamp();
