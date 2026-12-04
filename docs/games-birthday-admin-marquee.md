@@ -30,7 +30,8 @@ Display one premium horizontal scrolling announcement strip immediately above th
 
 ## Implementation status
 - `GamesScreen.tsx` renders the ticker above both boards and requests the selected game's feed from the `games-marquee` Edge Function every 30 seconds. Birthday usernames are bold and country flags are included.
-- `GamesBirthdaySettings.tsx` is a draft settings component, but the Games page currently labels birthday settings as coming soon; it is not connected as an active user control. The SQL stores only birthday month/day, never a birth year.
+- `GamesBirthdaySettings.tsx` is connected to the Games page. Signed-in users can save month/day, choose their IANA time zone, and explicitly opt in/out. The SQL stores only birthday month/day, never a birth year.
+- `GamesMatchmakingSettings.tsx` is connected to the Games page so users can privately opt in/out and select male, female, or undisclosed matching preference. The backend never infers gender and does not expose the preference to opponents.
 - `GamesMarqueeAdminPanel.tsx` is a draft admin UI component and is not reachable from the Games page. Admin access is deliberately fail-closed in both the Edge Function and SQL (`isAdmin` always denies; SQL checks `and false`). Do not treat legacy JWT claims or `app_metadata.meei_role` as authorization.
 - The protected `main_admin` / country-scoped RBAC table and audit authorization still need to be designed, implemented, and verified before admin publishing can be enabled.
 - `supabase_games_marquee_draft.sql` contains the private birthday storage, feed and admin RPCs. `supabase/functions/games-marquee/index.ts` implements the authenticated API. Neither is deployed or applied to production.
