@@ -24,13 +24,24 @@ export function applyChessAction(
   const currentPlayer = players.find(player => player.color === (color === "w" ? "white" : "black"));
   if (!currentPlayer || currentPlayer.userId !== actorUserId) throw new Error("It is not your turn.");
 
+  const validPromotion = action.promotion === "q" || action.promotion === "r"
+    || action.promotion === "b" || action.promotion === "n";
+  if (action.promotion !== undefined && !validPromotion) {
+    throw new Error("Choose a valid promotion piece.");
+  }
+  const candidate = chess.moves({ square: action.from, verbose: true })
+    .find((available: { to: string; flags: string }) => available.to === action.to);
+  if (!candidate) throw new Error("That is not a legal chess move.");
+  if (candidate.flags.includes("p") && !validPromotion) {
+    throw new Error("Choose a promotion piece.");
+  }
+
   let move;
   try {
     move = chess.move({
       from: action.from,
       to: action.to,
-      ...(action.promotion === "q" || action.promotion === "r" || action.promotion === "b" || action.promotion === "n"
-        ? { promotion: action.promotion } : {}),
+      ...(validPromotion ? { promotion: action.promotion as "q" | "r" | "b" | "n" } : {}),
     });
   } catch {
     throw new Error("That is not a legal chess move.");
