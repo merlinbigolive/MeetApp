@@ -525,3 +525,29 @@ Required hardening before launch:
 6. If `playback_url` is retained for trusted backend use, move it to a server-only table or column with explicit grants/RLS denial for authenticated clients; do not rely on a UI that currently ignores the field.
 
 Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+## 33. Live session creation, activation, heartbeat, and teardown lifecycle review
+
+Reviewed the `start`, `activate`, `heartbeat`, `end`, and `cancel` branches in `supabase/functions/livekit-control/index.ts`, together with the LiveKit room-name mapping migration.
+
+Confirmed behavior:
+
+- Room names are server-generated using the authenticated creator UUID plus a random UUID; the database has a unique partial index for non-null provider room names.
+- `start` checks for an existing `status = live` session, uses a 90-second heartbeat freshness window, and checks whether the creator is still publishing video before attempting stale-session cleanup.
+- New LiveKit rooms are created with a 120-second empty timeout and a maximum of 500 participants. The creator token is issued before the database session is created; the session row is created later during `activate`.
+- `activate` verifies that the supplied room name has the creator's prefix and that the creator is present with a video track. It then inserts the active session and initializes its heartbeat.
+- `heartbeat` checks that the creator remains in the provider room and has a video track before updating `last_heartbeat_at`.
+- `end` marks the database session ended, attempts to end associated PK battles, and then attempts to delete the LiveKit room. `cancel` attempts to delete an unactivated room.
+
+Lifecycle reliability and security gaps:
+
+1. **Room creation and session persistence are not one durable operation.** `start` creates the provider room and issues a token, but does not persist a pending-room record. If token issuance, client startup, or the later activation request fails, the room may remain without a database session that a normal session cleanup job can discover. Persist a server-owned pending lifecycle record before or immediately after room creation, with a bounded expiry and idempotent cleanup.
+2. **Concurrent start requests can race.** The existing-session lookup and provider-room creation are separate operations. Two concurrent requests may both observe no active session and create separate rooms/tokens for the same creator before either activation inserts a session. Enforce a server-side per-creator start lock or database uniqueness/claim protocol covering pending and active sessions; test simultaneous requests.
+3. **Activation idempotency is too broad.** If an active session already exists for the creator, `activate` returns that session ID after checking the supplied room has a creator video track, but the shown path does not verify that the supplied room name is the provider room already mapped to that active session. Require an exact session-to-room ownership match and reject unrelated or superseded rooms; make activation replay safe.
+4. **Stale cleanup can leave split state.** The code marks an old session ended before deleting its provider room; room deletion failure is only logged. Persist a cleanup-pending state/job with retry count, last error category, and next-attempt time, and reconcile provider rooms against database lifecycle records. Do not report cleanup complete until confirmed.
+5. **End operation is not fully durable or honest about partial failure.** The database session is marked ended before PK teardown and room deletion. The PK update result is not checked, and LiveKit room deletion failure is logged while the endpoint still returns `status: ended`. Use an idempotent teardown state machine/outbox, check each operation, return a truthful pending-cleanup result, and retry/reconcile until provider state matches the database.
+6. **Creator heartbeat does not itself enforce a maximum session lifetime or periodic eligibility revalidation.** The 90-second freshness check is a stale-session heuristic, not an adult-verification gate or a complete lifecycle watchdog. Add a server-side scheduled reconciler that expires abandoned pending rooms, detects stale active sessions, verifies provider participants, and applies account/age-status revocation and room-removal policy.
+7. **Cancel authorization is based on a room-name prefix.** The authenticated UUID prefix prevents a different user from cancelling another creator's conventionally named room, but a durable pending-room record with an exact owner, room mapping, state, and expiry is stronger than prefix-only ownership. Validate the exact pending record before deleting.
+8. Add automated tests for concurrent starts, abandoned start before activation, token-issuance failure, activation replay with a different room, heartbeat loss, provider API timeout, failed PK teardown, failed room deletion, duplicate end/cancel calls, and eventual reconciliation after transient failures.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, LiveKit configuration, merge, or APK build was changed or performed.
