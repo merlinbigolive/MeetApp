@@ -498,3 +498,30 @@ Remaining abuse and resilience gaps:
 7. Add automated tests for fixed-window boundary bursts, concurrent requests at the threshold, limiter database failure, action-key mismatch, per-target throttling, shared-network false positives, and recovery after the window expires.
 
 Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+## 32. Live discovery metadata and playback-URL exposure review
+
+Reviewed the `live_sessions` table definition, its active-session RLS policy, the discovery RPC variants, and the Live tab's current consumer.
+
+Confirmed protections:
+
+- Client roles have no insert/update/delete policy for `live_sessions`; trusted streaming backend code is intended to manage session state and heartbeats.
+- The privacy-hardening RLS policy limits direct reads to fresh active sessions belonging to the viewer, public creators, or creators followed with accepted status.
+- The discovery RPC also filters active/fresh sessions and private-profile visibility. The later discovery variant includes creator Live-room block and kickout filtering; the global-block integration adds global-block checks.
+- The current Live tab uses the returned session ID to open the room and uses the thumbnail path for the card image; no use of the returned `playback_url` was found in the inspected Live tab rendering path.
+
+Security concern:
+
+- The discovery RPC return shape includes `playback_url`, and the base `live_sessions` table exposes that column to any authenticated viewer who passes the active-session RLS policy. The schema only checks that a non-null URL begins with HTTPS; that does not establish that it is non-secret, non-replayable, or protected by the LiveKit authorization flow.
+- If this field ever contains a direct media playlist, signed playback URL, or other bearer credential, an eligible follower/public viewer could copy or share it and potentially bypass room-token, age-gate, moderation, or participant-removal controls. This review did not establish that current production rows contain such URLs or that the field is presently used by the app.
+
+Required hardening before launch:
+
+1. Treat provider playback URLs and stream credentials as server-only secrets. Remove `playback_url` from all client-facing discovery RPC return shapes and avoid granting direct client SELECT access to the underlying column.
+2. Prefer a dedicated public-safe discovery projection/view or RPC that returns only fields needed to render cards (session ID, creator display fields, country, title, safe thumbnail reference, start time). Do not return provider room names, provider URLs, signed playback URLs, API credentials, or private storage paths.
+3. Keep room entry mediated by the authenticated Edge Function and short-lived role-scoped LiveKit tokens. Ensure any thumbnail path is resolved through an authorized storage policy or short-lived URL and cannot expose private profile media.
+4. Audit every historical/replacement definition of `get_live_creators(text)` so a later migration cannot accidentally reintroduce `playback_url` or omit global-block, room-block, kickout, private-profile, freshness, or age-gate checks.
+5. Add tests that inspect the exact RPC output columns and direct table privileges, attempt to read another creator's provider URL, verify that copied discovery data cannot join a room, and verify private-profile/block visibility after changes.
+6. If `playback_url` is retained for trusted backend use, move it to a server-only table or column with explicit grants/RLS denial for authenticated clients; do not rely on a UI that currently ignores the field.
+
+Boundary: source review and documentation-only update. No SQL, app code, migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
