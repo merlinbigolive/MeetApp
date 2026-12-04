@@ -1,5 +1,4 @@
 import React from 'react';
-import type { OpeningScreenProps as ComponentOpeningScreenProps } from '../types/opening';
 import { OpeningScreen as OpeningScreenComponent } from '../components/opening/OpeningScreen';
 import type { GmailSignInResult } from '../types/opening';
 
