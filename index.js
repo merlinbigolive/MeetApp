@@ -43,9 +43,12 @@ function Root() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1 }}>
-        <AuthGate><App /></AuthGate>
-        {openingState === 'visible' && (
+        {openingState === 'checking' ? (
+          <View style={{ flex: 1, backgroundColor: '#1DA1F2' }} />
+        ) : openingState === 'visible' ? (
           <MEEiOpeningExperience onComplete={() => setOpeningState('hidden')} />
+        ) : (
+          <AuthGate><App /></AuthGate>
         )}
       </View>
     </SafeAreaProvider>
