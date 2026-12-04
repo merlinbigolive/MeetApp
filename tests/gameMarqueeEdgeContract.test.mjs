@@ -30,7 +30,7 @@ test("admin announcement RPCs verify server-managed app metadata and audit edits
 });
 
 test("games marquee Edge Function is configured for its own JWT verification", () => {
-  assert.match(config, /\[functions\.games-marquee\]\s+verify_jwt = false/);
+  assert.match(config, /\[functions\.games-marquee\]\s+verify_jwt = true/);
   assert.match(edge, /auth\.getUser\(jwt\)/);
   assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
 });
