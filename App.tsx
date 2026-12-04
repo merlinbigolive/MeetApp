@@ -1797,6 +1797,9 @@ export default function App() {
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }}>
           <Text style={{ color: '#0F172A', fontSize: 23, fontWeight: '900', textAlign: 'center' }}>{name}</Text>
           <Text style={{ color: '#1D4ED8', fontSize: 13, fontWeight: '700', marginTop: 5 }}>@{username.replace(/[@#]/g, '')}</Text>
+          <Pressable onPress={() => chooseMedia('avatar')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, paddingVertical: 5, paddingHorizontal: 10 }}>
+            <Ionicons name="camera-outline" size={14} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 11, fontWeight: '700' }}>Change profile photo</Text>
+          </Pressable>
           {accountType === 'business' && !!businessName && <Text style={{ color: '#475569', fontSize: 12, marginTop: 7 }}>{businessName}{businessCategory ? ' · ' + businessCategory : ''}</Text>}
           {!!bio && <Text style={{ color: '#475569', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 10, maxWidth: 340 }}>{bio}</Text>}
           {!!website && <Pressable onPress={openWebsite} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 9 }}><Ionicons name="link-outline" size={15} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 12, fontWeight: '700' }}>{website}</Text></Pressable>}
