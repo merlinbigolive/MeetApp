@@ -17,7 +17,7 @@ test('MEEi opening screen uses the approved full blue background and white brand
 });
 
 test('Gmail CTA is directly after the tagline and uses the multicolour Gmail mark', () => {
-  const taglineIndex = opening.indexOf('Social, Live, Gossip, Fun');
+  const taglineIndex = opening.indexOf('Social, Live, Fun');
   const buttonIndex = opening.indexOf('styles.buttonAnimation');
   assert.ok(taglineIndex >= 0 && buttonIndex > taglineIndex);
   assert.match(opening, /marginTop: 14/);
@@ -36,5 +36,8 @@ test('opening screen has no mascot, ambient orb, or circular background decorati
 test('Gmail OAuth flow remains connected and browser toolbar matches the approved blue', () => {
   assert.match(app, /provider:\s*'google'/);
   assert.match(app, /exchangeCodeForSession\(code\)/);
-  assert.match(app, /toolbarColor:\s*'#2563EB'/);
+  assert.match(app, /fragmentText = browserResult\.url\.split\('#'\)/);
+  assert.match(app, /sessionData\.session/);
+  assert.match(app, /Connecting to Google/);
+  assert.match(app, /toolbarColor:\s*'#1DA1F2'/);
 });
