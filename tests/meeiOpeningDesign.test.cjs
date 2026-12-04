@@ -38,6 +38,6 @@ test('Gmail OAuth flow remains connected and browser toolbar matches the approve
   assert.match(app, /exchangeCodeForSession\(code\)/);
   assert.match(app, /fragmentText = browserResult\.url\.split\('#'\)/);
   assert.match(app, /sessionData\.session/);
-  assert.match(app, /Connecting to Google/);
+  assert.match(opening, /Connecting to Google/);
   assert.match(app, /toolbarColor:\s*'#1DA1F2'/);
 });
