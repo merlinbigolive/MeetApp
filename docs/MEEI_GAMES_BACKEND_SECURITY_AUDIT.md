@@ -134,3 +134,24 @@ Still blocking activation:
 - Obtain a real CI run and Android build from this exact branch before calling the integration verified.
 
 No migration has been applied to Supabase, no Edge Function has been deployed, and no production data or auth configuration has been changed.
+
+
+## Verification update — 2026-12-04
+
+This section supersedes the earlier statements above that CI and PostgreSQL validation had not yet been observed.
+
+- Verified isolated branch commit: `ca504f0dd54dbecc624b6de4ce67962570325335`.
+- GitHub Actions run #79 completed successfully: Node suite **67 passed, 0 failed, 0 skipped**; this includes the disposable PostgreSQL integration suites for matchmaking, room runtime/Realtime, chat, birthday privacy, and fail-closed marquee administration.
+- Deno Chess engine suite: **10 passed, 0 failed**, including castling on both sides, en passant, explicit promotion, threefold repetition, checkmate, stalemate, fifty-move draw, and insufficient material.
+- CI PostgreSQL uses a temporary PostgreSQL 16 service container. No production Supabase database was connected or modified.
+- Matchmaking SQL now rejects a user holding waiting tickets in both Ludo and Chess; same-game retries remain idempotent. The Edge Function returns a clear queue/game conflict.
+- The two earlier Node contract-test failures were stale assertions after extracting Chess rules into a shared module and a regex-order assumption; those assertions were aligned with the actual implementation.
+- The Chess checkmate test FEN was corrected because the earlier fixture omitted the black queen from d8.
+- Deno CI now uses automatic npm dependency installation for the pinned `chess.js@1.4.0` import.
+
+Still not authorized or completed:
+- PR #28 remains Draft/Open and unmerged.
+- No Supabase production migration has been applied and no Games Edge Function has been deployed.
+- No Gmail/Google OAuth, opening screen, or production authentication code was changed.
+- No Android APK/build verification has been performed for this isolated branch.
+- CORS allow-origin policy, request-size limits, broader abuse throttling, and the protected MEEi `main_admin` / country-scoped `country_admin` role-assignment model remain review/implementation gates before activation.
