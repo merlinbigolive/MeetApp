@@ -85,6 +85,7 @@ Deno.serve(async (request) => {
     });
     if (applied.error) {
       if (applied.error.code === "40001") return json({ error: "The board changed. Refresh and try again." }, 409);
+      if (applied.error.code === "P0001" && /rate limit/i.test(applied.error.message || "")) return json({ error: "Too many game actions. Please wait a moment." }, 429);
       throw applied.error;
     }
 
