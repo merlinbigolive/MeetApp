@@ -113,3 +113,9 @@ test("Games preference panels call only the authenticated user-scoped settings a
   assert.match(matchmakingSettings, /gender_matchmaking_opt_in: optedIn/);
   assert.doesNotMatch(birthdaySettings + matchmakingSettings, /p_user_id|user_id:/);
 });
+
+
+test("game action endpoint releases its private Realtime channel after each notification", () => {
+  assert.match(edge, /const updateChannel = admin\.channel/);
+  assert.match(edge, /finally \{[\s\S]*admin\.removeChannel\(updateChannel\)/);
+});
