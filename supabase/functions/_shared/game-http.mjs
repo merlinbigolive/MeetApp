@@ -51,3 +51,27 @@ export async function readGameJsonBody(request, maxBytes = GAME_MAX_REQUEST_BYTE
   }
   return { ok: true, body: parsed };
 }
+
+
+// Native Android requests do not require browser CORS headers. Browser access
+// is opt-in and uses one exact configured origin; wildcard CORS is never used.
+export function getGameCorsHeaders(configuredOrigin = "") {
+  const headers = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  const origin = String(configuredOrigin || "").trim();
+  if (!origin || origin === "*") return headers;
+  try {
+    const parsed = new URL(origin);
+    if ((parsed.protocol === "https:" || parsed.protocol === "http:")
+      && parsed.origin === origin
+      && !parsed.username && !parsed.password) {
+      headers["Access-Control-Allow-Origin"] = origin;
+    }
+  } catch {
+    // Invalid configuration fails closed: browser clients receive no ACAO header.
+  }
+  return headers;
+}
