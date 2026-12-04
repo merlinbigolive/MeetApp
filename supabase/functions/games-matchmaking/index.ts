@@ -149,6 +149,7 @@ Deno.serve(async (request) => {
       const { data: rows, error: candidateError } = await admin.rpc("games_matchmaking_candidates", {
         p_game_type: body.game_type,
         p_limit: 16,
+        p_required_user_id: userId,
       });
       if (candidateError) throw candidateError;
       const candidates = (Array.isArray(rows) ? rows : []).map((row: any) => ({
