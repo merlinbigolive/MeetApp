@@ -80,7 +80,6 @@ function GameCard({ title, subtitle, players, icon, accent, children, onPress }:
     </View>
   );
 }
-}
 
 export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
   const [birthdaySettingsVisible, setBirthdaySettingsVisible] = useState(false);
