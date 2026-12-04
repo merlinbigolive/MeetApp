@@ -674,3 +674,35 @@ Required design before implementation:
 - Preserve an auditable distinction between the user's block action, platform enforcement decision, provider removal attempt, and successful removal confirmation.
 
 Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
+
+
+## 38. Live and PK moderation provider-removal failure handling
+
+Reviewed the current `livekit-control` Edge Function moderation and PK-moderation branches, the SQL moderation-action table/RPC definitions, and the existing review findings on moderator authorization.
+
+Confirmed:
+
+- Ordinary Live moderation validates the requested target UUID/action, calls the authenticated `moderate_live_viewer` RPC, and then attempts LiveKit removal for `kickout` and `block`.
+- If ordinary LiveKit removal throws, the handler only logs a warning and still returns `{ ok: true }`. The database moderation record may therefore exist while the participant remains connected.
+- PK moderation verifies that the target is present in one of the two PK rooms, calls the server-side PK moderation RPC, and uses `Promise.allSettled` for kickout removal across rooms. The settled results are not inspected; the endpoint can return success even when one or both provider removals fail.
+- The moderation-action table stores action, creator, viewer, optional session, creation/expiry/revocation timestamps. It does not itself establish a durable provider-removal job, provider response receipt, retry count, terminal failure state, or completed-at timestamp.
+- The existing moderator role checks and server-side RPC boundaries are useful controls, but they do not prove that the media provider has enforced the moderation action.
+
+Release risks:
+
+1. A viewer may remain in the room and continue receiving/publishing media after the app tells the creator that kickout/block succeeded.
+2. In PK, a participant may be removed from one room but remain in the other, creating inconsistent cross-room enforcement.
+3. A warning in Edge Function logs is not a durable operational queue; transient provider errors may never be retried.
+4. Returning success before provider enforcement creates misleading UI and audit semantics. “Action recorded” and “participant removed” are distinct outcomes.
+5. A persistent database kickout/block check may deny future token issuance while an already-connected participant remains present; reconnect prevention does not solve current-room eviction.
+
+Required design before implementation:
+
+- Persist a server-owned moderation enforcement job/outbox record atomically with the moderation decision, including target, room/session(s), action, actor, reason/reference, attempt state, bounded retry schedule, last provider error category, and confirmed completion time. Avoid storing unnecessary message/media content.
+- Return an explicit pending-enforcement response when the database decision is recorded but provider removal is not confirmed. Do not show “removed” until the provider confirms removal or a verified participant-list reconciliation confirms absence.
+- For PK, track and confirm removal independently for each room. Retry only failed room operations and reconcile both rooms before marking the action complete.
+- Add a signed LiveKit webhook/reconciliation path and a periodic stale-job worker. Make removal idempotent and safe when the participant has already left, the room has ended, or a retry races with reconnect.
+- On provider failure, fail closed for future token/renewal/chat actions and keep the enforcement item visible to a restricted safety/operations queue until resolved. Escalate repeated failures; do not expose provider internals to ordinary users.
+- Add integration tests for provider timeout, 5xx, participant-already-absent, one-room-only PK removal, duplicate/replayed requests, concurrent reconnect, creator/moderator authorization, worker retry exhaustion, and truthful UI status transitions.
+
+Boundary: source review and documentation-only update on the isolated review branch. No app code, SQL migration, production Supabase object, Edge Function deployment, merge, or APK build was changed or performed.
