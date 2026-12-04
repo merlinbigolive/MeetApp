@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.white,
     fontWeight: '900',
-    letterSpacing: 1.2,
+    letterSpacing: 0.4,
     textAlign: 'center',
   },
   tagline: {
