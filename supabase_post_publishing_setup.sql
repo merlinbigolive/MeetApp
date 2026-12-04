@@ -1,4 +1,4 @@
--- USay post media access policies.
+-- MEEi post media access policies.
 -- Run this once in Supabase SQL Editor after schema.sql and supabase_media_setup.sql.
 
 -- Allow signed-in users to create signed URLs for post media they are allowed to view.
