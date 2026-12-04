@@ -342,3 +342,23 @@ Do not infer that a webhook is configured merely because LiveKit credentials are
 Test valid and invalid signatures, replayed event delivery, duplicate/out-of-order events, unknown room names, mismatched participant identities, creator disconnect/reconnect, viewer disconnect/reconnect, abrupt app termination, room deletion, and failed database/provider cleanup. The reconciliation job must be safe to run repeatedly and must not resurrect ended memberships or sessions.
 
 Implementation status: source-search finding and release requirement only. No webhook, database object, Edge Function, LiveKit configuration, or production service was changed.
+
+## 25. Creator start/activation ordering — verified call-path detail
+
+A direct line-by-line review of the current `livekit-control` Edge Function confirms that the creator path has two distinct protected transitions, and both currently lack an authoritative approved-18+ eligibility decision:
+
+1. **Start (`action === "start"`)** validates the title/country and checks for an existing active/stale session. It then creates a LiveKit room and issues a creator publish token before returning the room details. No age-verification/eligibility RPC is called before room creation or token issuance.
+2. **Activate (`action === "activate"`)** validates that the room name belongs to the authenticated user and verifies that the creator is present and publishing video. It then inserts the public `live_sessions` row (or accepts an existing active session). No age-verification/eligibility check is performed immediately before activation.
+3. **Heartbeat** verifies that the creator remains present and publishing video, then refreshes the session heartbeat. It does not re-evaluate age eligibility or account restrictions.
+4. **Cancel** deletes an unactivated room based on the authenticated user's room-name prefix. This is a cleanup path, not an eligibility check.
+
+### Required safe ordering
+
+- Before creating a room or issuing a publish token, resolve the authenticated user's current server-side eligibility and require approved 18+ status.
+- Recheck eligibility immediately before activation/session publication; do not rely on the earlier start result.
+- Recheck eligibility on heartbeat/renewal and other ongoing creator actions so a revoked account cannot keep a session alive.
+- On any failed or unavailable eligibility lookup, fail closed and do not create/activate a room or issue a token.
+- Keep cleanup available to safely delete an unactivated room after a failed activation, without granting publish capability.
+- Add tests proving that missing, pending, under-18, expired, rejected, revoked, suspended, or unavailable verification state causes zero room creation, zero publish-token issuance, and zero session activation.
+
+This is a source-review finding and proposed correction only. No Edge Function, SQL, room, token configuration, or production Supabase object was changed.
