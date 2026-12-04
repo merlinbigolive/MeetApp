@@ -90,3 +90,12 @@ test("game updates use private Realtime channels and do not expose wildcard CORS
   assert.doesNotMatch(edge, /Access-Control-Allow-Origin["']\s*:\s*["']\*["']/);
   assert.match(edge, /getGameCorsHeaders\(Deno\.env\.get\(["']GAMES_ALLOWED_ORIGIN["']\)/);
 });
+
+
+test("Games screen exposes opt-in birthday and private matchmaking preference settings", () => {
+  assert.match(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /GamesBirthdaySettings/);
+  assert.match(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /GamesMatchmakingSettings/);
+  assert.match(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /setBirthdaySettingsVisible\(true\)/);
+  assert.match(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /setMatchmakingSettingsVisible\(true\)/);
+  assert.doesNotMatch(readFileSync(new URL("../GamesScreen.tsx", import.meta.url), "utf8"), /Coming soon/);
+});
