@@ -48,7 +48,7 @@ function ChessArtwork() {
 }
 
 function GameCard({ title, subtitle, players, icon, accent, children, onPress }: {
-  title: string; subtitle: string; players: string; icon: keyof typeof Ionicons.glyphMap;
+  title: string; subtitle: string; players: string;
   accent: string; children: React.ReactNode; onPress: () => void;
 }) {
   const isLudo = title.toLowerCase() === 'ludo';
@@ -97,8 +97,8 @@ export default function GamesScreen({ onPlayLudo, onPlayChess }: Props) {
           <Text style={{ color: '#C4B5FD', backgroundColor: '#38265C', borderRadius: 7, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 4, fontSize: 9, fontWeight: '900' }}>FREE PLAY</Text>
           <Text style={{ flex: 1, color: '#A1A1AA', fontSize: 10, lineHeight: 15 }}>Ludo and Chess are free. No diamonds, entry fees, betting, voice or video calls.</Text>
         </View>
-        <GameCard title="Ludo" subtitle="Classic 4-colour token race with safe squares, captures, home stretch and dice turns." players="4 Players" icon="dice-outline" accent="#24172F" onPress={onPlayLudo}><LudoArtwork /></GameCard>
-        <GameCard title="Chess" subtitle="Full chess rules: castling, en passant, promotion, checkmate, draws and resign." players="2 Players" icon="trophy-outline" accent="#17243A" onPress={onPlayChess}><ChessArtwork /></GameCard>
+        <GameCard title="Ludo" subtitle="Classic 4-colour token race with safe squares, captures, home stretch and dice turns." players="4 Players" accent="#24172F" onPress={onPlayLudo}><LudoArtwork /></GameCard>
+        <GameCard title="Chess" subtitle="Full chess rules: castling, en passant, promotion, checkmate, draws and resign." players="2 Players" accent="#17243A" onPress={onPlayChess}><ChessArtwork /></GameCard>
         <Text style={{ color: '#717B8D', textAlign: 'center', fontSize: 10, paddingTop: 3 }}>More games may be added to MEEi Games in the future.</Text>
         <GamesMatchmakingSettings visible={matchmakingSettingsVisible} onClose={() => setMatchmakingSettingsVisible(false)} />
         <GamesBirthdaySettings visible={birthdaySettingsVisible} onClose={() => setBirthdaySettingsVisible(false)} />
