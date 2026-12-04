@@ -159,6 +159,8 @@ begin
     raise exception 'Game state type mismatch' using errcode = '22023';
   end if;
 
+  perform public.games_enforce_rate_limit(p_user_id, 'game_action', 30, 10);
+
   v_move_number := v_room.state_version + 1;
   update private.game_rooms
   set state = p_next_state,
