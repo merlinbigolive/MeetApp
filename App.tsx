@@ -259,11 +259,13 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
   const handleGoogleSignIn = async () => {
     if (googleSignInLock.current) return;
     if (!supabase) {
-      Alert.alert('Sign-in unavailable', 'MEEi secure sign-in is not configured on this build. Please try again after the app setup is completed.');
+      Alert.alert('Sign-in unavailable', 'MEEi secure sign-in is not configured on this build. Please check the app configuration.');
       return;
     }
+
     googleSignInLock.current = true;
-    setGoogleSigningIn(true);
+    if (mountedRef.current) setGoogleSigningIn(true);
+
     try {
       const redirectTo = 'meetapp://auth/callback';
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -277,27 +279,49 @@ export function MEEiOpeningExperience({ onComplete, onIntroComplete }: { onCompl
         showInRecents: false,
         toolbarColor: '#1DA1F2',
       });
-      if (browserResult.type !== 'success') return;
+      if (browserResult.type !== 'success' || !browserResult.url) return;
 
+      // Read both query and fragment parameters: Android browser callbacks can
+      // return either form depending on the OAuth provider's redirect response.
       const callback = ExpoLinking.parse(browserResult.url);
-      const params = callback.queryParams || {};
-      const code = typeof params.code === 'string' ? params.code : null;
-      const oauthError = typeof params.error_description === 'string'
-        ? params.error_description
-        : typeof params.error === 'string' ? params.error : null;
-      if (!code) throw new Error(oauthError || 'Google did not return a valid sign-in code.');
+      const query = callback.queryParams || {};
+      const fragmentText = browserResult.url.split('#')[1]?.split('?')[0] || '';
+      const fragment = fragmentText.split('&').reduce<Record<string, string>>((acc, part) => {
+        if (!part) return acc;
+        const separator = part.indexOf('=');
+        const key = separator >= 0 ? part.slice(0, separator) : part;
+        const value = separator >= 0 ? part.slice(separator + 1) : '';
+        try {
+          acc[decodeURIComponent(key.replace(/\\+/g, ' '))] = decodeURIComponent(value.replace(/\\+/g, ' '));
+        } catch {
+          // Ignore malformed optional callback fields; validation below reports a clear error.
+        }
+        return acc;
+      }, {});
+      const readParam = (key: string) => {
+        const value = query[key] ?? fragment[key];
+        return typeof value === 'string' ? value : null;
+      };
+      const code = readParam('code');
+      const oauthError = readParam('error_description') || readParam('error');
+      if (!code) {
+        throw new Error(oauthError || 'Google did not return a sign-in code. Check the Supabase Google callback and Android redirect URL settings.');
+      }
 
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      const { data: sessionData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
+      if (!sessionData.session) throw new Error('Google sign-in returned no session. Please try again.');
+
       onComplete?.();
     } catch (error: any) {
-      Alert.alert('Google sign-in failed', error?.message || 'Unable to complete secure Google sign-in. Please try again.');
+      if (mountedRef.current) {
+        Alert.alert('Google sign-in failed', error?.message || 'Unable to complete secure Google sign-in. Please try again.');
+      }
     } finally {
       googleSignInLock.current = false;
       if (mountedRef.current) setGoogleSigningIn(false);
     }
   };
-
   return (
     <MEEiOpeningScreen
       onContinueWithGmail={() => void handleGoogleSignIn()}
