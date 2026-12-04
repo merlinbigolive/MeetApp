@@ -183,7 +183,7 @@ test('game matchmaking queue and match creation are private and transaction-safe
   await t.test('server-side queue join rate limit blocks rapid retry abuse', async () => {
     const repeatedJoins = Array.from({ length: 15 }, () =>
       `select public.games_queue_join('${RATE_LIMIT_USER}', 'chess');`
-    ).join("\\n");
+    ).join("\n");
     await psql(asService(repeatedJoins));
     await assert.rejects(
       psql(asService(`select public.games_queue_join('${RATE_LIMIT_USER}', 'chess');`)),
