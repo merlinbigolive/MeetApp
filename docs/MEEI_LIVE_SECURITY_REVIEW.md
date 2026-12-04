@@ -362,3 +362,25 @@ A direct line-by-line review of the current `livekit-control` Edge Function conf
 - Add tests proving that missing, pending, under-18, expired, rejected, revoked, suspended, or unavailable verification state causes zero room creation, zero publish-token issuance, and zero session activation.
 
 This is a source-review finding and proposed correction only. No Edge Function, SQL, room, token configuration, or production Supabase object was changed.
+
+## 26. Reporting schema review — post reports are not Live reports
+
+A targeted repository search and source inspection covered `supabase_post_saves_reports_setup.sql`, `supabase_post_reports_admin_queue_setup.sql`, `supabase_live_chat_moderation_setup.sql`, and `supabase_live_moderation_permission_hardening.sql`.
+
+Confirmed distinctions:
+
+- `public.post_reports` is keyed to `post_id` with a foreign key to `public.posts(id)`. Its allowed reasons are post-oriented (`spam`, `harassment`, `hate`, `violence`, `nudity`, `scam`, `copyright`, `other`). It cannot safely represent a Live session, Live participant, Live chat item, or Live House seat without changing its data model.
+- The existing post-report queue supports pending/reviewed/actioned/dismissed states, reviewer identity/time and a moderation note. Its review function is authorized by the server-managed `app_metadata.meei_role = 'admin'` claim. This is useful precedent, but it is not proof of a Live-specific workflow.
+- `public.live_moderation_actions` records creator/moderator-issued mute, kickout and block actions against viewers. It is enforcement state, not a user-submitted report: it has no reporter-selected reason, report evidence, report status, reviewer decision, appeal, or report audit lifecycle.
+- The repository search did not find a Live-specific report table or Live report-review RPC in the reviewed branch. This is a bounded source-search finding, not a claim about external systems or unsearched deployments.
+
+Required Live reporting design before release:
+
+1. Model a report target explicitly: Live session, creator/participant, chat message, or Live House room/seat event. Validate that the target belongs to the reported session and is reportable at submission time; do not accept arbitrary client-supplied owner IDs.
+2. Store reporter, target type/ID, session ID, reason, optional short description, created time, status, reviewer, reviewed time, resolution code, and append-only audit events. Prevent duplicate spam with a documented uniqueness/rate-limit policy that still allows distinct incidents.
+3. Keep evidence minimal and privacy-respecting. Prefer references to already-retained public/session metadata; do not record or expose private video/audio call contents, continuous recordings, or unnecessary identity data. Any optional chat evidence must be scoped to the specific reported message and retention policy.
+4. Let the reporter see only their own submission/status. Reviewers see only reports permitted by their server-managed RBAC scope. Do not rely on client-side role checks or a legacy generic admin flag.
+5. Route all review transitions through server-authorized functions with validated state transitions, reviewer identity, reasoned outcomes, and immutable audit history. Add an appeal path with separate status/decision records and anti-retaliation protections.
+6. Test unauthorized cross-session targets, self-report policy, blocked/kicked participants, duplicate floods, malicious evidence payloads, reviewer scope escalation, status replay, appeal replay, and data retention/deletion behavior.
+
+Boundary: this was a repository source review and documentation-only update. No app code, SQL, migration, production Supabase object, Edge Function, or LiveKit configuration was changed. No workflow run, merge, deployment, or APK build is claimed.
