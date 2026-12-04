@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readGameJsonBody, GAME_MAX_REQUEST_BYTES } from "../supabase/functions/_shared/game-http.mjs";
+import { readGameJsonBody, GAME_MAX_REQUEST_BYTES, getGameCorsHeaders } from "../supabase/functions/_shared/game-http.mjs";
 
 test("accepts a small JSON object", async () => {
   const request = new Request("https://example.test", {
@@ -42,4 +42,20 @@ test("rejects invalid JSON and non-object JSON", async () => {
 test("rejects a missing body", async () => {
   const result = await readGameJsonBody(new Request("https://example.test", { method: "POST" }));
   assert.equal(result.status, 400);
+});
+
+
+test("Games CORS is closed by default for browser origins and never emits wildcard", () => {
+  const headers = getGameCorsHeaders("");
+  assert.equal(headers["Access-Control-Allow-Origin"], undefined);
+  assert.equal(headers.Vary, "Origin");
+  assert.notEqual(headers["Access-Control-Allow-Origin"], "*");
+});
+
+test("Games CORS allows only an exact configured HTTP(S) origin", () => {
+  const headers = getGameCorsHeaders("https://app.meei.example");
+  assert.equal(headers["Access-Control-Allow-Origin"], "https://app.meei.example");
+  assert.equal(getGameCorsHeaders("*")["Access-Control-Allow-Origin"], undefined);
+  assert.equal(getGameCorsHeaders("https://app.meei.example/path")["Access-Control-Allow-Origin"], undefined);
+  assert.equal(getGameCorsHeaders("javascript://app.meei.example")["Access-Control-Allow-Origin"], undefined);
 });
