@@ -117,3 +117,12 @@ A deeper read-only source trace was completed before any UI edit:
 - Corrected the barrel export to `../screens/CreatorProfileScreen` in commit `144985d6f2bc30fbca900dbc2fd9b8b05fb12a9d`.
 - Rechecked relative imports in the changed TypeScript/TSX files against the complete feature-branch tree; no other missing relative import targets were found.
 - This is a static path check only. It is not a substitute for `npm run typecheck`, tests, or an Android build; those have not yet run successfully on this branch head.
+
+
+## Follow-up integration and CI trigger audit (2026-12-06)
+- Re-read the current package.json: the project exposes npm run typecheck (tsc --noEmit), but this audit environment did not execute the command against a checked-out dependency tree. No typecheck or Android build pass is claimed.
+- The existing TypeScript and Android GitHub Actions workflows are configured for push branches: [main] and pull_request targeting main. PR #40 targets fix/meei-opening-production-polish, not main. Therefore the current workflow filters do not automatically run for this PR. The latest head commit has zero associated workflow runs and zero commit statuses. This explains the empty CI result; it is not evidence of a passing build.
+- The Android workflow does expose workflow_dispatch with a branch/ref input, but no manual dispatch was available through the connected GitHub actions in this session. Do not claim an APK exists from this branch.
+- A direct source review of src/components/EditProfileModal.tsx confirms that it edits name, tagline, bio, cover/avatar URI, and social-link values locally and forwards them to the supplied onSave callback. The active CreatorProfileScreen only forwards that callback; no verified Supabase adapter is attached, and the screen is not mounted in the active app route. Treat this as UI-only editing, not persistent profile editing. Do not expose it as a working production edit flow until every field has an authenticated, authorized persistence path.
+- The creator profile data contract includes publicUserId, verified, subscription tier, social links, highlights, featured video and shop data. Empty local defaults are safe, but these fields must not be populated from client-controlled values or represented as authoritative without verified backend sources.
+- No source changes were made for this audit; no production DB, user records, storage objects, branch base, or PR state were changed.
