@@ -56,4 +56,3 @@ export const COVER_PRESETS = [
   },
 ];
 
-export const AVATAR_PRESETS = [];
