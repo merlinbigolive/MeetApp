@@ -4,9 +4,10 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
   Alert, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
-  Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
+  Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, Easing, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -216,6 +217,8 @@ export default function App() {
   const [businessDescription, setBusinessDescription] = useState('');
   const [activity, setActivity] = useState('Available');
   const [avatar, setAvatar] = useState<Media | null>(null);
+  const [mainProfileLiveActive, setMainProfileLiveActive] = useState(false);
+  const liveRingRotation = useRef(new Animated.Value(0)).current;
   const [covers, setCovers] = useState<Media[]>([]);
   const [posts, setPosts] = useState<Media[]>([]);
   const mediaUploadBusyRef = useRef(false);
@@ -437,6 +440,53 @@ export default function App() {
   }), [avatarDrag, coverRevealProgress, coverRevealed]);
   const [isOwnProfile, setIsOwnProfile] = useState(true);
   const { width } = useWindowDimensions();
+
+  useEffect(() => {
+    if (!supabase || !currentUserId) {
+      setMainProfileLiveActive(false);
+      return;
+    }
+    let active = true;
+    const refreshOwnLiveStatus = async () => {
+      const { data, error } = await supabase!.rpc('get_live_creators', { country_filter: null });
+      if (!active) return;
+      if (error) {
+        setMainProfileLiveActive(false);
+        console.warn('Main profile live status could not be verified:', error.message);
+        return;
+      }
+      const rows = (data || []) as LiveCreator[];
+      setMainProfileLiveActive(rows.some(row => row.user_id === currentUserId));
+    };
+    void refreshOwnLiveStatus();
+    const channel = supabase.channel('meei-main-profile-live-ring-' + currentUserId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions', filter: 'user_id=eq.' + currentUserId }, () => {
+        void refreshOwnLiveStatus();
+      })
+      .subscribe();
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user.id !== currentUserId) setMainProfileLiveActive(false);
+    });
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+      void supabase?.removeChannel(channel);
+    };
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (!mainProfileLiveActive || !avatar) {
+      liveRingRotation.stopAnimation();
+      liveRingRotation.setValue(0);
+      return;
+    }
+    const animation = Animated.loop(Animated.timing(liveRingRotation, {
+      toValue: 1, duration: 6200, easing: Easing.linear, useNativeDriver: true,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [mainProfileLiveActive, avatar, liveRingRotation]);
 
   useEffect(() => {
     let active = true;
@@ -1830,6 +1880,14 @@ export default function App() {
         </ScrollView> : <Pressable onPress={() => chooseMedia('cover')} style={{ height: screenWidth * 0.85, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Ionicons name="images-outline" size={34} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontWeight: '700' }}>Add profile media</Text></Pressable>}
         {covers.length > 0 && <Pressable onPress={() => chooseMedia('cover')} style={{ alignSelf: 'flex-end', marginTop: 8, marginRight: 16, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1, borderColor: '#1D4ED8', flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="camera-outline" size={14} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 11, fontWeight: '800' }}>Add media</Text></Pressable>}
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }}>
+          {avatar && <Pressable onPress={() => chooseMedia('avatar')} accessibilityRole="button" accessibilityLabel="Change profile photo" style={{ width: 86, height: 86, borderRadius: 43, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 12, backgroundColor: '#FFFFFF' }}>
+            {mainProfileLiveActive ? <Animated.View style={{ position: 'absolute', width: 90, height: 90, transform: [{ rotate: liveRingRotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+              <LinearGradient colors={['#FFF4C2', '#C58A16', '#FFF0A6', '#8A5A0A', '#F7D66B', '#FFF4C2']} locations={[0, 0.18, 0.36, 0.55, 0.78, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
+            </Animated.View> : <View style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, borderWidth: 2.5, borderColor: '#E5EDF4' }} />}
+            <View style={{ width: 78, height: 78, borderRadius: 39, padding: 2.5, backgroundColor: '#FFFFFF' }}>
+              <Image source={{ uri: avatar.uri }} style={{ width: '100%', height: '100%', borderRadius: 37 }} />
+            </View>
+          </Pressable>}
           <Text style={{ color: '#0F172A', fontSize: 23, fontWeight: '900', textAlign: 'center' }}>{name}</Text>
           <Text style={{ color: '#1D4ED8', fontSize: 13, fontWeight: '700', marginTop: 5 }}>@{username.replace(/[@#]/g, '')}</Text>
           <Pressable onPress={() => chooseMedia('avatar')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, paddingVertical: 5, paddingHorizontal: 10 }}>
