@@ -3,10 +3,12 @@ name: MEEi TypeScript Check
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: meei-typecheck
+  group: meei-typecheck-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
