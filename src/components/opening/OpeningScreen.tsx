@@ -22,8 +22,8 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   const deckY=useRef(new Animated.Value(60)).current;
   const deckOpacity=useRef(new Animated.Value(0)).current;
   const collapse=useRef(new Animated.Value(0)).current;
-  const revealOpacity=useRef(new Animated.Value(1)).current;
-  const revealY=useRef(new Animated.Value(0)).current;
+  const revealOpacity=useRef(new Animated.Value(0)).current;
+  const revealY=useRef(new Animated.Value(28)).current;
   const ctaScale=useRef(new Animated.Value(.92)).current;
   const sequence=useRef<Animated.CompositeAnimation|null>(null);
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -40,6 +40,8 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
     deckY.setValue(60);
     deckOpacity.setValue(0);
     collapse.setValue(0);
+    revealOpacity.setValue(0);
+    revealY.setValue(28);
     ctaScale.setValue(.92);
     const {emblemMorph,verticalDeck,gridCollapse,brandReveal}=C.stageDurationsMs;
     const animation=Animated.sequence([
