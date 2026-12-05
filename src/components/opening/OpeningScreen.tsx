@@ -1,12 +1,10 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View} from 'react-native';
-import {LinearGradient} from 'expo-linear-gradient';
+import {ActivityIndicator, Animated, Easing, Pressable, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {useEventListener} from 'expo';
 import {useVideoPlayer, VideoView} from 'expo-video';
 import {GmailEnvelopeIcon} from './GmailEnvelopeIcon';
 import {DEFAULT_SAFE_AUTH_ERROR_MESSAGE, sanitizeSafeAuthErrorMessage} from '../../types/opening';
 import type {OpeningScreenProps} from '../../types/opening';
-import {DEMO_MEEI_CHOREOGRAPHY as C} from '../../data/demoMotionChoreography';
 
 export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   isAuthenticating=false,
@@ -128,12 +126,6 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   return (
     <View style={s.root} testID="opening-screen">
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent"/>
-      <Image source={{uri:C.moments[0]?.imageUrl}} style={StyleSheet.absoluteFillObject} resizeMode="cover"/>
-      <LinearGradient
-        colors={['rgba(18, 14, 12, 0.55)','rgba(18, 14, 12, 0.82)',C.darkEspressoBg]}
-        locations={[0,.5,1]}
-        style={StyleSheet.absoluteFillObject}
-      />
 
       <View style={s.reveal} pointerEvents={introFinished?'auto':'none'}>
         <View style={s.revealGroup}>
@@ -182,7 +174,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
 };
 
 const s=StyleSheet.create({
-  root:{flex:1,overflow:'hidden',backgroundColor:'#070709'},
+  root:{flex:1,overflow:'hidden',backgroundColor:'#000000'},
   reveal:{...StyleSheet.absoluteFillObject,alignItems:'center',justifyContent:'center',paddingHorizontal:24,zIndex:6},
   revealGroup:{width:'100%',maxWidth:280,alignItems:'center',justifyContent:'center'},
   title:{color:'#FFFFFF',fontSize:46,fontWeight:'900',letterSpacing:-1.2,lineHeight:54,textAlign:'center'},
