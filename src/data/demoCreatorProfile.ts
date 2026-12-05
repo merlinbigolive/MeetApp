@@ -4,13 +4,13 @@ import {
 } from '../types/creatorProfile';
 
 export const INITIAL_ADMIN_SUBSCRIPTION_STATE: AdminSubscriptionState = {
-  masterEnabled: true,
+  masterEnabled: false,
   plans: {
     VIP: {
       tier: 'VIP',
       label: 'VIP Shine',
       badgeLabel: 'VIP SHINE',
-      enabled: true,
+      enabled: false,
       price: 9.99,
       currency: '$',
       billingCycle: 'monthly',
@@ -32,14 +32,14 @@ export const INITIAL_ADMIN_SUBSCRIPTION_STATE: AdminSubscriptionState = {
 
 export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
   id: 'demo_creator_profile',
-  publicUserId: '88492014',
+  publicUserId: '',
   countryCode: 'IN',
   name: '',
   handle: '',
   tagline: 'TRAVEL · LIFESTYLE · CONTENT CREATOR',
   bio: 'Exploring beautiful places, sharing travel tips, style inspiration and real moments around the world.',
-  verified: true,
-  subscriptionTier: 'VIP',
+  verified: false,
+  subscriptionTier: 'FREE',
   subscriptionExpiryLabel: 'Golden Shine Active · 28d left',
   avatarUri: '',
   coverUri:
