@@ -86,19 +86,20 @@ Additional component findings:
 
 No database query, migration, write, storage mutation, UI change, or build was performed as part of this follow-up audit.
 
-## Follow-up requirement: Live profile golden ring animation (2026-12-06)
-User-approved visual behavior:
-- Use a slow, continuous, soft golden-shine ring around the circular profile photo only while that profile owner has an active, verified Live session.
-- Placement is limited to (1) the signed-in user's main Profile avatar and (2) the creator's avatar in the small half-screen creator-profile popup opened when a viewer taps the creator's name during that creator's Live stream.
-- Stop the ring automatically when the active Live session ends. Offline profiles retain their exact existing appearance.
-- Do not animate other users' avatars elsewhere, Live discovery cards, viewer avatars, chat avatars, or unrelated profile surfaces.
-- Preserve PRODUCT v6 and existing MEEi UI exactly: no layout, typography, sizing, background, or colour changes. The golden ring is the only requested visual addition; do not add extra badges or indicators.
+## Follow-up requirement: Main Profile Live golden ring animation (2026-12-06)
+Final user-approved scope:
+- Add a slow, smooth, continuous golden-shine ring only around the signed-in user's own circular avatar on the Main Profile.
+- Animate only while the authenticated user owns an active, verified Live session. Stop automatically when that session ends.
+- No ring on creator popups, other users' profiles, Live discovery cards, viewer avatars, chat avatars, or any other surface. The earlier creator-popup placement was explicitly cancelled by the user.
+- Preserve all original UI layout, colours, borders, typography, spacing, and visual effects. Do not recolour or replace the existing avatar border; the ring is the only approved visual addition.
+- Offline Main Profile must retain its original appearance. No extra badge or status indicator.
 
 Implementation/source audit:
-- Active signed-in Profile is still the inline `Profile` component in `App.tsx`. Its current visible identity block exposes a “Change profile photo” control but does not render a circular avatar in the inspected JSX; the exact original circular-avatar host must be located before adding the effect.
-- Live room is `LiveBroadcastModal.tsx`. The inspected mini-profile state and `openViewerProfile` flow are for viewers, not the creator. The requested creator-name-tap half-screen profile popup was not identified in the inspected room UI; do not repurpose the viewer popup or invent a replacement without locating the intended original creator profile interaction.
-- Live discovery state in `App.tsx` is populated by the authenticated `get_live_creators` RPC and refreshed from `live_sessions` changes. This is a candidate trusted signal for Live status, but the main-profile and in-room creator-popup integrations must use the actual active session state and correct creator identity, not a client-controlled manual flag.
-- Therefore this requirement is recorded and approved, but the animation is not yet implemented. Locate the exact original circular avatar and creator profile popup source before changing UI. Do not alter production schema or existing Live room behavior as part of this visual enhancement.
+- The active signed-in Profile is the inline `Profile` component in `App.tsx`. Its own avatar is hydrated from the authenticated user's `profile_media` row (kind `avatar`) and signed URL in the private `usay-media` bucket. The current active identity JSX still renders name, username, and “Change profile photo” but does not render the circular avatar itself.
+- The root `profile.tsx` circular avatar is a hard-coded standalone demo and is not mounted by `index.js`; it must not be connected to the real account or Live state.
+- The PRODUCT v6 `CreatorProfileScreen.tsx` contains a circular avatar reference, but it is not mounted as the active Main Profile. Its espresso/gold styling must not be transplanted into the blue MEEi profile.
+- The authenticated `get_live_creators` RPC returns `session_id` and `user_id`, and the app refreshes discovery on `live_sessions` changes. This is a candidate source for matching the signed-in user to an active session, but current discovery loading is gated to the Live tab. A dedicated, properly scoped session lookup/subscription is still needed before using it to drive the Main Profile animation.
+- No UI edit has been made. The approved effect remains unimplemented until the correct original circular-avatar placement is mapped and active-session ownership/termination are verified. Do not create a demo avatar, alter production schema, or change unrelated Live behavior.
 
 ## Follow-up source trace: exact avatar and creator-popup hosts (2026-12-06)
 A deeper read-only source trace was completed before any UI edit:
