@@ -31,7 +31,7 @@ export const INITIAL_ADMIN_SUBSCRIPTION_STATE: AdminSubscriptionState = {
 };
 
 export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
-  id: 'usr_maya_88492014',
+  id: 'demo_creator_profile',
   publicUserId: '88492014',
   countryCode: 'IN',
   name: '',
@@ -93,7 +93,7 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
       'Exploring hidden gems, eating local food and enjoying the most beautiful views in Greece.',
     thumbnailUri:
       'https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=900&q=80',
-    videoUrl: 'https://youtube.com/@MayaJohnsonVlog',
+    videoUrl: '',
     durationLabel: '12:48',
   },
   latestPosts: [
