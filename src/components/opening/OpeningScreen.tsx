@@ -179,7 +179,7 @@ const s=StyleSheet.create({
   revealGroup:{width:'100%',maxWidth:280,alignItems:'center',justifyContent:'center'},
   title:{color:'#FFFFFF',fontSize:46,fontWeight:'900',letterSpacing:-1.2,lineHeight:54,textAlign:'center'},
   titleAccent:{color:'#F43F5E'},
-  tagline:{color:'#D4D4D8',fontSize:13,fontWeight:'500',letterSpacing:.6,marginTop:8,marginBottom:28,textAlign:'center'},
+  tagline:{color:'#D4D4D8',fontSize:13,fontWeight:'600',letterSpacing:.6,marginTop:8,marginBottom:28,textAlign:'center'},
   gmail:{width:'100%',minHeight:56,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#FFFFFF',paddingVertical:14,paddingHorizontal:16,borderRadius:16},
   gmailPressed:{opacity:.88,transform:[{scale:.98}]},
   disabled:{opacity:.72},
