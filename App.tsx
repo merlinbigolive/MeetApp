@@ -1657,6 +1657,22 @@ export default function App() {
       Alert.alert('Sign in required', 'Please sign in before uploading profile media.');
       return;
     }
+    let position = kind === 'avatar' ? 0 : (index ?? (kind === 'cover' ? covers.length : posts.length));
+    if (kind === 'cover' && index === undefined) {
+      const { data: existingCoverRows, error: existingCoverError } = await client.from('profile_media')
+        .select('position').eq('user_id', userId).eq('kind', 'cover');
+      if (existingCoverError) {
+        Alert.alert('Could not check cover gallery', existingCoverError.message);
+        return;
+      }
+      const occupiedPositions = new Set((existingCoverRows || []).map(row => Number(row.position)));
+      const availablePosition = [0, 1, 2].find(candidate => !occupiedPositions.has(candidate));
+      if (availablePosition === undefined) {
+        Alert.alert('Cover gallery full', 'Your account already has 3 saved cover items. Existing media has been left untouched.');
+        return;
+      }
+      position = availablePosition;
+    }
     try {
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
@@ -1670,7 +1686,6 @@ export default function App() {
       });
       if (uploadError) throw uploadError;
 
-      const position = kind === 'avatar' ? 0 : (index ?? (kind === 'cover' ? covers.length : posts.length));
       const { data: previous } = await client.from('profile_media')
         .select('storage_path').eq('user_id', userId).eq('kind', kind).eq('position', position).maybeSingle();
       const { error: saveError } = await client.from('profile_media').upsert({
