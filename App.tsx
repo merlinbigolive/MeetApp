@@ -205,10 +205,10 @@ export default function App() {
   const [unblockingUserId, setUnblockingUserId] = useState<string | null>(null);
   const [liveStudioVisible, setLiveStudioVisible] = useState(false);
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
-  const [name, setName] = useState('MEEi User');
-  const [username, setUsername] = useState('your_username');
-  const [bio, setBio] = useState('Creating connections, sharing ideas and meeting amazing people.');
-  const [website, setWebsite] = useState('https://example.com');
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [bio, setBio] = useState('');
+  const [website, setWebsite] = useState('');
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -451,8 +451,8 @@ export default function App() {
         .eq('id', userId)
         .maybeSingle();
       if (!active || error || !data) return;
-      setName(data.display_name || 'MEEi User');
-      setUsername(data.username || 'your_username');
+      setName(data.display_name || '');
+      setUsername(data.username || '');
       setBio(data.bio || '');
       setWebsite(data.website_url || '');
       setOccupation(data.profession_category || '');
