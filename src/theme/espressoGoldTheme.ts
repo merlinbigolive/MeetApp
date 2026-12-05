@@ -56,15 +56,4 @@ export const COVER_PRESETS = [
   },
 ];
 
-export const AVATAR_PRESETS = [
-  {
-    id: 'maya-1',
-    label: 'Studio Portrait',
-    uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=512&q=85',
-  },
-  {
-    id: 'maya-2',
-    label: 'Coast Editorial',
-    uri: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=512&q=85',
-  },
-];
+export const AVATAR_PRESETS = [];
