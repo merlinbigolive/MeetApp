@@ -447,9 +447,12 @@ export default function App() {
       return;
     }
     let active = true;
+    let refreshVersion = 0;
     const refreshOwnLiveStatus = async () => {
+      const version = ++refreshVersion;
       const { data, error } = await supabase!.rpc('get_live_creators', { country_filter: null });
-      if (!active) return;
+      // Ignore stale responses if a newer Realtime/heartbeat refresh has started.
+      if (!active || version !== refreshVersion) return;
       if (error) {
         setMainProfileLiveActive(false);
         console.warn('Main profile live status could not be verified:', error.message);
@@ -471,7 +474,11 @@ export default function App() {
       .subscribe();
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      if (session?.user.id !== currentUserId) setMainProfileLiveActive(false);
+      const nextUserId = session?.user.id || '';
+      if (nextUserId !== currentUserId) {
+        setMainProfileLiveActive(false);
+        setCurrentUserId(nextUserId);
+      }
     });
     return () => {
       active = false;
