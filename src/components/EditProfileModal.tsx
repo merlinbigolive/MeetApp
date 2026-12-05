@@ -16,7 +16,6 @@ import {
   SocialLinkItem,
 } from '../types/creatorProfile';
 import {
-  AVATAR_PRESETS,
   COVER_PRESETS,
   EspressoGoldTheme,
 } from '../theme/espressoGoldTheme';
