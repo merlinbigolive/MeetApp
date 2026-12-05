@@ -15,6 +15,8 @@ jobs:
     name: Prebuild and compile Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      CI: "1"
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v4
@@ -49,7 +51,7 @@ jobs:
         run: eas env:pull --environment preview --path .env.local --non-interactive
 
       - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install --non-interactive
+        run: npx expo prebuild --platform android --no-install
 
       - name: Compile release APK
         working-directory: android
