@@ -64,3 +64,24 @@ Repository audit note: the current PR #40 changed-file set and the current `App.
 - Tests for existing profile flows, media upload/replacement/removal, follow requests, posts/videos, privacy, and Creator Center access boundaries.
 - Server-side authorization tests for admin roles, creator self-access, VIP/SVIP entitlement, Blue Tick, salary/Beans records, and country scoping.
 - Confirm PR remains unmerged until all checks pass.
+
+
+## Follow-up source-to-prop mapping audit (2026-12-06)
+Read-only inspection of the current feature-branch sources confirms these existing data sources and boundaries:
+
+| PRODUCT v6 area | Existing MEEi source | Integration status |
+| --- | --- | --- |
+| Profile identity | Authenticated `profiles` row: `display_name`, `username`, `bio`, `website_url`, `profession_category`, `country_code` | Available for a future adapter; keep empty values empty and do not inject demo identity |
+| Profile media | `profile_media` rows plus signed URLs from the existing `usay-media` storage bucket | Available through existing hydration and upload/remove handlers; preserve those handlers and their ownership checks |
+| Follow state / counts | Existing follows and follow-request state, plus count queries | Keep existing request/accept/decline and privacy behavior; do not replace with local component state |
+| Posts / videos | Existing published-post state, media viewer, like and comment handlers | Available through current Profile screen; adapter must preserve mixed Posts and Videos behavior |
+| Creator Center | No complete source component identified in the inspected app/profile screens | Blocked pending the original Creator Center source; do not invent or duplicate it |
+| Public ID, social links, verified badge, VIP/SVIP, highlights, featured video and favorite shop | No confirmed persisted field/storage + trusted entitlement mapping in the inspected profile schema | Do not display demo values as real or write client-controlled privilege values |
+
+Additional component findings:
+- The inline `Profile` in `App.tsx` remains the active signed-in profile route; the imported PRODUCT v6 screens are not mounted there.
+- `UserProfileScreen.tsx` currently contains a four-item media slice, while this integration's confirmed gallery limit is three. If this screen is ever used, cap its input/data at three without changing its visual styling.
+- `CreatorProfileScreen.tsx` has a local, disabled subscription configuration and intentionally refuses to activate a tier. Keep this fail-closed behavior; never treat it as admin authority.
+- The existing inline MEEi Profile and the PRODUCT v6 Creator Profile have distinct visual systems. Do not blend, recolor, retheme, or restyle either one. Preserve each original design exactly; any future mounting decision must be based on a complete feature-equivalence map, not on visual approximation.
+
+No database query, migration, write, storage mutation, UI change, or build was performed as part of this follow-up audit.
