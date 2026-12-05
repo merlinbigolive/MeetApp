@@ -206,6 +206,7 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           />
         </View>
 
+        {profile.highlights.length ? (
         <View style={styles.sectionPad}>
           <View style={styles.twoColGrid}>
             {profile.highlights.map((card) => (
@@ -246,7 +247,8 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           </View>
         </View>
 
-        {profile.featuredVideo.thumbnailUri ? (
+        {profile.featuredVideo.thumbnailUri
+        ) : null} ? (
           <View style={styles.sectionPad}>
           <View style={styles.featuredCard}>
             <Pressable
@@ -286,6 +288,7 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           </View>
         ) : null}
 
+        {profile.latestPosts.length ? (
         <View style={styles.sectionPad}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionHeading}>Latest Posts</Text>
@@ -329,10 +332,12 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           </View>
         </View>
 
+        {profile.favoriteItems.length ? (
         <View style={styles.sectionPad}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionHeading}>
-              Shop My Favorites{bagIds.length > 0 ? ` (${bagIds.length})` : ''}
+              Shop My Favorites
+        ) : null}{bagIds.length > 0 ? ` (${bagIds.length})` : ''}
             </Text>
             <Pressable
               onPress={() =>
@@ -396,6 +401,7 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
         </View>
 
         <View style={styles.footerBlock}>
+        ) : null}
           <View style={styles.footerBrandRow}>
             <Text style={styles.footerBrandText}>
               {profile.footerBrandText}
