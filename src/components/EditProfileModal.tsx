@@ -123,26 +123,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               })}
             </View>
 
-            <Text style={styles.sectionLabel}>Profile Avatar</Text>
-            <View style={styles.presetRow}>
-              {AVATAR_PRESETS.map((preset) => {
-                const active = avatarUri === preset.uri;
-                return (
-                  <Pressable
-                    key={preset.id}
-                    onPress={() => setAvatarUri(preset.uri)}
-                    style={[styles.avatarChip, active && styles.activeBorder]}
-                  >
-                    <Image
-                      source={{ uri: preset.uri }}
-                      style={styles.avatarThumb}
-                    />
-                    <Text style={styles.avatarChipText}>{preset.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <Text style={styles.sectionLabel}>Display Name</Text>
             <TextInput
               value={name}
