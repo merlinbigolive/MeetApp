@@ -69,8 +69,8 @@ const formatCount = (value: number = 0) => {
 };
 
 const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
-  name = 'User Name',
-  userId = '123456',
+  name = '',
+  userId = '',
   bio = '',
   website = '',
   facebook = '',
@@ -123,7 +123,7 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
             pagingEnabled
             showsHorizontalScrollIndicator={false}
           >
-            {media.slice(0, 4).map((item) => (
+            {media.slice(0, 3).map((item) => (
               <View
                 key={item.id}
                 style={[
@@ -146,7 +146,7 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
         {/* Profile information */}
         <View style={styles.profileInfo}>
           <Text style={styles.profileName}>{name}</Text>
-          <Text style={styles.userId}>ID : {userId}</Text>
+          {userId ? <Text style={styles.userId}>ID : {userId}</Text> : null}
 
           <View style={styles.actionRow}>
             <TouchableOpacity
