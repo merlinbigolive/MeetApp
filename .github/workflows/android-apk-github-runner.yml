@@ -70,6 +70,10 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Tune Gradle memory for release lint
+        run: |
+          printf '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.workers.max=2\norg.gradle.parallel=false\n' >> android/gradle.properties
+
       - name: Compile release APK
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleRelease
