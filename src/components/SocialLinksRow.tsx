@@ -25,7 +25,7 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
               if (canOpen) onSelectLink(item);
             }}
             accessibilityRole="button"
-            accessibilityLabel={`${item.enabled ? 'Open' : 'Disabled'} ${item.label} profile`}
+            accessibilityLabel={`${canOpen ? 'Open' : 'Unavailable'} ${item.label} profile`}
             accessibilityState={{ disabled: !canOpen }}
             style={({ pressed }) => [
               styles.iconCircle,
