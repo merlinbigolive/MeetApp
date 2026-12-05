@@ -24,8 +24,6 @@ import {
 interface EditProfileModalProps {
   visible: boolean;
   profile: CreatorProfileData;
-  masterSubEnabled?: boolean;
-  onOpenAdminPanel?: () => void;
   onClose: () => void;
   onSave: (updated: CreatorProfileData) => void;
 }
@@ -33,15 +31,12 @@ interface EditProfileModalProps {
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   visible,
   profile,
-  masterSubEnabled = true,
-  onOpenAdminPanel,
   onClose,
   onSave,
 }) => {
   const [name, setName] = useState(profile.name);
   const [tagline, setTagline] = useState(profile.tagline);
   const [bio, setBio] = useState(profile.bio);
-  const [verified, setVerified] = useState(profile.verified);
   const [coverUri, setCoverUri] = useState(profile.coverUri);
   const [avatarUri, setAvatarUri] = useState(profile.avatarUri);
   const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>(
@@ -53,7 +48,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setName(profile.name);
       setTagline(profile.tagline);
       setBio(profile.bio);
-      setVerified(profile.verified);
       setCoverUri(profile.coverUri);
       setAvatarUri(profile.avatarUri);
       setSocialLinks(profile.socialLinks.map((s) => ({ ...s })));
@@ -75,7 +69,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       name: name.trim() || profile.name,
       tagline: tagline.trim() || profile.tagline,
       bio: bio.trim() || profile.bio,
-      verified,
       coverUri,
       avatarUri,
       footerBrandText: name.trim() || profile.footerBrandText,
@@ -178,49 +171,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               placeholderTextColor={EspressoGoldTheme.colors.creamMuted}
               style={[styles.input, styles.bioInput]}
             />
-
-            <View style={styles.toggleCard}>
-              <View>
-                <Text style={styles.toggleTitle}>Verified Creator Badge</Text>
-                <Text style={styles.toggleSub}>
-                  Show blue checkmark beside display name
-                </Text>
-              </View>
-              <Switch
-                value={verified}
-                onValueChange={setVerified}
-                trackColor={{
-                  false: '#3A312B',
-                  true: EspressoGoldTheme.colors.verifiedBlue,
-                }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            {onOpenAdminPanel && (
-              <Pressable onPress={onOpenAdminPanel} style={styles.adminTriggerCard}>
-                <View style={styles.adminTriggerLeft}>
-                  <Ionicons
-                    name="shield-checkmark"
-                    size={18}
-                    color={EspressoGoldTheme.colors.goldMid}
-                  />
-                  <View style={styles.flexOne}>
-                    <Text style={styles.toggleTitle}>
-                      Admin Subscription Control Panel
-                    </Text>
-                    <Text style={styles.toggleSub}>
-                      Feature {masterSubEnabled ? 'ON' : 'OFF'} · Manage VIP/SVIP prices & user tier
-                    </Text>
-                  </View>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={EspressoGoldTheme.colors.creamSecondary}
-                />
-              </Pressable>
-            )}
 
             <Text style={styles.sectionLabel}>
               Social Links (All 6 Platforms)
