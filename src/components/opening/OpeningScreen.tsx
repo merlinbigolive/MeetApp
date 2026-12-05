@@ -123,6 +123,17 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
         locations={[0,.5,1]}
         style={StyleSheet.absoluteFillObject}
       />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFillObject,
+          {alignItems:'center',justifyContent:'center',zIndex:3,opacity:whiteOpacity},
+        ]}
+      >
+        <Animated.View style={[s.emblem,{transform:[{scale:emblemScale}]}]}>
+          <Text style={s.emblemText}>{C.appName.slice(0,1)}</Text>
+        </Animated.View>
+      </Animated.View>
       <View style={{height:insets.top+10}}/>
       <Animated.View
         style={[
