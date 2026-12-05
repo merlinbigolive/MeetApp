@@ -432,7 +432,6 @@ export const CreatorProfileScreen: React.FC = () => {
       <EditProfileModal
         visible={editModalVisible}
         profile={profile}
-        masterSubEnabled={adminSubState.masterEnabled}
         onClose={() => setEditModalVisible(false)}
         onSave={(updated) => setProfile(updated)}
       />
