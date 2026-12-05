@@ -29,7 +29,6 @@ import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
 import { GoldenShineSubButton } from '../components/GoldenShineSubButton';
 import { SocialLinksRow } from '../components/SocialLinksRow';
 import { EditProfileModal } from '../components/EditProfileModal';
-import { AdminSubscriptionPanelModal } from '../components/AdminSubscriptionPanelModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HORIZONTAL_PAD = 16;
@@ -43,12 +42,11 @@ export const CreatorProfileScreen: React.FC = () => {
   const [profile, setProfile] = useState<CreatorProfileData>(
     INITIAL_CREATOR_PROFILE
   );
-  const [adminSubState, setAdminSubState] = useState<AdminSubscriptionState>(
+  const [adminSubState] = useState<AdminSubscriptionState>(
     INITIAL_ADMIN_SUBSCRIPTION_STATE
   );
   const [bagIds, setBagIds] = useState<string[]>([]);
   const [editModalVisible, setEditModalVisible] = useState(false);
-  const [adminPanelVisible, setAdminPanelVisible] = useState(false);
   const [subSheetVisible, setSubSheetVisible] = useState(false);
   const [selectedSocial, setSelectedSocial] = useState<SocialLinkItem | null>(
     null
@@ -405,29 +403,6 @@ export const CreatorProfileScreen: React.FC = () => {
           </Text>
         </View>
       </ScrollView>
-
-      <AdminSubscriptionPanelModal
-        visible={adminPanelVisible}
-        profile={profile}
-        adminState={adminSubState}
-        onClose={() => setAdminPanelVisible(false)}
-        onApplyAdminUpdate={({
-          nextAdminState,
-          assignedUserTier,
-          expiryLabel,
-        }) => {
-          setAdminSubState(nextAdminState);
-          setProfile((prev) => ({
-            ...prev,
-            subscriptionTier: assignedUserTier,
-            subscriptionExpiryLabel: expiryLabel,
-          }));
-          Alert.alert(
-            'Admin Panel Synced',
-            `Feature ${nextAdminState.masterEnabled ? 'ON' : 'OFF'} · User Tier: ${assignedUserTier} · VIP ${nextAdminState.plans.VIP.currency}${nextAdminState.plans.VIP.price.toFixed(2)} · SVIP ${nextAdminState.plans.SVIP.currency}${nextAdminState.plans.SVIP.price.toFixed(2)}`
-          );
-        }}
-      />
 
       <EditProfileModal
         visible={editModalVisible}
