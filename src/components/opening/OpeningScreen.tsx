@@ -11,7 +11,7 @@ import {DEMO_MEEI_CHOREOGRAPHY as C} from '../../data/demoMotionChoreography';
 
 export const OpeningScreen:React.FC<OpeningScreenProps>=({tagline=DEFAULT_OPENING_TAGLINE,isAuthenticating=false,authErrorMessage=null,onPressGmailSignIn,onClearAuthError})=>{
  const insets=useSafeAreaInsets(); const {width}=useWindowDimensions();
- const [stage,setStage]=useState<MotionStage>('emblem_morph'); const [loading,setLoading]=useState(false); const [localError,setLocalError]=useState<string|null>(null);
+ const [,setStage]=useState<MotionStage>('emblem_morph'); const [loading,setLoading]=useState(false); const [localError,setLocalError]=useState<string|null>(null);
  const morph=useRef(new Animated.Value(0)).current, deckY=useRef(new Animated.Value(60)).current, deckOpacity=useRef(new Animated.Value(0)).current, collapse=useRef(new Animated.Value(0)).current, revealOpacity=useRef(new Animated.Value(0)).current, revealY=useRef(new Animated.Value(28)).current, ctaScale=useRef(new Animated.Value(.92)).current;
  const sequence=useRef<Animated.CompositeAnimation|null>(null), timers=useRef<ReturnType<typeof setTimeout>[]>([]);
  const clearTimers=useCallback(()=>{timers.current.forEach(clearTimeout);timers.current=[];},[]);
