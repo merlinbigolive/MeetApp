@@ -69,3 +69,26 @@ The handover explicitly warns that the full chart may have additional rows and m
 ## Current conclusion
 
 **Creator Center UI integration is blocked on locating its original source and verifying authoritative Beans / salary / withdrawal data.** No replacement UI has been created. No production database changes, migrations, payment activation, or PR merge have been performed.
+
+## Extended source-location pass (2026-12-06)
+
+A second repository-wide pass inspected the complete recursive file tree of `merlinbigolive/PRODUCT`, including:
+
+- `CreatorProfileScreen.tsx`
+- `AdminSubscriptionPanelModal.tsx`
+- `creatorProfile.ts`
+- `MEEi Creator Profile v6 Complete Documentation.markdown`
+
+The PRODUCT documentation explicitly describes `AdminSubscriptionPanelModal` as an **administrative subscription control panel** for MAIN_ADMIN / COUNTRY_ADMIN actions (master subscription switch, VIP/SVIP plan settings, regional scope checks and tier assignment). It is not the creator's personal Creator Center / earnings dashboard. Do not mount it as a creator-facing dashboard or expose its controls to creators.
+
+The PRODUCT package file map contains no Creator Center, Creator Earnings, Beans Ledger, Live Salary Report or Withdrawal History screen/component. The complete recursive tree of the active MeetApp PR branch likewise contains no dedicated Creator Center screen/component or salary/withdrawal ledger module.
+
+A further saved-Library search found the MEEi master handover and other profile/live UI prototypes, but no separately archived Creator Center implementation. The handover preserves the known salary chart rows listed above; it is not a UI source or an authoritative runtime ledger.
+
+## Explicit non-equivalence safeguards
+
+- `CreatorProfileScreen.tsx` = profile presentation and membership/subscription UI.
+- `AdminSubscriptionPanelModal.tsx` = administrator-only subscription configuration / assignment UI.
+- Creator Center = creator's own read-only activity, Beans, salary and withdrawal dashboard.
+
+These three are not interchangeable. The first two must not be relabelled or repurposed to simulate the third.
