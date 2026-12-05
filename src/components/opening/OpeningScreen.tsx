@@ -157,7 +157,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
             >
               {busy
                 ? <ActivityIndicator size="small" color="#18181B"/>
-                : <GmailEnvelopeIcon size={20} testID="gmail-signin-icon"/>}
+                : <GmailEnvelopeIcon size={24} testID="gmail-signin-icon"/>}
               <Text style={s.gmailText}>{busy?'Connecting…':'Continue With Gmail'}</Text>
             </Pressable>
           </Animated.View>
@@ -180,10 +180,10 @@ const s=StyleSheet.create({
   title:{color:'#FFFFFF',fontSize:46,fontWeight:'900',letterSpacing:-1.2,lineHeight:54,textAlign:'center'},
   titleAccent:{color:'#F43F5E'},
   tagline:{color:'#D4D4D8',fontSize:13,fontWeight:'500',letterSpacing:.6,marginTop:8,marginBottom:28,textAlign:'center'},
-  gmail:{width:'100%',minHeight:52,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#FFFFFF',paddingVertical:14,paddingHorizontal:16,borderRadius:16},
+  gmail:{width:'100%',minHeight:56,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#FFFFFF',paddingVertical:14,paddingHorizontal:16,borderRadius:16},
   gmailPressed:{opacity:.88,transform:[{scale:.98}]},
   disabled:{opacity:.72},
-  gmailText:{color:'#18181B',fontSize:14,fontWeight:'700',textAlign:'center'},
+  gmailText:{color:'#18181B',fontSize:16,fontWeight:'700',textAlign:'center'},
   error:{width:'100%',paddingHorizontal:14,paddingVertical:10,borderRadius:12,marginBottom:12,backgroundColor:'rgba(127,29,29,0.42)',borderWidth:1,borderColor:'rgba(248,113,113,0.45)'},
   errorText:{color:'#FECACA',fontSize:13,lineHeight:18,textAlign:'center',fontWeight:'500'},
 });
