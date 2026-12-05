@@ -18,27 +18,26 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
       {links.map((item) => {
         const canOpen = item.enabled && Boolean(item.url.trim());
         return (
-        <Pressable
-          key={item.id}
-          disabled={!canOpen}
-          onPress={() => {
-            if (canOpen) onSelectLink(item);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.enabled ? 'Open' : 'Disabled'} ${item.label} profile`}
-          accessibilityState={{ disabled: !canOpen }}
-          style={({ pressed }) => [
-            styles.iconCircle,
-            !canOpen && styles.iconDisabled,
-            pressed && canOpen && styles.iconPressed,
-          ]}
-        >
-          <Ionicons
-            name={item.iconName}
-            size={17}
-            color={canOpen ? EspressoGoldTheme.colors.creamPrimary : EspressoGoldTheme.colors.creamMuted}
-          />
-        </Pressable>
+          <Pressable
+            key={item.id}
+            disabled={!canOpen}
+            onPress={() => {
+              if (canOpen) onSelectLink(item);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.enabled ? 'Open' : 'Disabled'} ${item.label} profile`}
+            accessibilityState={{ disabled: !canOpen }}
+            style={({ pressed }) => [
+              styles.iconCircle,
+              pressed && canOpen && styles.iconPressed,
+            ]}
+          >
+            <Ionicons
+              name={item.iconName}
+              size={17}
+              color={EspressoGoldTheme.colors.creamPrimary}
+            />
+          </Pressable>
         );
       })}
     </View>
@@ -64,9 +63,6 @@ const styles = StyleSheet.create({
     borderColor: EspressoGoldTheme.colors.hairline,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconDisabled: {
-    opacity: 0.55,
   },
   iconPressed: {
     backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated,
