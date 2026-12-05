@@ -1,0 +1,3 @@
+export type MotionStage = 'emblem_morph' | 'vertical_deck' | 'grid_collapse' | 'brand_reveal';
+export interface MomentCardItem { id: string; caption: string; tag: string; imageUrl: string; accentHex: string; }
+export interface MotionChoreographyConfig { appName:string; tagline:string; ctaLabel:string; darkEspressoBg:string; surfaceCardBg:string; accentGoldHex:string; skyHighlightHex:string; moments:MomentCardItem[]; stageDurationsMs:{emblemMorph:number;verticalDeck:number;gridCollapse:number;brandReveal:number}; }
