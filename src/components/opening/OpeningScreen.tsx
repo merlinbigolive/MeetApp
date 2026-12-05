@@ -1,24 +1,19 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
+import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
-import {Ionicons} from '@expo/vector-icons';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useEventListener} from 'expo';
 import {useVideoPlayer, VideoView} from 'expo-video';
 import {GmailEnvelopeIcon} from './GmailEnvelopeIcon';
-import {DEFAULT_OPENING_TAGLINE, DEFAULT_SAFE_AUTH_ERROR_MESSAGE, sanitizeOpeningTagline, sanitizeSafeAuthErrorMessage} from '../../types/opening';
+import {DEFAULT_SAFE_AUTH_ERROR_MESSAGE, sanitizeSafeAuthErrorMessage} from '../../types/opening';
 import type {OpeningScreenProps} from '../../types/opening';
 import {DEMO_MEEI_CHOREOGRAPHY as C} from '../../data/demoMotionChoreography';
 
 export const OpeningScreen: React.FC<OpeningScreenProps> = ({
-  tagline=DEFAULT_OPENING_TAGLINE,
   isAuthenticating=false,
   authErrorMessage=null,
   onPressGmailSignIn,
   onClearAuthError,
 }) => {
-  const insets=useSafeAreaInsets();
-  const {width}=useWindowDimensions();
   const [loading,setLoading]=useState(false);
   const [introFinished,setIntroFinished]=useState(false);
   const introOpacity=useRef(new Animated.Value(1)).current;
@@ -28,68 +23,46 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
     player.muted=false;
   });
   const [localError,setLocalError]=useState<string|null>(null);
-  const morph=useRef(new Animated.Value(0)).current;
-  const deckY=useRef(new Animated.Value(60)).current;
-  const deckOpacity=useRef(new Animated.Value(0)).current;
-  const collapse=useRef(new Animated.Value(0)).current;
-  const revealOpacity=useRef(new Animated.Value(0)).current;
-  const revealY=useRef(new Animated.Value(28)).current;
-  const ctaScale=useRef(new Animated.Value(.92)).current;
+
+  const brandOpacity=useRef(new Animated.Value(0)).current;
+  const brandY=useRef(new Animated.Value(16)).current;
+  const brandScale=useRef(new Animated.Value(.97)).current;
+  const taglineOpacity=useRef(new Animated.Value(0)).current;
+  const taglineY=useRef(new Animated.Value(16)).current;
+  const taglineScale=useRef(new Animated.Value(.97)).current;
+  const gmailOpacity=useRef(new Animated.Value(0)).current;
+  const gmailY=useRef(new Animated.Value(16)).current;
+  const gmailScale=useRef(new Animated.Value(.97)).current;
   const sequence=useRef<Animated.CompositeAnimation|null>(null);
-  const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const clearTimers=useCallback(()=>{
-    timers.current.forEach(clearTimeout);
-    timers.current=[];
-  },[]);
-
-  const runChoreography=useCallback(()=>{
+  const runTextReveal=useCallback(()=>{
     sequence.current?.stop();
-    clearTimers();
-    morph.setValue(0);
-    deckY.setValue(60);
-    deckOpacity.setValue(0);
-    collapse.setValue(0);
-    revealOpacity.setValue(0);
-    revealY.setValue(28);
-    ctaScale.setValue(.92);
-    const {emblemMorph,verticalDeck,gridCollapse,brandReveal}=C.stageDurationsMs;
-    const animation=Animated.sequence([
-      Animated.timing(morph,{toValue:1,duration:emblemMorph,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
-      Animated.parallel([
-        Animated.timing(deckOpacity,{toValue:1,duration:Math.round(verticalDeck*.55),easing:Easing.out(Easing.quad),useNativeDriver:true}),
-        Animated.timing(deckY,{toValue:0,duration:verticalDeck,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
-      ]),
-      Animated.timing(collapse,{toValue:1,duration:gridCollapse,easing:Easing.inOut(Easing.cubic),useNativeDriver:true}),
-      Animated.parallel([
-        Animated.timing(revealOpacity,{toValue:1,duration:brandReveal,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
-        Animated.timing(revealY,{toValue:0,duration:brandReveal,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
-        Animated.spring(ctaScale,{toValue:1,friction:6,tension:80,useNativeDriver:true}),
-      ]),
+    brandOpacity.setValue(0);
+    brandY.setValue(16);
+    brandScale.setValue(.97);
+    taglineOpacity.setValue(0);
+    taglineY.setValue(16);
+    taglineScale.setValue(.97);
+    gmailOpacity.setValue(0);
+    gmailY.setValue(16);
+    gmailScale.setValue(.97);
+
+    const reveal=(opacity:Animated.Value,translateY:Animated.Value,scale:Animated.Value)=>Animated.parallel([
+      Animated.timing(opacity,{toValue:1,duration:650,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
+      Animated.timing(translateY,{toValue:0,duration:700,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
+      Animated.timing(scale,{toValue:1,duration:700,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
     ]);
-    sequence.current=animation;
-    timers.current=[setTimeout(()=>{
-      sequence.current?.stop();
-      morph.setValue(1);
-      deckY.setValue(0);
-      deckOpacity.setValue(1);
-      collapse.setValue(1);
-      revealOpacity.setValue(1);
-      revealY.setValue(0);
-      ctaScale.setValue(1);
-    },4500)];
-    animation.start(({finished})=>{
-      if(finished){
-        clearTimers();
-        deckY.setValue(0);
-        deckOpacity.setValue(1);
-        collapse.setValue(1);
-        revealOpacity.setValue(1);
-        revealY.setValue(0);
-        ctaScale.setValue(1);
-      }
-    });
-  },[clearTimers,morph,deckY,deckOpacity,collapse,revealOpacity,revealY,ctaScale]);
+
+    sequence.current=Animated.sequence([
+      Animated.delay(120),
+      reveal(brandOpacity,brandY,brandScale),
+      Animated.delay(260),
+      reveal(taglineOpacity,taglineY,taglineScale),
+      Animated.delay(260),
+      reveal(gmailOpacity,gmailY,gmailScale),
+    ]);
+    sequence.current.start();
+  },[brandOpacity,brandY,brandScale,taglineOpacity,taglineY,taglineScale,gmailOpacity,gmailY,gmailScale]);
 
   useEventListener(introPlayer,'playToEnd',()=>{
     if(introEnded.current)return;
@@ -98,21 +71,29 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
       if(finished)setIntroFinished(true);
     });
   });
+
   useEventListener(introPlayer,'statusChange',({status})=>{
     if(status==='error'&&!introEnded.current){
       introEnded.current=true;
       setIntroFinished(true);
     }
   });
+
   useEffect(()=>{
-    if(!introFinished){introPlayer.play();}
-    else{introPlayer.pause();runChoreography();}
-    return ()=>{clearTimers();sequence.current?.stop();introPlayer.pause();};
-  },[introFinished,introPlayer,runChoreography,clearTimers]);
+    if(!introFinished){
+      introPlayer.play();
+    }else{
+      introPlayer.pause();
+      runTextReveal();
+    }
+    return ()=>{
+      sequence.current?.stop();
+      introPlayer.pause();
+    };
+  },[introFinished,introPlayer,runTextReveal]);
 
   useEffect(()=>{if(isAuthenticating)setLocalError(null);},[isAuthenticating]);
 
-  const resolvedTagline=sanitizeOpeningTagline(tagline,DEFAULT_OPENING_TAGLINE);
   const error=sanitizeSafeAuthErrorMessage(authErrorMessage)??localError;
   const busy=Boolean(isAuthenticating||loading);
 
@@ -138,18 +119,11 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   },[busy,onClearAuthError,onPressGmailSignIn]);
 
   const pressIn=useCallback(()=>{
-    if(!busy)Animated.spring(ctaScale,{toValue:.97,friction:7,tension:140,useNativeDriver:true}).start();
-  },[busy,ctaScale]);
+    if(!busy)Animated.spring(gmailScale,{toValue:.97,friction:7,tension:140,useNativeDriver:true}).start();
+  },[busy,gmailScale]);
   const pressOut=useCallback(()=>{
-    Animated.spring(ctaScale,{toValue:1,friction:7,tension:120,useNativeDriver:true}).start();
-  },[ctaScale]);
-
-  const emblemScale=morph.interpolate({inputRange:[0,.5,1],outputRange:[.82,1.15,3.6]});
-  const whiteOpacity=morph.interpolate({inputRange:[0,.65,1],outputRange:[1,.35,0]});
-  const collapsedScale=collapse.interpolate({inputRange:[0,1],outputRange:[1,.62]});
-  const collapsedY=collapse.interpolate({inputRange:[0,1],outputRange:[0,-76]});
-  const collapsedOpacity=collapse.interpolate({inputRange:[0,1],outputRange:[1,.38]});
-  const cardWidth=(width-48)/3;
+    Animated.spring(gmailScale,{toValue:1,friction:7,tension:120,useNativeDriver:true}).start();
+  },[gmailScale]);
 
   return (
     <View style={s.root} testID="opening-screen">
@@ -160,70 +134,44 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
         locations={[0,.5,1]}
         style={StyleSheet.absoluteFillObject}
       />
-      <Animated.View pointerEvents="none" style={[s.whiteMorph,{opacity:whiteOpacity}]}>
-        <Animated.View style={[s.emblem,{transform:[{scale:emblemScale}]}]}>
-          <Text style={s.emblemText}>{C.appName.slice(0,1)}</Text>
-        </Animated.View>
-      </Animated.View>
-      <View style={{height:insets.top+31}}/>
-      <Animated.View
-        style={[
-          s.grid,
-          {
-            opacity:Animated.multiply(deckOpacity,collapsedOpacity),
-            transform:[{translateY:Animated.add(deckY,collapsedY)},{scale:collapsedScale}],
-          },
-        ]}
-      >
-        <View style={s.tiles}>
-          {C.moments.slice(0,6).map(moment=>(
-            <View key={moment.id} style={[s.tile,{width:cardWidth,backgroundColor:C.surfaceCardBg}]}>
-              <Image source={{uri:moment.imageUrl}} style={s.tileImage} resizeMode="cover"/>
-              <View style={s.tileMeta}>
-                <Text style={[s.tag,{color:moment.accentHex}]}>{moment.tag}</Text>
-                <Text style={s.caption} numberOfLines={1}>{moment.caption}</Text>
-              </View>
+
+      <View style={s.reveal} pointerEvents={introFinished?'auto':'none'}>
+        <View style={s.revealGroup}>
+          <Animated.View style={{opacity:brandOpacity,transform:[{translateY:brandY},{scale:brandScale}]}}>
+            <Text style={s.title}>MEE<Text style={s.titleAccent}>i</Text></Text>
+          </Animated.View>
+
+          <Animated.View style={{opacity:taglineOpacity,transform:[{translateY:taglineY},{scale:taglineScale}]}}>
+            <Text style={s.tagline}>Social Live Gossip Fun</Text>
+          </Animated.View>
+
+          {error!==null&&(
+            <View testID="opening-auth-error" style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <Text style={s.errorText}>{error}</Text>
             </View>
-          ))}
+          )}
+
+          <Animated.View style={{width:'100%',opacity:gmailOpacity,transform:[{translateY:gmailY},{scale:gmailScale}]}}>
+            <Pressable
+              testID="gmail-signin-button"
+              accessibilityRole="button"
+              accessibilityLabel="Continue With Gmail"
+              accessibilityState={{disabled:busy,busy}}
+              disabled={busy||!introFinished}
+              onPress={onGmail}
+              onPressIn={pressIn}
+              onPressOut={pressOut}
+              style={({pressed})=>[s.gmail,pressed&&!busy&&s.gmailPressed,busy&&s.disabled]}
+            >
+              {busy
+                ? <ActivityIndicator size="small" color="#18181B"/>
+                : <GmailEnvelopeIcon size={20} testID="gmail-signin-icon"/>}
+              <Text style={s.gmailText}>{busy?'Connecting…':'Continue With Gmail'}</Text>
+            </Pressable>
+          </Animated.View>
         </View>
-      </Animated.View>
-      <Animated.View
-        style={[
-          s.reveal,
-          {
-            justifyContent:'center',
-            opacity:revealOpacity,
-            transform:[{translateY:revealY}],
-          },
-        ]}
-      >
-        <Text style={s.title}>{C.appName}</Text>
-        <Text style={s.tagline}>{resolvedTagline}</Text>
-        {error!==null&&(
-          <View testID="opening-auth-error" style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
-            <Text style={s.errorText}>{error}</Text>
-          </View>
-        )}
-        <Animated.View style={{width:'100%',transform:[{scale:ctaScale}]}}>
-          <Pressable
-            testID="gmail-signin-button"
-            accessibilityRole="button"
-            accessibilityLabel={C.ctaLabel}
-            accessibilityState={{disabled:busy,busy}}
-            disabled={busy}
-            onPress={onGmail}
-            onPressIn={pressIn}
-            onPressOut={pressOut}
-            style={({pressed})=>[s.gmail,pressed&&!busy&&s.gmailPressed,busy&&s.disabled]}
-          >
-            {busy
-              ? <ActivityIndicator size="small" color="#120E0C"/>
-              : <GmailEnvelopeIcon size={22} testID="gmail-signin-icon"/>}
-            <Text style={s.gmailText}>{busy?'Connecting…':C.ctaLabel}</Text>
-            {!busy&&<Ionicons name="arrow-forward" size={16} color="#120E0C"/>}
-          </Pressable>
-        </Animated.View>
-      </Animated.View>
+      </View>
+
       {!introFinished&&(
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject,{zIndex:30,opacity:introOpacity}]}>
           <VideoView player={introPlayer} style={StyleSheet.absoluteFillObject} contentFit="cover" nativeControls={false} allowsFullscreen={false} allowsPictureInPicture={false}/>
@@ -234,26 +182,16 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
 };
 
 const s=StyleSheet.create({
-  root:{flex:1,overflow:'hidden',backgroundColor:'#120E0C'},
-  whiteMorph:{...StyleSheet.absoluteFillObject,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',zIndex:8},
-  emblem:{width:84,height:84,borderRadius:42,backgroundColor:'#120E0C',alignItems:'center',justifyContent:'center'},
-  emblemText:{color:'#F5EFEA',fontSize:36,fontWeight:'800'},
-  grid:{marginTop:22,paddingHorizontal:16,zIndex:4},
-  tiles:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},
-  tile:{borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,255,255,0.1)'},
-  tileImage:{width:'100%',height:76},
-  tileMeta:{padding:6},
-  tag:{fontSize:8,fontWeight:'800',letterSpacing:.8},
-  caption:{color:'#F5EFEA',fontSize:9.5,fontWeight:'600',marginTop:2},
-  reveal:{position:'absolute',left:0,right:0,top:0,bottom:0,justifyContent:'center',paddingHorizontal:22,alignItems:'center',zIndex:6,width:'100%'},
-  kickerRow:{flexDirection:'row',alignItems:'center',gap:5,marginBottom:6},
-  kicker:{color:'#FBBF24',fontSize:10,fontWeight:'700',letterSpacing:1.5},
-  title:{color:'#FFFFFF',fontSize:44,fontWeight:'800',letterSpacing:1.2},
-  tagline:{color:'#E6DDD6',fontSize:15,fontWeight:'500',letterSpacing:.4,marginTop:4,marginBottom:22,textAlign:'center'},
-  gmail:{width:'100%',minHeight:54,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,backgroundColor:'#F5EFEA',paddingVertical:15,borderRadius:999},
-  gmailPressed:{opacity:.86},
-  disabled:{opacity:.75},
-  gmailText:{color:'#120E0C',fontSize:15,fontWeight:'700',textAlign:'center'},
+  root:{flex:1,overflow:'hidden',backgroundColor:'#070709'},
+  reveal:{...StyleSheet.absoluteFillObject,alignItems:'center',justifyContent:'center',paddingHorizontal:24,zIndex:6},
+  revealGroup:{width:'100%',maxWidth:280,alignItems:'center',justifyContent:'center'},
+  title:{color:'#FFFFFF',fontSize:46,fontWeight:'900',letterSpacing:-1.2,lineHeight:54,textAlign:'center'},
+  titleAccent:{color:'#F43F5E'},
+  tagline:{color:'#D4D4D8',fontSize:13,fontWeight:'500',letterSpacing:.6,marginTop:8,marginBottom:28,textAlign:'center'},
+  gmail:{width:'100%',minHeight:52,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#FFFFFF',paddingVertical:14,paddingHorizontal:16,borderRadius:16},
+  gmailPressed:{opacity:.88,transform:[{scale:.98}]},
+  disabled:{opacity:.72},
+  gmailText:{color:'#18181B',fontSize:14,fontWeight:'700',textAlign:'center'},
   error:{width:'100%',paddingHorizontal:14,paddingVertical:10,borderRadius:12,marginBottom:12,backgroundColor:'rgba(127,29,29,0.42)',borderWidth:1,borderColor:'rgba(248,113,113,0.45)'},
   errorText:{color:'#FECACA',fontSize:13,lineHeight:18,textAlign:'center',fontWeight:'500'},
 });
