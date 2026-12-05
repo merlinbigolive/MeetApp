@@ -179,7 +179,6 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
             <Text numberOfLines={1} style={styles.creatorName}>
               {profile.name}
             </Text>
-
             {profile.verified && (
               <Ionicons
                 name="checkmark-circle"
@@ -187,7 +186,6 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
                 color={EspressoGoldTheme.colors.verifiedBlue}
               />
             )}
-
             {adminSubState.masterEnabled && (
               <GoldenShineSubButton
                 tier={profile.subscriptionTier}
@@ -197,8 +195,10 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
             )}
           </View>
 
-          <Text style={styles.taglineText}>{profile.tagline}</Text>
-          <Text style={styles.bioText}>{profile.bio}</Text>
+          {!!profile.tagline && (
+            <Text style={styles.taglineText}>{profile.tagline}</Text>
+          )}
+          {!!profile.bio && <Text style={styles.bioText}>{profile.bio}</Text>}
 
           <SocialLinksRow
             links={profile.socialLinks}
@@ -206,212 +206,215 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           />
         </View>
 
-        {profile.highlights.length ? (
-        <View style={styles.sectionPad}>
-          <View style={styles.twoColGrid}>
-            {profile.highlights.map((card) => (
-              <Pressable
-                key={card.id}
-                onPress={() =>
-                  Alert.alert(card.title, `${card.subtitle} — ${card.title}`)
-                }
-                style={({ pressed }) => [
-                  styles.highlightCard,
-                  { width: TWO_COL_CARD_W },
-                  pressed && styles.pressedOpacity,
-                ]}
-              >
-                <Image
-                  source={{ uri: card.imageUri }}
-                  style={styles.highlightBg}
-                />
-                <LinearGradient
-                  colors={['rgba(18,14,12,0.12)', 'rgba(18,14,12,0.84)']}
-                  style={styles.cardScrim}
-                />
-                <View style={styles.highlightBadge}>
-                  <Ionicons
-                    name={card.badgeIcon}
-                    size={13}
-                    color={EspressoGoldTheme.colors.creamPrimary}
-                  />
-                </View>
-                <Text numberOfLines={1} style={styles.highlightTitle}>
-                  {card.title}
-                </Text>
-                <Text numberOfLines={1} style={styles.highlightSub}>
-                  {card.subtitle}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {profile.featuredVideo.thumbnailUri
-        ) : null} ? (
+        {profile.highlights.length > 0 ? (
           <View style={styles.sectionPad}>
-          <View style={styles.featuredCard}>
-            <Pressable
-              onPress={() => handleOpenUrl(profile.featuredVideo.videoUrl)}
-              style={styles.featuredThumbWrap}
-            >
-              <Image
-                source={{ uri: profile.featuredVideo.thumbnailUri }}
-                style={styles.featuredThumb}
-              />
-              <View style={styles.playCircle}>
-                <Ionicons
-                  name="play"
-                  size={18}
-                  color={EspressoGoldTheme.colors.creamPrimary}
-                />
-              </View>
-              <View style={styles.durationChip}>
-                <Text style={styles.durationChipText}>
-                  {profile.featuredVideo.durationLabel}
-                </Text>
-              </View>
-            </Pressable>
-
-            <View style={styles.featuredBody}>
-              <Text style={styles.featuredTag}>
-                {profile.featuredVideo.tag}
-              </Text>
-              <Text numberOfLines={2} style={styles.featuredTitle}>
-                {profile.featuredVideo.title}
-              </Text>
-              <Text numberOfLines={3} style={styles.featuredDesc}>
-                {profile.featuredVideo.description}
-              </Text>
-            </View>
-          </View>
-          </View>
-        ) : null}
-
-        {profile.latestPosts.length ? (
-        <View style={styles.sectionPad}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>Latest Posts</Text>
-            <Pressable
-              onPress={() => Alert.alert('Latest Posts', 'All posts loaded.')}
-              style={styles.viewAllRow}
-            >
-              <Text style={styles.viewAllText}>View All</Text>
-              <Ionicons
-                name="arrow-forward"
-                size={13}
-                color={EspressoGoldTheme.colors.creamSecondary}
-              />
-            </Pressable>
-          </View>
-
-          <View style={styles.fourColRow}>
-            {profile.latestPosts.map((post) => (
-              <Pressable
-                key={post.id}
-                onPress={() =>
-                  Alert.alert(post.title, `${post.category} · ${post.readTime}`)
-                }
-                style={[styles.postCard, { width: FOUR_COL_CARD_W }]}
-              >
-                <Image source={{ uri: post.imageUri }} style={styles.postImg} />
-                <View style={styles.postFooter}>
-                  <Text numberOfLines={2} style={styles.postTitle}>
-                    {post.title}
-                  </Text>
-                  <View style={styles.miniArrow}>
+            <View style={styles.twoColGrid}>
+              {profile.highlights.map((card) => (
+                <Pressable
+                  key={card.id}
+                  onPress={() =>
+                    Alert.alert(card.title, `${card.subtitle} — ${card.title}`)
+                  }
+                  style={({ pressed }) => [
+                    styles.highlightCard,
+                    { width: TWO_COL_CARD_W },
+                    pressed && styles.pressedOpacity,
+                  ]}
+                >
+                  <Image
+                    source={{ uri: card.imageUri }}
+                    style={styles.highlightBg}
+                  />
+                  <LinearGradient
+                    colors={['rgba(18,14,12,0.12)', 'rgba(18,14,12,0.84)']}
+                    style={styles.cardScrim}
+                  />
+                  <View style={styles.highlightBadge}>
                     <Ionicons
-                      name="arrow-forward"
-                      size={10}
+                      name={card.badgeIcon}
+                      size={13}
                       color={EspressoGoldTheme.colors.creamPrimary}
                     />
                   </View>
-                </View>
-              </Pressable>
-            ))}
+                  <Text numberOfLines={1} style={styles.highlightTitle}>
+                    {card.title}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.highlightSub}>
+                    {card.subtitle}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
+        ) : null}
 
-        {profile.favoriteItems.length ? (
-        <View style={styles.sectionPad}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>
-              Shop My Favorites
-        ) : null}{bagIds.length > 0 ? ` (${bagIds.length})` : ''}
-            </Text>
-            <Pressable
-              onPress={() =>
-                Alert.alert('Shop Favorites', 'Opening creator storefront.')
-              }
-              style={styles.viewAllRow}
-            >
-              <Text style={styles.viewAllText}>View Shop</Text>
-              <Ionicons
-                name="arrow-forward"
-                size={13}
-                color={EspressoGoldTheme.colors.creamSecondary}
-              />
-            </Pressable>
-          </View>
-
-          <View style={styles.fourColRow}>
-            {profile.favoriteItems.map((item) => {
-              const inBag = bagIds.includes(item.id);
-              return (
-                <View
-                  key={item.id}
-                  style={[styles.shopCard, { width: FOUR_COL_CARD_W }]}
-                >
-                  <Image
-                    source={{ uri: item.imageUri }}
-                    style={styles.shopImg}
+        {profile.featuredVideo.thumbnailUri ? (
+          <View style={styles.sectionPad}>
+            <View style={styles.featuredCard}>
+              <Pressable
+                onPress={() => handleOpenUrl(profile.featuredVideo.videoUrl)}
+                style={styles.featuredThumbWrap}
+              >
+                <Image
+                  source={{ uri: profile.featuredVideo.thumbnailUri }}
+                  style={styles.featuredThumb}
+                />
+                <View style={styles.playCircle}>
+                  <Ionicons
+                    name="play"
+                    size={18}
+                    color={EspressoGoldTheme.colors.creamPrimary}
                   />
-                  <View style={styles.shopFooter}>
-                    <View style={styles.shopMeta}>
-                      <Text numberOfLines={1} style={styles.shopName}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.shopPrice}>
-                        {item.currencySymbol}
-                        {item.price.toFixed(2)}
-                      </Text>
-                    </View>
-                    <Pressable
-                      onPress={() => handleAddToBag(item.id, item.name)}
-                      style={[
-                        styles.cartBtn,
-                        inBag && styles.cartBtnActive,
-                      ]}
-                    >
-                      <Ionicons
-                        name={inBag ? 'checkmark' : 'cart-outline'}
-                        size={11}
-                        color={
-                          inBag
-                            ? '#1A1208'
-                            : EspressoGoldTheme.colors.creamPrimary
-                        }
-                      />
-                    </Pressable>
-                  </View>
                 </View>
-              );
-            })}
+                {!!profile.featuredVideo.durationLabel && (
+                  <View style={styles.durationChip}>
+                    <Text style={styles.durationChipText}>
+                      {profile.featuredVideo.durationLabel}
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
+              <View style={styles.featuredBody}>
+                {!!profile.featuredVideo.tag && (
+                  <Text style={styles.featuredTag}>
+                    {profile.featuredVideo.tag}
+                  </Text>
+                )}
+                <Text numberOfLines={2} style={styles.featuredTitle}>
+                  {profile.featuredVideo.title}
+                </Text>
+                <Text numberOfLines={3} style={styles.featuredDesc}>
+                  {profile.featuredVideo.description}
+                </Text>
+              </View>
+            </View>
           </View>
-        </View>
+        ) : null}
+
+        {profile.latestPosts.length > 0 ? (
+          <View style={styles.sectionPad}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeading}>Latest Posts</Text>
+              <Pressable
+                onPress={() => Alert.alert('Latest Posts', 'Your posts are shown below.')}
+                style={styles.viewAllRow}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={13}
+                  color={EspressoGoldTheme.colors.creamSecondary}
+                />
+              </Pressable>
+            </View>
+            <View style={styles.fourColRow}>
+              {profile.latestPosts.map((post) => (
+                <Pressable
+                  key={post.id}
+                  onPress={() =>
+                    Alert.alert(post.title, `${post.category} · ${post.readTime}`)
+                  }
+                  style={[styles.postCard, { width: FOUR_COL_CARD_W }]}
+                >
+                  <Image source={{ uri: post.imageUri }} style={styles.postImg} />
+                  <View style={styles.postFooter}>
+                    <Text numberOfLines={2} style={styles.postTitle}>
+                      {post.title}
+                    </Text>
+                    <View style={styles.miniArrow}>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={10}
+                        color={EspressoGoldTheme.colors.creamPrimary}
+                      />
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {profile.favoriteItems.length > 0 ? (
+          <View style={styles.sectionPad}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeading}>
+                Shop My Favorites{bagIds.length > 0 ? ` (${bagIds.length})` : ''}
+              </Text>
+              <Pressable
+                onPress={() =>
+                  Alert.alert('Shop Favorites', 'Creator storefront is not connected yet.')
+                }
+                style={styles.viewAllRow}
+              >
+                <Text style={styles.viewAllText}>View Shop</Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={13}
+                  color={EspressoGoldTheme.colors.creamSecondary}
+                />
+              </Pressable>
+            </View>
+            <View style={styles.fourColRow}>
+              {profile.favoriteItems.map((item) => {
+                const inBag = bagIds.includes(item.id);
+                return (
+                  <View
+                    key={item.id}
+                    style={[styles.shopCard, { width: FOUR_COL_CARD_W }]}
+                  >
+                    <Image
+                      source={{ uri: item.imageUri }}
+                      style={styles.shopImg}
+                    />
+                    <View style={styles.shopFooter}>
+                      <View style={styles.shopMeta}>
+                        <Text numberOfLines={1} style={styles.shopName}>
+                          {item.name}
+                        </Text>
+                        <Text style={styles.shopPrice}>
+                          {item.currencySymbol}
+                          {item.price.toFixed(2)}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => handleAddToBag(item.id, item.name)}
+                        style={[
+                          styles.cartBtn,
+                          inBag && styles.cartBtnActive,
+                        ]}
+                      >
+                        <Ionicons
+                          name={inBag ? 'checkmark' : 'cart-outline'}
+                          size={11}
+                          color={
+                            inBag
+                              ? '#1A1208'
+                              : EspressoGoldTheme.colors.creamPrimary
+                          }
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.footerBlock}>
-        ) : null}
-          <View style={styles.footerBrandRow}>
-            <Text style={styles.footerBrandText}>
-              {profile.footerBrandText}
-            </Text>
-            <Ionicons
-              name="heart"
-              size={12}
-              color={EspressoGoldTheme.colors.creamMuted}
-            />
-          </View>
+          {!!profile.footerBrandText && (
+            <View style={styles.footerBrandRow}>
+              <Text style={styles.footerBrandText}>
+                {profile.footerBrandText}
+              </Text>
+              <Ionicons
+                name="heart"
+                size={12}
+                color={EspressoGoldTheme.colors.creamMuted}
+              />
+            </View>
+          )}
           <Text style={styles.footerLinksText}>
             Privacy   |   Terms   |   Contact
           </Text>
