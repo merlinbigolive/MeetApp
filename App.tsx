@@ -459,6 +459,11 @@ export default function App() {
       setMainProfileLiveActive(rows.some(row => row.user_id === currentUserId));
     };
     void refreshOwnLiveStatus();
+    // Recheck periodically as a heartbeat can expire without producing a
+    // visible Realtime event under the active-session-only RLS policy.
+    const heartbeatRefresh = setInterval(() => {
+      void refreshOwnLiveStatus();
+    }, 30_000);
     const channel = supabase.channel('meei-main-profile-live-ring-' + currentUserId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions', filter: 'user_id=eq.' + currentUserId }, () => {
         void refreshOwnLiveStatus();
@@ -470,6 +475,7 @@ export default function App() {
     });
     return () => {
       active = false;
+      clearInterval(heartbeatRefresh);
       authListener.subscription.unsubscribe();
       void supabase?.removeChannel(channel);
     };
