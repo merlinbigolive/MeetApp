@@ -28,7 +28,6 @@ const MIN_TOUCH_TARGET = 52;
 const MOTION_TIMING = {
   titleReveal: 750,
   taglineReveal: 950,
-  nonVisualBeat: 800,
   gmailReveal: 850,
 } as const;
 
@@ -91,9 +90,6 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           useNativeDriver: true,
         }),
       ]),
-      // The source's grid-collapse visuals are intentionally omitted.
-      // Keep only its timing as a quiet transition beat before the Gmail CTA.
-      Animated.delay(MOTION_TIMING.nonVisualBeat),
       Animated.parallel([
         Animated.timing(ctaOpacity, {
           toValue: 1,
