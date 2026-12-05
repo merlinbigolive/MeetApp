@@ -63,6 +63,39 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Diagnose Expo module publication metadata
+        if: always()
+        run: |
+          echo "=== Generated settings.gradle (lines 24-40) ==="
+          nl -ba android/settings.gradle | sed -n '24,40p' || true
+          echo "=== Expo Android autolinking module metadata ==="
+          npx expo-modules-autolinking resolve --platform android --json > /tmp/expo-autolinking.json 2>/tmp/expo-autolinking.stderr || true
+          cat /tmp/expo-autolinking.stderr
+          node -e '
+            const fs = require("fs");
+            try {
+              const data = JSON.parse(fs.readFileSync("/tmp/expo-autolinking.json", "utf8"));
+              const modules = data.modules || data;
+              if (!Array.isArray(modules)) {
+                console.log(JSON.stringify(data, null, 2).slice(0, 20000));
+              } else {
+                modules.forEach((m, i) => {
+                  console.log(JSON.stringify({
+                    index: i,
+                    name: m.packageName || m.name || m.moduleName,
+                    projects: (m.projects || []).map(p => ({
+                      name: p.name,
+                      path: p.path,
+                      publication: p.publication
+                    }))
+                  }));
+                });
+              }
+            } catch (e) {
+              console.log("Could not parse autolinking JSON:", e.message);
+              console.log(fs.readFileSync("/tmp/expo-autolinking.json", "utf8").slice(0, 12000));
+            }
+          '
       - name: Compile release APK
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleRelease
