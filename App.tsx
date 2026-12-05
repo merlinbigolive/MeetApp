@@ -1619,8 +1619,8 @@ export default function App() {
   };
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number) => {
-    if (kind === 'cover' && covers.length >= 4 && index === undefined) {
-      Alert.alert('Cover gallery full', 'You can add up to 4 cover photos/videos.');
+    if (kind === 'cover' && covers.length >= 3 && index === undefined) {
+      Alert.alert('Cover gallery full', 'You can add up to 3 cover photos/videos.');
       return;
     }
     if (kind === 'post' && posts.length >= 3 && index === undefined) {
@@ -1692,7 +1692,7 @@ export default function App() {
       const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath };
       if (kind === 'avatar') setAvatar(media);
       if (kind === 'cover') setCovers(old => index === undefined
-        ? [...old, media].slice(0, 4)
+        ? [...old, media].slice(0, 3)
         : old.map((m, i) => i === index ? media : m));
       if (kind === 'post') setPosts(old => index === undefined
         ? [...old, media].slice(0, 3)
@@ -1791,7 +1791,7 @@ export default function App() {
           <Pressable onPress={() => setEditing(true)} style={{ padding: 8 }}><Ionicons name="create-outline" size={21} color="#1D4ED8"/></Pressable>
         </View>
         {covers.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-          {covers.slice(0, 4).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
+          {covers.slice(0, 3).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
         </ScrollView> : <Pressable onPress={() => chooseMedia('cover')} style={{ height: screenWidth * 0.85, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Ionicons name="images-outline" size={34} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontWeight: '700' }}>Add profile media</Text></Pressable>}
         {covers.length > 0 && <Pressable onPress={() => chooseMedia('cover')} style={{ alignSelf: 'flex-end', marginTop: 8, marginRight: 16, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1, borderColor: '#1D4ED8', flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="camera-outline" size={14} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 11, fontWeight: '800' }}>Add media</Text></Pressable>}
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }}>
@@ -1887,7 +1887,7 @@ export default function App() {
           <Text style={{ color: '#0F172A', fontSize: 20, fontWeight: '900' }}>MEEi</Text><View style={{ width: 38 }}/>
         </View>
         {otherProfileMedia.covers.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-          {otherProfileMedia.covers.slice(0, 4).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setOtherCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
+          {otherProfileMedia.covers.slice(0, 3).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setOtherCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
         </ScrollView> : <View style={{ height: screenWidth * 0.85, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="images-outline" size={32} color="#CBD5E1"/></View>}
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18 }}>
           <Text style={{ color: '#0F172A', fontSize: 23, fontWeight: '900', textAlign: 'center' }}>{selectedProfile.display_name}</Text>
