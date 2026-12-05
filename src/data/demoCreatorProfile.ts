@@ -36,55 +36,17 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
   countryCode: 'IN',
   name: '',
   handle: '',
-  tagline: 'TRAVEL · LIFESTYLE · CONTENT CREATOR',
-  bio: 'Exploring beautiful places, sharing travel tips, style inspiration and real moments around the world.',
+  tagline: '',
+  bio: '',
   verified: false,
   subscriptionTier: 'FREE',
-  subscriptionExpiryLabel: 'Golden Shine Active · 28d left',
+  subscriptionExpiryLabel: '',
   avatarUri: '',
-  coverUri:
-    'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1080&q=85',
-  scriptOverlayText: 'Travel\nExplore\nCreate',
+  coverUri: '',
+  scriptOverlayText: '',
   footerBrandText: '',
   socialLinks: [],
-  highlights: [
-    {
-      id: 'hl_outfits',
-      title: 'My Outfits',
-      subtitle: 'Shop my looks',
-      imageUri:
-        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80',
-      badgeIcon: 'camera-outline',
-      routeKey: 'outfits',
-    },
-    {
-      id: 'hl_blog',
-      title: 'Travel Blog',
-      subtitle: 'Tips & Guides',
-      imageUri:
-        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80',
-      badgeIcon: 'location-outline',
-      routeKey: 'blog',
-    },
-    {
-      id: 'hl_destinations',
-      title: 'Destinations',
-      subtitle: 'My favorite places',
-      imageUri:
-        'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=500&q=80',
-      badgeIcon: 'airplane-outline',
-      routeKey: 'destinations',
-    },
-    {
-      id: 'hl_essentials',
-      title: 'My Essentials',
-      subtitle: 'Travel must-haves',
-      imageUri:
-        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=500&q=80',
-      badgeIcon: 'bag-handle-outline',
-      routeKey: 'essentials',
-    },
-  ],
+  highlights: [],,
   featuredVideo: {
     id: 'vid_santorini_01',
     tag: 'FEATURED VIDEO',
@@ -96,76 +58,6 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
     videoUrl: '',
     durationLabel: '12:48',
   },
-  latestPosts: [
-    {
-      id: 'post_1',
-      title: 'My 5 Travel Tips for Greece',
-      imageUri:
-        'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=500&q=80',
-      category: 'Guides',
-      readTime: '4 min read',
-    },
-    {
-      id: 'post_2',
-      title: "What's in My Travel Bag?",
-      imageUri:
-        'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=500&q=80',
-      category: 'Gear',
-      readTime: '5 min read',
-    },
-    {
-      id: 'post_3',
-      title: 'Top 10 Beaches in Europe',
-      imageUri:
-        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=500&q=80',
-      category: 'Escapes',
-      readTime: '6 min read',
-    },
-    {
-      id: 'post_4',
-      title: 'A Week in Amalfi Coast',
-      imageUri:
-        'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=500&q=80',
-      category: 'Itinerary',
-      readTime: '7 min read',
-    },
-  ],
-  favoriteItems: [
-    {
-      id: 'item_sunglasses',
-      name: 'Sunglasses',
-      price: 49.0,
-      currencySymbol: '$',
-      imageUri:
-        'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=400&q=80',
-      shopUrl: 'https://example.com/shop/sunglasses',
-    },
-    {
-      id: 'item_hat',
-      name: 'Straw Hat',
-      price: 39.0,
-      currencySymbol: '$',
-      imageUri:
-        'https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=400&q=80',
-      shopUrl: 'https://example.com/shop/straw-hat',
-    },
-    {
-      id: 'item_bag',
-      name: 'Beach Bag',
-      price: 59.0,
-      currencySymbol: '$',
-      imageUri:
-        'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=400&q=80',
-      shopUrl: 'https://example.com/shop/beach-bag',
-    },
-    {
-      id: 'item_camera',
-      name: 'Camera',
-      price: 599.0,
-      currencySymbol: '$',
-      imageUri:
-        'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80',
-      shopUrl: 'https://example.com/shop/camera',
-    },
-  ],
+  latestPosts: [],,
+  favoriteItems: [],,
 };
