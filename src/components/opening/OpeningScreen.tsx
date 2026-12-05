@@ -142,7 +142,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           <Text style={s.emblemText}>{C.appName.slice(0,1)}</Text>
         </Animated.View>
       </Animated.View>
-      <View style={{height:insets.top+10}}/>
+      <View style={{height:insets.top+31}}/>
       <Animated.View
         style={[
           s.grid,
