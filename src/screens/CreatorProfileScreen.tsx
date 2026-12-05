@@ -180,17 +180,19 @@ export const CreatorProfileScreen: React.FC = () => {
             </Pressable>
           </View>
 
-          <View style={styles.avatarAnchor}>
-            <Pressable
-              onPress={() => setEditModalVisible(true)}
-              style={styles.avatarRing}
-            >
-              <Image
-                source={{ uri: profile.avatarUri }}
-                style={styles.avatarImage}
-              />
-            </Pressable>
-          </View>
+          {profile.avatarUri ? (
+            <View style={styles.avatarAnchor}>
+              <Pressable
+                onPress={() => setEditModalVisible(true)}
+                style={styles.avatarRing}
+              >
+                <Image
+                  source={{ uri: profile.avatarUri }}
+                  style={styles.avatarImage}
+                />
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.identityBlock}>
