@@ -126,3 +126,10 @@ A deeper read-only source trace was completed before any UI edit:
 - A direct source review of src/components/EditProfileModal.tsx confirms that it edits name, tagline, bio, cover/avatar URI, and social-link values locally and forwards them to the supplied onSave callback. The active CreatorProfileScreen only forwards that callback; no verified Supabase adapter is attached, and the screen is not mounted in the active app route. Treat this as UI-only editing, not persistent profile editing. Do not expose it as a working production edit flow until every field has an authenticated, authorized persistence path.
 - The creator profile data contract includes publicUserId, verified, subscription tier, social links, highlights, featured video and shop data. Empty local defaults are safe, but these fields must not be populated from client-controlled values or represented as authoritative without verified backend sources.
 - No source changes were made for this audit; no production DB, user records, storage objects, branch base, or PR state were changed.
+
+
+## Follow-up public-profile placeholder and gallery correction (2026-12-06)
+- Static review found the unmounted blue UserProfileScreen still defaulted empty props to the sample name `User Name` and reserved public ID `123456`. Removed both sample defaults; the ID row now renders only when a real ID is supplied. This avoids exposing a fake identity or implying the reserved ID belongs to an account.
+- Capped this screen's top media carousel to three items, matching the founder-confirmed integration limit. No styles, colors, spacing, typography, or layout were changed.
+- Fix committed as `450bd3dc82af9c2b44b2aea43bf4fc2e2f740792`. The component remains unmounted; this correction does not claim profile integration is complete.
+- Static source assertions confirmed empty identity defaults, conditional ID rendering, three-item media slice, and absence of the old sample strings. No runtime, TypeScript, or Android build verification was performed.
