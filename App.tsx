@@ -16,7 +16,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { supabase } from './supabase';
 import LiveBroadcastModal from './LiveBroadcastModal';
 
-type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string };
+type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; position?: number };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
@@ -515,6 +515,7 @@ export default function App() {
             type: row.media_type,
             name: row.original_name || undefined,
             storagePath: row.storage_path,
+            position: row.position,
           } as Media,
         };
       }));
@@ -1657,7 +1658,8 @@ export default function App() {
       Alert.alert('Sign in required', 'Please sign in before uploading profile media.');
       return;
     }
-    let position = kind === 'avatar' ? 0 : (index ?? (kind === 'cover' ? covers.length : posts.length));
+    const indexedMedia = index === undefined ? undefined : (kind === 'cover' ? covers[index] : kind === 'post' ? posts[index] : undefined);
+    let position = kind === 'avatar' ? 0 : (indexedMedia?.position ?? index ?? (kind === 'cover' ? covers.length : posts.length));
     if (kind === 'cover' && index === undefined) {
       const { data: existingCoverRows, error: existingCoverError } = await client.from('profile_media')
         .select('position').eq('user_id', userId).eq('kind', 'cover');
@@ -1704,14 +1706,14 @@ export default function App() {
       if (previous?.storage_path) await client.storage.from('usay-media').remove([previous.storage_path]);
       const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
       if (signedError || !signed?.signedUrl) throw signedError || new Error('Could not create a media preview URL.');
-      const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath };
+      const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath, position };
       if (kind === 'avatar') setAvatar(media);
-      if (kind === 'cover') setCovers(old => index === undefined
-        ? [...old, media].slice(0, 3)
-        : old.map((m, i) => i === index ? media : m));
-      if (kind === 'post') setPosts(old => index === undefined
-        ? [...old, media].slice(0, 3)
-        : old.map((m, i) => i === index ? media : m));
+      if (kind === 'cover') setCovers(old => (index === undefined
+        ? [...old, media]
+        : old.map((m, i) => i === index ? media : m)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).slice(0, 3));
+      if (kind === 'post') setPosts(old => (index === undefined
+        ? [...old, media]
+        : old.map((m, i) => i === index ? media : m)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).slice(0, 3));
       Alert.alert('Uploaded', 'Your media is now saved to your MEEi account.');
     } catch (error: any) {
       Alert.alert('Upload failed', error?.message || 'Please try again.');
@@ -1726,7 +1728,7 @@ export default function App() {
     const userId = authData.session?.user.id;
     if (!userId) return;
     const { error } = await client.from('profile_media').delete()
-      .eq('user_id', userId).eq('kind', kind).eq('position', index);
+      .eq('user_id', userId).eq('kind', kind).eq('position', media.position ?? index);
     if (error) {
       Alert.alert('Could not remove media', error.message);
       return;
@@ -1734,7 +1736,7 @@ export default function App() {
     if (media.storagePath) await client.storage.from('usay-media').remove([media.storagePath]);
     if (kind === 'cover') {
       const next = covers.filter((_, i) => i !== index);
-      setCovers(next);
+      setCovers(next.map((item, position) => ({ ...item, position })));
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         const { error: reorderError } = await client.from('profile_media')
@@ -1744,7 +1746,7 @@ export default function App() {
       }
     } else {
       const next = posts.filter((_, i) => i !== index);
-      setPosts(next);
+      setPosts(next.map((item, position) => ({ ...item, position })));
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         const { error: reorderError } = await client.from('profile_media')
