@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Ionicons} from '@expo/vector-icons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useEventListener} from 'expo';
 import {useVideoPlayer, VideoView} from 'expo-video';
 import {GmailEnvelopeIcon} from './GmailEnvelopeIcon';
@@ -16,6 +17,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   onPressGmailSignIn,
   onClearAuthError,
 }) => {
+  const insets=useSafeAreaInsets();
   const {width}=useWindowDimensions();
   const [loading,setLoading]=useState(false);
   const [introFinished,setIntroFinished]=useState(false);
