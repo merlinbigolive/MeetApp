@@ -3,6 +3,7 @@ import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleS
 import {LinearGradient} from 'expo-linear-gradient';
 import {Ionicons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {GmailEnvelopeIcon} from './GmailEnvelopeIcon';
 import {DEFAULT_OPENING_TAGLINE, DEFAULT_SAFE_AUTH_ERROR_MESSAGE, sanitizeOpeningTagline, sanitizeSafeAuthErrorMessage} from '../../types/opening';
 import type {OpeningScreenProps} from '../../types/opening';
 import {DEMO_MEEI_CHOREOGRAPHY as C} from '../../data/demoMotionChoreography';
@@ -198,7 +199,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           >
             {busy
               ? <ActivityIndicator size="small" color="#120E0C"/>
-              : <Ionicons name="logo-google" size={18} color="#120E0C"/>}
+              : <GmailEnvelopeIcon size={22} testID="gmail-signin-icon"/>}
             <Text style={s.gmailText}>{busy?'Connecting…':C.ctaLabel}</Text>
             {!busy&&<Ionicons name="arrow-forward" size={16} color="#120E0C"/>}
           </Pressable>
