@@ -76,37 +76,12 @@ export const CreatorProfileScreen: React.FC = () => {
     Alert.alert('Favorites Bag', `${itemName} toggled in your bag.`);
   };
 
-  const handleSelectSubscriptionTier = (tier: SubscriptionTier) => {
-    if (!adminSubState.masterEnabled) {
-      Alert.alert(
-        'Subscriptions Disabled',
-        'Admin has turned user subscriptions OFF.'
-      );
-      return;
-    }
-
-    if (tier === 'VIP' || tier === 'SVIP') {
-      const plan = adminSubState.plans[tier];
-      if (!plan.enabled) {
-        Alert.alert(
-          'Plan Unavailable',
-          `${plan.label} is currently turned OFF by Admin.`
-        );
-        return;
-      }
-      setProfile((prev) => ({
-        ...prev,
-        subscriptionTier: tier,
-        subscriptionExpiryLabel: `${tier} Active · ${plan.currency}${plan.price.toFixed(2)}/${plan.billingCycle === 'monthly' ? 'mo' : 'yr'}`,
-      }));
-    } else {
-      setProfile((prev) => ({
-        ...prev,
-        subscriptionTier: 'FREE',
-        subscriptionExpiryLabel: 'Standard Access',
-      }));
-    }
+  const handleSelectSubscriptionTier = (_tier: SubscriptionTier) => {
     setSubSheetVisible(false);
+    Alert.alert(
+      'Subscription unavailable',
+      'A subscription can only be activated after secure server-side payment verification. No tier has been changed.'
+    );
   };
 
   const activePaidPlan =
@@ -458,10 +433,6 @@ export const CreatorProfileScreen: React.FC = () => {
         visible={editModalVisible}
         profile={profile}
         masterSubEnabled={adminSubState.masterEnabled}
-        onOpenAdminPanel={() => {
-          setEditModalVisible(false);
-          setTimeout(() => setAdminPanelVisible(true), 120);
-        }}
         onClose={() => setEditModalVisible(false)}
         onSave={(updated) => setProfile(updated)}
       />
