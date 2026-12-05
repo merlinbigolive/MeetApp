@@ -3,6 +3,7 @@ import {ActivityIndicator, Animated, Easing, Image, Pressable, StatusBar, StyleS
 import {LinearGradient} from 'expo-linear-gradient';
 import {Ionicons} from '@expo/vector-icons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useEventListener, useVideoPlayer, VideoView} from 'expo-video';
 import {GmailEnvelopeIcon} from './GmailEnvelopeIcon';
 import {DEFAULT_OPENING_TAGLINE, DEFAULT_SAFE_AUTH_ERROR_MESSAGE, sanitizeOpeningTagline, sanitizeSafeAuthErrorMessage} from '../../types/opening';
 import type {OpeningScreenProps} from '../../types/opening';
@@ -18,6 +19,13 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   const insets=useSafeAreaInsets();
   const {width}=useWindowDimensions();
   const [loading,setLoading]=useState(false);
+  const [introFinished,setIntroFinished]=useState(false);
+  const introOpacity=useRef(new Animated.Value(1)).current;
+  const introEnded=useRef(false);
+  const introPlayer=useVideoPlayer(require('../../../assets/meei-opening-intro.mp4'),player=>{
+    player.loop=false;
+    player.muted=false;
+  });
   const [localError,setLocalError]=useState<string|null>(null);
   const morph=useRef(new Animated.Value(0)).current;
   const deckY=useRef(new Animated.Value(60)).current;
@@ -82,10 +90,24 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
     });
   },[clearTimers,morph,deckY,deckOpacity,collapse,revealOpacity,revealY,ctaScale]);
 
+  useEventListener(introPlayer,'playToEnd',()=>{
+    if(introEnded.current)return;
+    introEnded.current=true;
+    Animated.timing(introOpacity,{toValue:0,duration:420,easing:Easing.out(Easing.quad),useNativeDriver:true}).start(({finished})=>{
+      if(finished)setIntroFinished(true);
+    });
+  });
+  useEventListener(introPlayer,'statusChange',({status})=>{
+    if(status==='error'&&!introEnded.current){
+      introEnded.current=true;
+      setIntroFinished(true);
+    }
+  });
   useEffect(()=>{
-    runChoreography();
-    return ()=>{clearTimers();sequence.current?.stop();};
-  },[runChoreography,clearTimers]);
+    if(!introFinished){introPlayer.play();}
+    else{introPlayer.pause();runChoreography();}
+    return ()=>{clearTimers();sequence.current?.stop();introPlayer.pause();};
+  },[introFinished,introPlayer,runChoreography,clearTimers]);
 
   useEffect(()=>{if(isAuthenticating)setLocalError(null);},[isAuthenticating]);
 
@@ -205,6 +227,11 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           </Pressable>
         </Animated.View>
       </Animated.View>
+      {!introFinished&&(
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject,{zIndex:30,opacity:introOpacity}]}>
+          <VideoView player={introPlayer} style={StyleSheet.absoluteFillObject} contentFit="cover" nativeControls={false} allowsFullscreen={false} allowsPictureInPicture={false}/>
+        </Animated.View>
+      )}
     </View>
   );
 };
