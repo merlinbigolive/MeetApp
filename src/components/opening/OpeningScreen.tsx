@@ -22,8 +22,8 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
   const deckY=useRef(new Animated.Value(60)).current;
   const deckOpacity=useRef(new Animated.Value(0)).current;
   const collapse=useRef(new Animated.Value(0)).current;
-  const revealOpacity=useRef(new Animated.Value(0)).current;
-  const revealY=useRef(new Animated.Value(28)).current;
+  const revealOpacity=useRef(new Animated.Value(1)).current;
+  const revealY=useRef(new Animated.Value(0)).current;
   const ctaScale=useRef(new Animated.Value(.92)).current;
   const sequence=useRef<Animated.CompositeAnimation|null>(null);
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -40,8 +40,6 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
     deckY.setValue(60);
     deckOpacity.setValue(0);
     collapse.setValue(0);
-    revealOpacity.setValue(0);
-    revealY.setValue(28);
     ctaScale.setValue(.92);
     const {emblemMorph,verticalDeck,gridCollapse,brandReveal}=C.stageDurationsMs;
     const animation=Animated.sequence([
@@ -58,7 +56,16 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
       ]),
     ]);
     sequence.current=animation;
-    animation.start();
+    animation.start(({finished})=>{
+      if(finished){
+        deckY.setValue(0);
+        deckOpacity.setValue(1);
+        collapse.setValue(1);
+        revealOpacity.setValue(1);
+        revealY.setValue(0);
+        ctaScale.setValue(1);
+      }
+    });
   },[clearTimers,morph,deckY,deckOpacity,collapse,revealOpacity,revealY,ctaScale]);
 
   useEffect(()=>{
@@ -116,11 +123,6 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
         locations={[0,.5,1]}
         style={StyleSheet.absoluteFillObject}
       />
-      <Animated.View pointerEvents="none" style={[s.whiteMorph,{opacity:whiteOpacity}]}>
-        <Animated.View style={[s.emblem,{transform:[{scale:emblemScale}]}]}>
-          <Text style={s.emblemText}>{C.appName.slice(0,1)}</Text>
-        </Animated.View>
-      </Animated.View>
       <View style={{height:insets.top+10}}/>
       <Animated.View
         style={[
