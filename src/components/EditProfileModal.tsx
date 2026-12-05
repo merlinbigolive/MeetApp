@@ -66,12 +66,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const handleSave = () => {
     onSave({
       ...profile,
-      name: name.trim() || profile.name,
-      tagline: tagline.trim() || profile.tagline,
-      bio: bio.trim() || profile.bio,
+      name: name.trim(),
+      tagline: tagline.trim(),
+      bio: bio.trim(),
       coverUri,
       avatarUri,
-      footerBrandText: name.trim() || profile.footerBrandText,
+      footerBrandText: name.trim(),
       socialLinks,
     });
     onClose();
