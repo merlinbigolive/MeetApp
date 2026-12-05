@@ -2,12 +2,18 @@ name: Build MEEi Android APK (GitHub Runner)
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git branch or tag to build"
+        required: true
+        default: "work/meei-opening-motion-timing-only-20261205"
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: meei-github-apk-${{ github.ref }}
+  group: meei-github-apk-${{ inputs.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -20,6 +26,8 @@ jobs:
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
