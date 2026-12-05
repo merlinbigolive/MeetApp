@@ -111,3 +111,9 @@ A deeper read-only source trace was completed before any UI edit:
 - In `LiveBroadcastModal.tsx`, the only existing name-tap mini-profile flow is `openViewerProfile`, which is invoked by chat-message usernames and loads viewer profile information. Its `selectedViewer` popup is explicitly a viewer popup, not the creator profile popup requested by the user.
 - The viewer's Live room currently renders the stream title and LIVE pill but no creator-name pressable/header identity popup. Do not repurpose the viewer popup, add an unapproved new header or change the Live layout to simulate one.
 - The approved Main Profile ring has now been implemented in `App.tsx`. The viewer-side creator-name popup remains outside scope and was not added or changed. No demo avatar, production schema change, or unrelated Live behavior change was introduced.
+
+## Follow-up static import-path audit (2026-12-06)
+- A repository-tree check found that `src/components/index.ts` exported `./CreatorProfileScreen`, but the screen is actually located at `src/screens/CreatorProfileScreen.tsx`. This was a concrete TypeScript module-resolution defect.
+- Corrected the barrel export to `../screens/CreatorProfileScreen` in commit `144985d6f2bc30fbca900dbc2fd9b8b05fb12a9d`.
+- Rechecked relative imports in the changed TypeScript/TSX files against the complete feature-branch tree; no other missing relative import targets were found.
+- This is a static path check only. It is not a substitute for `npm run typecheck`, tests, or an Android build; those have not yet run successfully on this branch head.
