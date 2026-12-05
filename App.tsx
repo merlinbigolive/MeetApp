@@ -218,6 +218,7 @@ export default function App() {
   const [avatar, setAvatar] = useState<Media | null>(null);
   const [covers, setCovers] = useState<Media[]>([]);
   const [posts, setPosts] = useState<Media[]>([]);
+  const mediaUploadBusyRef = useRef(false);
   const [followingCount, setFollowingCount] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [likesCount, setLikesCount] = useState(0);
@@ -1675,6 +1676,11 @@ export default function App() {
       }
       position = availablePosition;
     }
+    if (mediaUploadBusyRef.current) {
+      Alert.alert('Upload in progress', 'Please wait for the current profile media upload to finish.');
+      return;
+    }
+    mediaUploadBusyRef.current = true;
     try {
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
@@ -1688,8 +1694,20 @@ export default function App() {
       });
       if (uploadError) throw uploadError;
 
-      const { data: previous } = await client.from('profile_media')
+      // Create the preview URL before changing the database row. If signing fails,
+      // the new object is cleaned up and the existing profile media remains intact.
+      const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
+      if (signedError || !signed?.signedUrl) {
+        await client.storage.from('usay-media').remove([storagePath]);
+        throw signedError || new Error('Could not create a media preview URL.');
+      }
+
+      const { data: previous, error: previousError } = await client.from('profile_media')
         .select('storage_path').eq('user_id', userId).eq('kind', kind).eq('position', position).maybeSingle();
+      if (previousError) {
+        await client.storage.from('usay-media').remove([storagePath]);
+        throw previousError;
+      }
       const { error: saveError } = await client.from('profile_media').upsert({
         user_id: userId,
         kind,
@@ -1703,9 +1721,7 @@ export default function App() {
         await client.storage.from('usay-media').remove([storagePath]);
         throw saveError;
       }
-      if (previous?.storage_path) await client.storage.from('usay-media').remove([previous.storage_path]);
-      const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
-      if (signedError || !signed?.signedUrl) throw signedError || new Error('Could not create a media preview URL.');
+      if (previous?.storage_path && previous.storage_path !== storagePath) await client.storage.from('usay-media').remove([previous.storage_path]);
       const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath, position };
       if (kind === 'avatar') setAvatar(media);
       if (kind === 'cover') setCovers(old => (index === undefined
@@ -1717,6 +1733,8 @@ export default function App() {
       Alert.alert('Uploaded', 'Your media is now saved to your MEEi account.');
     } catch (error: any) {
       Alert.alert('Upload failed', error?.message || 'Please try again.');
+    } finally {
+      mediaUploadBusyRef.current = false;
     }
   };
 
