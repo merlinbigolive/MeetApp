@@ -1,6 +1,6 @@
 import type { MotionChoreographyConfig } from '../types/motionChoreography';
 export const DEMO_MEEI_CHOREOGRAPHY: MotionChoreographyConfig = {
- appName:'MEEi', tagline:'Social, Live, Gossip, Fun', ctaLabel:'Gmail',
+ appName:'MEEi', tagline:'Social, Live Gossip Fun', ctaLabel:'Continue With Gmail',
  darkEspressoBg:'#120E0C', surfaceCardBg:'#1E1815', accentGoldHex:'#FBBF24', skyHighlightHex:'#38BDF8',
  moments:[
  {id:'m1',caption:'Late Night Rooftop Vibes',tag:'LIVE',imageUrl:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=700&q=80',accentHex:'#FBBF24'},
