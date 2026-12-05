@@ -1,0 +1,112 @@
+# MEEi PRODUCT v6 Profile Integration — Safe Integration Map
+
+Status: planning/audit only. This document does not authorize UI redesign, production schema changes, payment activation, or data migration.
+
+## Non-negotiable UI freeze
+- Preserve PRODUCT v6 visual design exactly: layout, colors, typography, spacing, media presentation, animations, controls, and visual effects.
+- Do not redesign either the existing MEEi Profile or PRODUCT v6 screen.
+- Keep the profile cover gallery capped at three items for this integration.
+- Do not replace, delete, or overwrite existing profile/account/media records.
+- Keep PR #40 draft and unmerged until integration, security review, typecheck, and Android build verification pass.
+
+## Existing MEEi Profile behavior that must remain
+The current signed-in Profile is the inline `Profile` component in `App.tsx`. It already uses the app's Supabase-backed state and handlers for:
+- authenticated profile identity and editable profile fields;
+- profile avatar, cover and featured media upload/removal;
+- existing profile media hydration and signed URLs;
+- follow requests and accept/decline actions;
+- follower, following, and likes counts;
+- Settings, blocked accounts, appearance, notification sound, legal terms and sign-out;
+- published Posts/Videos, likes and comments;
+- About details and profile navigation.
+
+Do not replace this with a display-only screen or disconnect these handlers.
+
+## PRODUCT v6 component contracts
+- `src/screens/CreatorProfileScreen.tsx` expects a `CreatorProfileData` object and an `onSaveProfile` callback.
+- `src/screens/UserProfileScreen.tsx` is a separate blue MEEi-style profile presentation component with props for media, posts, videos, counts, follow/message and optional subscription CTA.
+- The new Creator Profile component currently reads `INITIAL_ADMIN_SUBSCRIPTION_STATE` from local demo defaults. It does not yet load admin plan configuration or verified entitlements from a trusted backend.
+- The Creator Profile component's local subscription selection intentionally does not activate a tier. Keep this fail-closed behavior until server-authorized payment verification exists.
+
+## Creator Center / Profile subscription-holder panel
+The user has specified an existing Creator Panel / Creator Center inside Profile. Preserve it and integrate it; do not create a duplicate or redesign it.
+
+Required creator-facing read-only information includes:
+- subscription status and validity;
+- Beans balance and Beans/earnings history;
+- live days and live hours;
+- target/activity progress and Premium eligibility, including the existing Apply flow;
+- Monthly Live Salary Report and withdrawal history;
+- eligible creator benefits and account status.
+
+Creator Center is a creator-facing view, not an admin authority surface. Creators must not edit or self-approve salary, Beans, VIP/SVIP status, verification, or payout records.
+
+Repository audit note: the current PR #40 changed-file set and the current `App.tsx`, `CreatorProfileScreen.tsx`, and `UserProfileScreen.tsx` sources do not expose a complete Creator Center implementation. The exact original Creator Center source/component still needs to be located before wiring it. Do not substitute a newly invented panel or claim it is already connected.
+
+## Admin authority and backend boundary
+- Main Admin Panel remains the authority for global creator/subscription administration.
+- Country Admin authority is limited to its assigned country; India Main Admin handles India; Main/Super Admin has global authority.
+- Admin-side plan enablement, pricing, validity, creator eligibility, approvals, payment verification, entitlement activation/expiry/revocation and audit history must be enforced server-side.
+- Client profile screens may display verified state and submit permitted applications/requests, but may not grant VIP/SVIP or Blue Tick.
+- Blue Tick requires approved identity verification; payment alone is insufficient.
+- Creator Center may display only the signed-in creator's authorized records. Do not expose subscriber payment identifiers or private subscriber lists publicly.
+
+## Data and integration blockers
+- Existing Supabase profile fields cover core identity/business/country/activity/privacy data and profile media, but the audit found no persisted public-user-ID, social-link, highlights, featured-video, verification or admin-role columns in the inspected schemas.
+- Do not present local editor values as persisted if no supported backend field or secure storage exists.
+- Build a deliberate adapter from authenticated Supabase profile/media/post/follow data into the PRODUCT v6 props only after each field's source and write path are verified.
+- Preserve existing profile flows while adding v6 presentation; do not mount a replacement screen until all current capabilities have a verified equivalent.
+- No production migrations, production data writes, billing changes, or payment-provider configuration changes are authorized by this document.
+
+## Verification required before merge
+- TypeScript strict typecheck.
+- Android release build.
+- Tests for existing profile flows, media upload/replacement/removal, follow requests, posts/videos, privacy, and Creator Center access boundaries.
+- Server-side authorization tests for admin roles, creator self-access, VIP/SVIP entitlement, Blue Tick, salary/Beans records, and country scoping.
+- Confirm PR remains unmerged until all checks pass.
+
+
+## Follow-up source-to-prop mapping audit (2026-12-06)
+Read-only inspection of the current feature-branch sources confirms these existing data sources and boundaries:
+
+| PRODUCT v6 area | Existing MEEi source | Integration status |
+| --- | --- | --- |
+| Profile identity | Authenticated `profiles` row: `display_name`, `username`, `bio`, `website_url`, `profession_category`, `country_code` | Available for a future adapter; keep empty values empty and do not inject demo identity |
+| Profile media | `profile_media` rows plus signed URLs from the existing `usay-media` storage bucket | Available through existing hydration and upload/remove handlers; preserve those handlers and their ownership checks |
+| Follow state / counts | Existing follows and follow-request state, plus count queries | Keep existing request/accept/decline and privacy behavior; do not replace with local component state |
+| Posts / videos | Existing published-post state, media viewer, like and comment handlers | Available through current Profile screen; adapter must preserve mixed Posts and Videos behavior |
+| Creator Center | No complete source component identified in the inspected app/profile screens | Blocked pending the original Creator Center source; do not invent or duplicate it |
+| Public ID, social links, verified badge, VIP/SVIP, highlights, featured video and favorite shop | No confirmed persisted field/storage + trusted entitlement mapping in the inspected profile schema | Do not display demo values as real or write client-controlled privilege values |
+
+Additional component findings:
+- The inline `Profile` in `App.tsx` remains the active signed-in profile route; the imported PRODUCT v6 screens are not mounted there.
+- `UserProfileScreen.tsx` currently contains a four-item media slice, while this integration's confirmed gallery limit is three. If this screen is ever used, cap its input/data at three without changing its visual styling.
+- `CreatorProfileScreen.tsx` has a local, disabled subscription configuration and intentionally refuses to activate a tier. Keep this fail-closed behavior; never treat it as admin authority.
+- The existing inline MEEi Profile and the PRODUCT v6 Creator Profile have distinct visual systems. Do not blend, recolor, retheme, or restyle either one. Preserve each original design exactly; any future mounting decision must be based on a complete feature-equivalence map, not on visual approximation.
+
+No database query, migration, write, storage mutation, UI change, or build was performed as part of this follow-up audit.
+
+## Follow-up requirement: Live profile golden ring animation (2026-12-06)
+User-approved visual behavior:
+- Use a slow, continuous, soft golden-shine ring around the circular profile photo only while that profile owner has an active, verified Live session.
+- Placement is limited to (1) the signed-in user's main Profile avatar and (2) the creator's avatar in the small half-screen creator-profile popup opened when a viewer taps the creator's name during that creator's Live stream.
+- Stop the ring automatically when the active Live session ends. Offline profiles retain their exact existing appearance.
+- Do not animate other users' avatars elsewhere, Live discovery cards, viewer avatars, chat avatars, or unrelated profile surfaces.
+- Preserve PRODUCT v6 and existing MEEi UI exactly: no layout, typography, sizing, background, or colour changes. The golden ring is the only requested visual addition; do not add extra badges or indicators.
+
+Implementation/source audit:
+- Active signed-in Profile is still the inline `Profile` component in `App.tsx`. Its current visible identity block exposes a “Change profile photo” control but does not render a circular avatar in the inspected JSX; the exact original circular-avatar host must be located before adding the effect.
+- Live room is `LiveBroadcastModal.tsx`. The inspected mini-profile state and `openViewerProfile` flow are for viewers, not the creator. The requested creator-name-tap half-screen profile popup was not identified in the inspected room UI; do not repurpose the viewer popup or invent a replacement without locating the intended original creator profile interaction.
+- Live discovery state in `App.tsx` is populated by the authenticated `get_live_creators` RPC and refreshed from `live_sessions` changes. This is a candidate trusted signal for Live status, but the main-profile and in-room creator-popup integrations must use the actual active session state and correct creator identity, not a client-controlled manual flag.
+- Therefore this requirement is recorded and approved, but the animation is not yet implemented. Locate the exact original circular avatar and creator profile popup source before changing UI. Do not alter production schema or existing Live room behavior as part of this visual enhancement.
+
+## Follow-up source trace: exact avatar and creator-popup hosts (2026-12-06)
+A deeper read-only source trace was completed before any UI edit:
+- The app entry point in `index.js` mounts `AuthGate` and the root `App.tsx`; it does not mount the Expo Router profile route.
+- The active signed-in Profile is the inline `Profile` component in `App.tsx`. Its current identity block renders name, username and a “Change profile photo” action, but no circular avatar image. The actual avatar is stored/selected through profile media, but this active screen does not render it in the inspected block.
+- Root `profile.tsx` contains a circular avatar, but it is a standalone demo screen with hard-coded sample profile data and is not mounted by the app entry point. It must not be treated as the production user's profile or wired to live status.
+- `src/screens/UserProfileScreen.tsx` is not mounted by the app entry point and has no circular identity avatar in its inspected profile information section.
+- `src/screens/CreatorProfileScreen.tsx` contains a circular creator avatar, but it is not mounted by the active app route and is not the signed-in main Profile. Do not animate it as a substitute.
+- In `LiveBroadcastModal.tsx`, the only existing name-tap mini-profile flow is `openViewerProfile`, which is invoked by chat-message usernames and loads viewer profile information. Its `selectedViewer` popup is explicitly a viewer popup, not the creator profile popup requested by the user.
+- The viewer's Live room currently renders the stream title and LIVE pill but no creator-name pressable/header identity popup. Do not repurpose the viewer popup, add an unapproved new header or change the Live layout to simulate one.
+- Therefore both approved placements are still blocked by source/UI mismatch: the active main Profile has no rendered circular avatar host, and the viewer-side creator-name popup does not exist in the current active Live room code. The golden-ring effect remains unimplemented; no files or UI were changed by this trace.
