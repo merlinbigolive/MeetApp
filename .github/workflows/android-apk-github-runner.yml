@@ -1,6 +1,9 @@
 name: Build MEEi Android APK (GitHub Runner)
 
 on:
+  push:
+    branches:
+      - diagnose/expo-module-publication-20261205
   workflow_dispatch:
     inputs:
       ref:
@@ -13,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: meei-github-apk-${{ inputs.ref }}
+  group: meei-github-apk-${{ inputs.ref || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +30,7 @@ jobs:
       - name: Checkout selected branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
