@@ -1,1 +1,1 @@
-export * from './CreatorProfileScreen';
+export * from '../screens/CreatorProfileScreen';
