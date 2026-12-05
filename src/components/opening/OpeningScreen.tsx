@@ -56,8 +56,19 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
       ]),
     ]);
     sequence.current=animation;
+    timers.current=[setTimeout(()=>{
+      sequence.current?.stop();
+      morph.setValue(1);
+      deckY.setValue(0);
+      deckOpacity.setValue(1);
+      collapse.setValue(1);
+      revealOpacity.setValue(1);
+      revealY.setValue(0);
+      ctaScale.setValue(1);
+    },4500)];
     animation.start(({finished})=>{
       if(finished){
+        clearTimers();
         deckY.setValue(0);
         deckOpacity.setValue(1);
         collapse.setValue(1);
@@ -123,13 +134,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
         locations={[0,.5,1]}
         style={StyleSheet.absoluteFillObject}
       />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFillObject,
-          {alignItems:'center',justifyContent:'center',zIndex:3,opacity:whiteOpacity},
-        ]}
-      >
+      <Animated.View pointerEvents="none" style={[s.whiteMorph,{opacity:whiteOpacity}]}>
         <Animated.View style={[s.emblem,{transform:[{scale:emblemScale}]}]}>
           <Text style={s.emblemText}>{C.appName.slice(0,1)}</Text>
         </Animated.View>
