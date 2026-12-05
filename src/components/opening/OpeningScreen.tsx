@@ -190,16 +190,12 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
         style={[
           s.reveal,
           {
-            paddingBottom:Math.max(insets.bottom+24,34),
+            justifyContent:'center',
             opacity:revealOpacity,
             transform:[{translateY:revealY}],
           },
         ]}
       >
-        <View style={s.kickerRow}>
-          <Ionicons name="sparkles" size={14} color={C.accentGoldHex}/>
-          <Text style={s.kicker}>DARK ESPRESSO EDITION</Text>
-        </View>
         <Text style={s.title}>{C.appName}</Text>
         <Text style={s.tagline}>{resolvedTagline}</Text>
         {error!==null&&(
@@ -248,7 +244,7 @@ const s=StyleSheet.create({
   tileMeta:{padding:6},
   tag:{fontSize:8,fontWeight:'800',letterSpacing:.8},
   caption:{color:'#F5EFEA',fontSize:9.5,fontWeight:'600',marginTop:2},
-  reveal:{marginTop:'auto',paddingHorizontal:22,alignItems:'center',zIndex:6,width:'100%'},
+  reveal:{position:'absolute',left:0,right:0,top:0,bottom:0,justifyContent:'center',paddingHorizontal:22,alignItems:'center',zIndex:6,width:'100%'},
   kickerRow:{flexDirection:'row',alignItems:'center',gap:5,marginBottom:6},
   kicker:{color:'#FBBF24',fontSize:10,fontWeight:'700',letterSpacing:1.5},
   title:{color:'#FFFFFF',fontSize:44,fontWeight:'800',letterSpacing:1.2},
