@@ -104,11 +104,13 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroSection}>
-          <Image
-            source={{ uri: profile.coverUri }}
-            style={styles.coverImage}
-            resizeMode="cover"
-          />
+          {profile.coverUri ? (
+            <Image
+              source={{ uri: profile.coverUri }}
+              style={styles.coverImage}
+              resizeMode="cover"
+            />
+          ) : null}
 
           <LinearGradient
             colors={[
@@ -125,17 +127,19 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
               { paddingTop: Math.max(insets.top + 8, 16) },
             ]}
           >
-            <View style={styles.scriptBlock}>
-              <Text style={styles.scriptText}>
-                {profile.scriptOverlayText}
-              </Text>
-              <Ionicons
-                name="heart-outline"
-                size={15}
-                color="rgba(255,250,240,0.88)"
-                style={styles.scriptHeart}
-              />
-            </View>
+            {profile.scriptOverlayText ? (
+              <View style={styles.scriptBlock}>
+                <Text style={styles.scriptText}>
+                  {profile.scriptOverlayText}
+                </Text>
+                <Ionicons
+                  name="heart-outline"
+                  size={15}
+                  color="rgba(255,250,240,0.88)"
+                  style={styles.scriptHeart}
+                />
+              </View>
+            ) : null}
 
             <Pressable
               onPress={() => setEditModalVisible(true)}
@@ -242,7 +246,8 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           </View>
         </View>
 
-        <View style={styles.sectionPad}>
+        {profile.featuredVideo.thumbnailUri ? (
+          <View style={styles.sectionPad}>
           <View style={styles.featuredCard}>
             <Pressable
               onPress={() => handleOpenUrl(profile.featuredVideo.videoUrl)}
@@ -278,7 +283,8 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
               </Text>
             </View>
           </View>
-        </View>
+          </View>
+        ) : null}
 
         <View style={styles.sectionPad}>
           <View style={styles.sectionHeaderRow}>
