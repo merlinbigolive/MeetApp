@@ -14,10 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  INITIAL_ADMIN_SUBSCRIPTION_STATE,
-  INITIAL_CREATOR_PROFILE,
-} from '../data/demoCreatorProfile';
+import { INITIAL_ADMIN_SUBSCRIPTION_STATE } from '../data/demoCreatorProfile';
 import {
   AdminSubscriptionState,
   CreatorProfileData,
@@ -30,6 +27,11 @@ import { GoldenShineSubButton } from '../components/GoldenShineSubButton';
 import { SocialLinksRow } from '../components/SocialLinksRow';
 import { EditProfileModal } from '../components/EditProfileModal';
 
+interface CreatorProfileScreenProps {
+  profile: CreatorProfileData;
+  onSaveProfile: (updated: CreatorProfileData) => void;
+}
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HORIZONTAL_PAD = 16;
 const GRID_GAP = 10;
@@ -37,11 +39,11 @@ const TWO_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP) / 2;
 const FOUR_COL_CARD_W =
   (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP * 3) / 4;
 
-export const CreatorProfileScreen: React.FC = () => {
+export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
+  profile,
+  onSaveProfile,
+}) => {
   const insets = useSafeAreaInsets();
-  const [profile, setProfile] = useState<CreatorProfileData>(
-    INITIAL_CREATOR_PROFILE
-  );
   const [adminSubState] = useState<AdminSubscriptionState>(
     INITIAL_ADMIN_SUBSCRIPTION_STATE
   );
@@ -408,7 +410,7 @@ export const CreatorProfileScreen: React.FC = () => {
         visible={editModalVisible}
         profile={profile}
         onClose={() => setEditModalVisible(false)}
-        onSave={(updated) => setProfile(updated)}
+        onSave={onSaveProfile}
       />
 
       <Modal
