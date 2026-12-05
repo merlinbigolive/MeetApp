@@ -1661,17 +1661,17 @@ export default function App() {
     }
     const indexedMedia = index === undefined ? undefined : (kind === 'cover' ? covers[index] : kind === 'post' ? posts[index] : undefined);
     let position = kind === 'avatar' ? 0 : (indexedMedia?.position ?? index ?? (kind === 'cover' ? covers.length : posts.length));
-    if (kind === 'cover' && index === undefined) {
-      const { data: existingCoverRows, error: existingCoverError } = await client.from('profile_media')
-        .select('position').eq('user_id', userId).eq('kind', 'cover');
-      if (existingCoverError) {
-        Alert.alert('Could not check cover gallery', existingCoverError.message);
+    if ((kind === 'cover' || kind === 'post') && index === undefined) {
+      const { data: existingRows, error: existingRowsError } = await client.from('profile_media')
+        .select('position').eq('user_id', userId).eq('kind', kind);
+      if (existingRowsError) {
+        Alert.alert('Could not check media gallery', existingRowsError.message);
         return;
       }
-      const occupiedPositions = new Set((existingCoverRows || []).map(row => Number(row.position)));
+      const occupiedPositions = new Set((existingRows || []).map(row => Number(row.position)));
       const availablePosition = [0, 1, 2].find(candidate => !occupiedPositions.has(candidate));
       if (availablePosition === undefined) {
-        Alert.alert('Cover gallery full', 'Your account already has 3 saved cover items. Existing media has been left untouched.');
+        Alert.alert('Gallery full', `Your account already has 3 saved ${kind} items. Existing media has been left untouched.`);
         return;
       }
       position = availablePosition;
