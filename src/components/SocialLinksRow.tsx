@@ -15,24 +15,32 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
 }) => {
   return (
     <View style={styles.row}>
-      {links.filter((item) => item.enabled && Boolean(item.url.trim())).map((item) => (
+      {links.map((item) => {
+        const canOpen = item.enabled && Boolean(item.url.trim());
+        return (
         <Pressable
           key={item.id}
-          onPress={() => onSelectLink(item)}
+          disabled={!canOpen}
+          onPress={() => {
+            if (canOpen) onSelectLink(item);
+          }}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${item.label} profile`}
+          accessibilityLabel={`${item.enabled ? 'Open' : 'Disabled'} ${item.label} profile`}
+          accessibilityState={{ disabled: !canOpen }}
           style={({ pressed }) => [
             styles.iconCircle,
-            pressed && styles.iconPressed,
+            !canOpen && styles.iconDisabled,
+            pressed && canOpen && styles.iconPressed,
           ]}
         >
           <Ionicons
             name={item.iconName}
             size={17}
-            color={EspressoGoldTheme.colors.creamPrimary}
+            color={canOpen ? EspressoGoldTheme.colors.creamPrimary : EspressoGoldTheme.colors.creamMuted}
           />
         </Pressable>
-      ))}
+        );
+      })}
     </View>
   );
 };
@@ -56,6 +64,9 @@ const styles = StyleSheet.create({
     borderColor: EspressoGoldTheme.colors.hairline,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconDisabled: {
+    opacity: 0.55,
   },
   iconPressed: {
     backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated,
