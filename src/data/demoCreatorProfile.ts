@@ -3,37 +3,39 @@ import {
   CreatorProfileData,
 } from '../types/creatorProfile';
 
+// Safe empty defaults only. Real profile and entitlement data must come from
+// the authenticated MEEi account and trusted server-side sources.
 export const INITIAL_ADMIN_SUBSCRIPTION_STATE: AdminSubscriptionState = {
   masterEnabled: false,
   plans: {
     VIP: {
       tier: 'VIP',
-      label: 'VIP Shine',
-      badgeLabel: 'VIP SHINE',
+      label: 'VIP',
+      badgeLabel: 'VIP',
       enabled: false,
-      price: 9.99,
-      currency: '$',
+      price: 0,
+      currency: '',
       billingCycle: 'monthly',
-      perks: 'Golden Shine badge beside name + priority creator room access',
+      perks: '',
     },
     SVIP: {
       tier: 'SVIP',
-      label: 'SVIP Gold',
-      badgeLabel: 'SVIP GOLD',
-      enabled: true,
-      price: 24.99,
-      currency: '$',
+      label: 'SVIP',
+      badgeLabel: 'SVIP',
+      enabled: false,
+      price: 0,
+      currency: '',
       billingCycle: 'monthly',
-      perks: '24k Golden Shine + exclusive creator drops & VIP support',
+      perks: '',
     },
   },
-  auditNote: 'Synced with Admin Subscription Controls',
+  auditNote: '',
 };
 
 export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
-  id: 'demo_creator_profile',
+  id: '',
   publicUserId: '',
-  countryCode: 'IN',
+  countryCode: '',
   name: '',
   handle: '',
   tagline: '',
@@ -46,18 +48,16 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
   scriptOverlayText: '',
   footerBrandText: '',
   socialLinks: [],
-  highlights: [],,
+  highlights: [],
   featuredVideo: {
-    id: 'vid_santorini_01',
-    tag: 'FEATURED VIDEO',
-    title: 'A Day in Santorini',
-    description:
-      'Exploring hidden gems, eating local food and enjoying the most beautiful views in Greece.',
-    thumbnailUri:
-      'https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=900&q=80',
+    id: '',
+    tag: '',
+    title: '',
+    description: '',
+    thumbnailUri: '',
     videoUrl: '',
-    durationLabel: '12:48',
+    durationLabel: '',
   },
-  latestPosts: [],,
-  favoriteItems: [],,
+  latestPosts: [],
+  favoriteItems: [],
 };
