@@ -176,3 +176,30 @@ A further read-only review checked the v6 social component, its type contract, t
 - Decision: no profile screen mount, social remapping, theme edits, schema migration, or local-only save behavior was introduced. This avoids changing the frozen kit design or falsely claiming persistence.
 
 No code files changed in this follow-up. This is a compatibility gate recorded for the next approved integration step; typecheck and Android build remain unverified.
+
+
+## Original PRODUCT repository source verification (2026-12-06)
+
+The original `merlinbigolive/PRODUCT` repository is now accessible. The following checks were performed against its `main` branch without modifying that repository.
+
+### Source layout and preserved original
+- PRODUCT `main` contains the v6 source files at the repository root (including `CreatorProfileScreen.tsx`, `EditProfileModal.tsx`, `SocialLinksRow.tsx`, `creatorProfile.ts`, `espressoGoldTheme.ts`, `demoCreatorProfile.ts`, `GoldenShineSubButton.tsx`, and `AdminSubscriptionPanelModal.tsx`).
+- Its README/documentation describes these files under a nested `src/` tree, while the live root directory listing places them at the root. Several relative imports are written as though the nested layout exists. The MeetApp PR's `src/` placement follows the documented component structure; the original PRODUCT repository remains untouched.
+- Original v6 theme tokens were re-read and remain espresso/gold: `#171311` canvas, `#241E1A` card surface, cream text, blue verified accent, and gold highlights. No colour, layout, typography, spacing, animation, or visual-effect changes are authorized.
+
+### Demo data and interactive behavior
+- PRODUCT's original `demoCreatorProfile.ts` contains a sample identity (Maya Johnson), sample avatar/cover URLs, public ID, verified=true, VIP active state, six sample social links, highlights, featured video, latest posts, and favorite-shop items.
+- MeetApp's PR copy has already replaced these with empty safe defaults (FREE, no verification, no media, no identity, no social links, no sample content). Keep that sanitization; never restore the original demo profile.
+- The original v6 screen includes local-only favorite-bag state and several alert-based placeholder actions for highlights, latest posts and shop navigation. These are not persistent MEEi features and must not be presented as connected functionality.
+- The v6 screen uses one cover URI and a circular avatar; it does not implement the existing MEEi three-item cover carousel, Follow/Message actions, follower/following/Beans/Diamonds counters, or the Posts/Videos tabs. Mounting it as the active Profile without equivalent behavior would regress existing MEEi functionality, so the active route remains unchanged until a complete feature-equivalence adapter is ready.
+
+### Social and admin security gates
+- Original v6 social platforms are Instagram, TikTok, YouTube, Pinterest, X and Email. MEEi's approved set remains Facebook, Instagram, Snapchat and YouTube. Do not relabel or substitute icons. The original v6 visual component and disabled-icon interaction behavior remain unchanged; a platform-set decision is still required before mounting.
+- PRODUCT's original `AdminSubscriptionPanelModal.tsx` is present in PRODUCT but is not included in PR #40's changed-file list. Its actor role and country are selected in client UI state; its `canModifyUser` check is a client-side comparison, not a server-verified authorization decision. It must not be copied into the production route or treated as a secure admin panel.
+- The PR's currently integrated `CreatorProfileScreen` intentionally has no active admin control panel and fails closed on subscription-tier selection. Preserve that protection. A production admin surface must obtain actor role, country scope, and permitted actions from trusted server-side authorization and audit logs.
+- The original v6 edit modal contains editor fields beyond the verified `profiles` columns, including tagline, cover/avatar URI and social links. Do not expose a partial local save as a successful persisted profile edit.
+
+### Repository/PR status at this audit
+- PRODUCT `main` was read only; no file or commit was written to PRODUCT.
+- PR #40 remains open, draft, and unmerged. The active app's Profile route is still the inline Supabase-backed `Profile` in `App.tsx`; the v6 CreatorProfileScreen is not mounted.
+- No database schema, RLS policy, user row, storage object, or payment configuration was changed. No TypeScript, runtime, or Android build pass is claimed.
