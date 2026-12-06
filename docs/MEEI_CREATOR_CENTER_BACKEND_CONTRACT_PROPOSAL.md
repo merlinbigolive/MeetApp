@@ -268,3 +268,8 @@ G. Obtain explicit founder approval for production migration/deployment.
 H. Enable live recording only when the corresponding gift, Live, salary, withdrawal or Premium workflow is itself enabled and monitored.
 
 No schema, SQL, policy, production data, payout or payment changes were made by adding this design section.
+
+
+## Schema draft artifact (2026-12-06)
+
+The logical domains are now represented in a separate design-only SQL artifact: `docs/proposals/MEEI_CREATOR_CENTER_SCHEMA_DRAFT.sql`. It includes private tables for immutable Beans entries, calculated Live qualification, versioned monthly salary statements, withdrawal state events, Premium applications, entitlements, and admin audit history. The artifact intentionally provides no client grants, RLS policies for client reads, RPCs, payout execution, or business-rule calculations. It is not a migration and has not been executed. Production access remains blocked pending a reviewed service/RPC contract, policy decisions, local database tests, and separate explicit deployment approval.
