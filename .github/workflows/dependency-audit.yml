@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/meei-opening-production-polish
+      - feature/meei-profile-studio-entry
   workflow_dispatch:
 
 permissions:
