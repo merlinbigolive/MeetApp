@@ -77,7 +77,8 @@ A separate design-only SQL draft has been added at `docs/proposals/MEEI_CREATOR_
 
 - It proposes isolated `creator_private` tables for Beans ledger, qualified Live activity, versioned salary statements, withdrawal requests/events, Premium applications, creator entitlements, and admin audit events.
 - It deliberately grants no schema/table access to `anon` or `authenticated`; no creator-facing RPCs or admin mutation functions are included yet.
-- RLS is enabled as defense in depth. A later implementation must add narrowly reviewed server-side access functions and role-scope checks before any UI can read these records.
+- RLS is enabled as defense in depth. Append-only triggers protect ledger, qualification, salary revisions, withdrawal/application events, entitlements, and audit history; withdrawal request status snapshots remain controlled server-side state.
+- Premium application review transitions are represented as separate immutable application events. A later implementation must add narrowly reviewed server-side access functions and role-scope checks before any UI can read these records.
 - The SQL file is explicitly **not a migration** and must not be executed. It was committed as a review artifact only.
 - No Supabase CLI migration was generated, no local database was available for pgTAP execution, and no remote/production database was contacted or changed.
 - Next gate: review table contract and business rules, then use the Supabase CLI to generate a timestamped migration in an isolated local project and add pgTAP security tests.
