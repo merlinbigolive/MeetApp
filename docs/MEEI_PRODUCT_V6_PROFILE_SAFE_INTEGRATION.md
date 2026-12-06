@@ -203,3 +203,16 @@ The original `merlinbigolive/PRODUCT` repository is now accessible. The followin
 - PRODUCT `main` was read only; no file or commit was written to PRODUCT.
 - PR #40 remains open, draft, and unmerged. The active app's Profile route is still the inline Supabase-backed `Profile` in `App.tsx`; the v6 CreatorProfileScreen is not mounted.
 - No database schema, RLS policy, user row, storage object, or payment configuration was changed. No TypeScript, runtime, or Android build pass is claimed.
+
+
+## Founder-approved social platform correction (2026-12-06)
+
+This section supersedes earlier provisional platform-set notes in this audit history.
+
+- The final six social options, in order, are **Instagram, TikTok, YouTube, Facebook, X, Email**.
+- **Facebook replaces Pinterest**. Pinterest is not an available option; Snapchat is not part of this six-platform set.
+- Facebook uses the blue lowercase “f” brand icon (#1877F2). The other five icons retain their approved kit icon identities and original styling.
+- The feature-branch SocialPlatformId, safe default profile data, EditProfileModal social editor, and SocialLinksRow currently reflect these six IDs. The edit modal renders the supplied six items, allows handle/URL entry and enable/disable toggles, and forwards the updated object to its callback.
+- The six safe defaults have empty handles and URLs and are disabled. The profile row keeps each icon visible in its original appearance; disabled or blank entries are not clickable.
+- Important integration boundary: CreatorProfileScreen remains unmounted in the active authenticated MEEi Profile route. Its editor callback is local component plumbing, not a verified Supabase persistence adapter. No social-link table/columns were found in the inspected schema. Therefore do not tell users their social links are saved to their account or visible in the running APK yet.
+- This is a documentation correction only; no production schema, RLS, user data, storage, or UI theme/layout was changed. TypeScript, runtime, and Android build checks remain outstanding.
