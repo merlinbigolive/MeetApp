@@ -357,3 +357,30 @@ No direct authorization bypass was identified in this focused source review. Thi
 - Complete root SQL file dependency/replay inventory and identify superseded definitions before any clean bootstrap plan is proposed.
 - Disposable test project and negative API tests remain unconfirmed/unrun.
 - No production DDL/DML, grants, policies, triggers, Auth settings, Storage objects, app source, Profile UI, Creator Center kit, PR merge, or deployment occurred.
+
+
+### Read-only follow-up: Live PK, messaging, trigger ACLs, and SQL replay hazards (2026-12-06)
+
+Scope: live Supabase catalog/function definitions and exact-branch SQL setup files. No SQL was executed against the database and no repository file was changed during the inspection.
+
+#### Live PK RPC authorization and execution
+- The three server-actor Live PK functions (create_live_pk_invite_server, respond_live_pk_invite_server, moderate_live_pk_viewer_server) currently have EXECUTE only for service_role; neither anon nor authenticated can execute them. Their function bodies accept an actor_id argument and validate Live/session/participant or moderator relationships, but do not independently bind that argument to auth.uid(). This is acceptable only behind a trusted service-role backend that derives the actor from a verified user session and never forwards a client-supplied actor ID unchecked. The service-role key must remain server-side.
+- Authenticated viewer-facing PK RPCs (get_live_pk_state, get_live_pk_chat_messages, list_my_live_pk_invites) use auth.uid(), check Live entry, and enforce active membership/side access before returning PK data. The PK chat function also limits messages and applies moderation filters.
+- get_live_pk_state is not a pure read: it expires/ends/cancels stale battle rows before returning state. It is authenticated-only and scopes these transitions to battles associated with the supplied session. Document this side effect and cover it with concurrency/idempotency tests.
+- check_live_entry requires a signed-in user and valid username, rejects symmetric global blocks and creator blocks/kickouts, and permits the creator. Its effective EXECUTE grant is authenticated/service_role, not anon.
+- set_live_moderator checks that the caller is the active Live creator using auth.uid(), validates the target and null boolean, and blocks globally blocked moderators. moderate_live_viewer checks creator/moderator role, restricts moderator actions, and validates target/action. review_post_report checks a signed-in JWT app_metadata.meei_role='admin', validates status/note, and records auth.uid() as reviewer.
+- These source observations do not replace two-account tests for block symmetry, moderator revocation races, forged actor IDs against service endpoints, expired sessions, and direct RPC denial.
+
+#### Trigger function ACLs and setup-file drift
+- Live non-internal trigger inventory shows the Live PK trigger functions sync_live_pk_session_locks() and end_live_pk_when_session_ends() are SECURITY DEFINER and currently not executable by anon/authenticated; EXECUTE is granted only to postgres/service_role. This matches the dedicated supabase_live_pk_trigger_function_permissions.sql hardening file.
+- The live messaging push trigger is send_meei_push_after_message_insert and invokes public.notify_meei_message_push(). The root file supabase_trigger_function_execute_hardening.sql instead references the old name public.notify_cuckoo_message_push(). Treat that script as stale and do not replay it unchanged: on a database without that old function it can fail before completing later statements, and it does not explicitly target the currently installed MEEi function name.
+- The same trigger inventory shows prevent_conversation_member_change() is a SECURITY INVOKER trigger function with default PUBLIC/anon/authenticated EXECUTE. It cannot be invoked as an ordinary RPC because PostgreSQL trigger functions can only run as triggers, so this is not evidence of an authorization bypass; nevertheless, its broad EXECUTE ACL is unnecessary and should be considered for least-privilege cleanup only after disposable-database tests confirm trigger creation and firing remain unaffected.
+- Private trigger helpers for contact lookup, conversation creation, message-send guard, and Live boost popup currently have postgres-only EXECUTE ACLs and are not exposed to anon/authenticated.
+- The root supabase_security_null_input_fail_closed_hardening.sql is a DO block that rewrites four function definitions by exact text replacement. It is not a harmless declarative migration: it raises if any expected source fragment differs. Its header says it was applied directly to the project, but it must not be replayed blindly on another schema/version. Reconcile the live function definitions and source fragments first.
+- The Live PK core script creates tables, indexes, RLS, function definitions, grants, triggers, and a backfill. It is a multi-stage bootstrap script, not a safe generic re-run/migration. Its dedicated trigger-permission file is a later hardening step. The generic SECURITY DEFINER hardening script covers a set of earlier RPCs but does not include the PK RPCs; the PK core script itself establishes service-role-only access for the server-actor endpoints and authenticated-only access for viewer endpoints.
+- A safe deployment order cannot be inferred from filename order. Build a dependency graph from actual object references and trigger/policy dependencies in a disposable database, then produce a versioned migration plan. Do not replay root SQL files against production.
+
+#### Verification snapshot
+- PR #40 remains open, draft, and unmerged at head commit 3280c1188bae9bff8746dc938ddeb30e5086d5d3.
+- GitHub Actions for that head commit returned successful completed runs for MEEi TypeScript Check and MEEi Dependency Security Audit. This does not establish app runtime, Expo export, database test, or Android APK success.
+- Production database, Auth, Storage, policies, grants, rows, and application UI were not changed by this follow-up.
