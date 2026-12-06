@@ -1,0 +1,71 @@
+# MEEi Creator Center — Migration and Test Readiness
+
+Status: review-only implementation gate  
+Branch: `feature/meei-product-v6-profile-integration`  
+Scope: Creator Center backend only; no production database changes
+
+## Why this gate exists
+
+A repository inspection of the feature branch found:
+
+- `supabase/config.toml` exists and currently contains only Edge Function JWT settings.
+- The `supabase/` directory contains `config.toml` and `functions/`; it does not currently contain a checked-in `migrations/` directory or `tests/` directory.
+- Existing SQL setup and hardening scripts are stored at repository root (for example, `schema.sql` and multiple `supabase_*.sql` files), rather than in a tracked migration sequence.
+- The existing `schema.sql` creates public application tables and policies. It is not a safe baseline to replay against an already-populated production project without a separately verified migration-history and drift assessment.
+
+These repository observations do not establish the current remote project's migration-history state. No production SQL was executed to inspect or change it.
+
+## Required implementation sequence
+
+1. **Preserve the current production state.** Do not replay root-level bootstrap SQL and do not create a paid Supabase development branch as a prerequisite.
+2. **Establish a reproducible local/test database path.** Use a disposable local Supabase stack or isolated test database. Never point automated migration tests at the production project.
+3. **Use the installed Supabase CLI workflow to create migration files.** The Supabase project guidance requires creating a new migration with `supabase migration new <descriptive_name>`; do not hand-invent migration filenames.
+4. **Keep the first Creator Center migration additive and isolated.** It must create only the approved private Creator Center schema and its required objects. It must not rewrite existing profile, subscription, live-session, post, media, or account data.
+5. **Keep private accounting data out of client-facing schemas.** The proposed `creator_private` schema must not be exposed through the Data API. Apply least-privilege grants and defense-in-depth RLS. No client-side direct writes to authoritative ledgers or payout state.
+6. **Add pgTAP tests before considering deployment.** Tests must cover schema shape, constraints, creator-to-creator isolation, anonymous denial, client write denial, append-only ledger behaviour, idempotency/replay protection, role-scoped admin access, and sensitive payout-field non-disclosure.
+7. **Run the complete local verification sequence.** Apply migrations to a disposable local database, run `supabase test db`, run database lint/advisors where supported, inspect generated SQL, and record the exact results.
+8. **Review deployment separately.** A successful local test does not authorize production deployment. Production application requires explicit founder approval after the migration and policy review.
+
+## Required security assertions
+
+- A creator can read only their own Creator Center read model and permitted history.
+- A creator cannot create, edit, delete, or self-approve authoritative Beans, salary, entitlement, VIP/SVIP, verification, or withdrawal records.
+- A creator cannot read another creator's private ledger, salary statement, withdrawal destination, or application review notes.
+- Admin access is derived from trusted server-side authorization, never user-editable `user_metadata`.
+- Country Admin scope is enforced server-side; Main Admin privileges are not inferred from a generic `admin` label.
+- Any privileged database function is exceptional, narrowly granted, uses a fixed safe `search_path`, validates the authenticated actor and scope, and writes an audit event.
+- Monetary values use integer paise; ledger amounts and salary calculations are not floating-point.
+- Ledger and audit history are append-only; corrections use compensating entries or explicit revisions.
+- Every settlement or state transition has a server-enforced idempotency key and transactional consistency.
+
+## Business-policy blockers (must not be guessed)
+
+The schema can be tested structurally before these policies are finalized, but production calculations and state transitions cannot be completed safely until the founder confirms:
+
+- Complete Beans-to-INR conversion and monthly salary target chart.
+- Which earning types qualify for salary and whether the discussed ₹0.50/Bean value remains valid.
+- Live qualification thresholds, eligible room types, minimum days/hours, and anti-abuse rules.
+- Salary cycle timezone, cut-off, rounding, statement revision and dispute rules.
+- Withdrawal minimum/maximum, debit timing, fees, limits, and supported methods.
+- Premium application categories, eligibility and review rules.
+- VIP/SVIP benefits, entitlement validity and revocation rules.
+- Country Admin versus India Main Admin authority matrix.
+- Retention and deletion rules for financial, identity and audit records.
+
+Existing salary examples in prior product notes are reference rows only; do not extrapolate missing tiers or derive new payment rules from them.
+
+## UI and product preservation gate
+
+- Do not redesign, recolour, relabel, rearrange, or remove any PRODUCT v6 or Creator Center UI element.
+- Keep the original Creator Center screen files unchanged; make backend compatibility changes in separate adapters/services.
+- Do not show fabricated balances, earnings, salary, eligibility, applications, or entitlements.
+- Until a real authenticated backend is available, fail closed with the existing safe unavailable state.
+- Keep PR #40 draft and unmerged until code review, isolated database tests, and the required product-policy decisions are complete.
+
+## Current verification status
+
+- Repository structure inspected on the feature branch.
+- Supabase documentation consulted for local pgTAP testing and migration workflow.
+- No migration file created: the Supabase CLI is not available through the GitHub repository connector, and migration filenames must be generated by the CLI.
+- No production SQL, DDL, DML, grants, RLS policies, functions, triggers, or storage changes executed.
+- No local database test or CI result is claimed by this document.
