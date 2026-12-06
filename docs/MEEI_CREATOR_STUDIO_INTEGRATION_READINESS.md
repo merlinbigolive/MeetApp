@@ -122,6 +122,18 @@ Build an integration adapter outside the original `STUDIO` source kit. It should
 - Studio setup fields should be mapped deliberately: title and country have existing backend support; category/filter/camera-facing are currently UI-only in the inspected start/activate payload. Do not claim those fields are persisted or enforced until an approved server contract exists.
 - Preserve the Studio's approved Espresso + Gold presentation. Add service state and error handling without redesigning the kit's visual components. Remove the preview state simulator from production composition, not by silently changing the original kit repository.
 
+### Creator eligibility / approval-source audit — branch findings
+
+Read-only searches and source inspection of the active MeetApp integration branch found:
+
+- The inspected `livekit-control` `start` path authenticates the Supabase user, rate-limits the action, validates the Live title and country, checks for an existing active session, then creates a LiveKit room and creator publish token.
+- That path does **not** visibly check an approved Creator Center application, a creator entitlement, an account-standing flag, or a creator-specific role before issuing the publish token.
+- The active Profile account model uses `profiles.account_type` for personal/business account presentation. The inspected app code uses `business` as an account type; there is no evidence in this audit that changing this field to `business` or any client profile field should grant Live creator privileges.
+- Existing Live moderation-role RPCs such as `get_live_moderation_role(session_id)` identify the creator by comparing the authenticated user to the owner of an already-existing Live session. This is a **session ownership/moderation role**, not a pre-start creator approval check; it cannot safely serve as the missing eligibility gate.
+- Repository searches did not locate a clearly named creator application/approval table, creator status column, or dedicated creator entitlement check in the inspected branch. This is a bounded code/catalog search finding, not proof that no such object exists in every production schema or external service.
+
+**Decision:** Do not invent an eligibility rule from `account_type`, an old `admin` claim, a UI flag, or a client-supplied creator ID. Before enabling Creator Studio Live, identify or approve the canonical server-side source of creator approval and account standing. If no suitable source exists, design a dedicated approval/entitlement record and RLS/RPC/Edge Function contract for review first. That proposal must define who can grant/revoke creator status, audit actor/reason/timestamps, suspension/revocation behavior, and safe handling of an already-active Live when eligibility is revoked. No schema, policy, function or production data change is authorized or made by this audit.
+
 ### Integration gates still open
 
 - Confirm the exact creator eligibility rule and enforce it in the server-side `start` action, with negative tests for ordinary authenticated users and positive tests for eligible creators.
