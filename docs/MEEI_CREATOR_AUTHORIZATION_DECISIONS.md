@@ -86,13 +86,41 @@ The following granular permission set for the India-first Admin Panel is **appro
 7. **No unrestricted exports:** bulk export, identity-document access, private message access, financial mutation and payout execution are excluded from this proposed catalogue and require separate product/security review.
 8. **India scope first:** all operational permissions are constrained to the India rollout. Later Country Admin permissions must be explicitly country-scoped and remain subordinate to Main Admin.
 
+## Proposed next-stage security decisions — awaiting product approval
+
+These are recommended defaults for review. They are not approved product rules, legal advice, production schema, or deployed controls.
+
+| Decision | Proposed safe default | Important safeguards | Approval state |
+|---|---|---|---|
+| Creator minimum age | Require creator to meet the applicable legal minimum age for live broadcasting; use 18+ as the conservative initial India proposal, subject to legal review | Do not infer age from profile photos or self-entered public bio; collect only the minimum verification result needed | Awaiting product approval |
+| Creator account standing | Require an active account with no current disqualifying safety/security restriction; use documented, consistent review criteria | Do not auto-approve based on follower count, profile type, popularity or client flags | Awaiting product approval |
+| Creator application review | Manual review by a specifically permissioned reviewer; applicant cannot decide their own application | Record reviewer, decision, reason category, timestamp and any expiry/review date | Awaiting product approval |
+| India identity/country evidence | Use a privacy-minimizing, trusted verification process appropriate to the purpose; accept equivalent lawful evidence rather than making one document the only route | Prefer storing verification outcome, provider/reference and minimal metadata; avoid retaining full identity-document images or full Aadhaar numbers unless separately justified and legally approved | Awaiting product approval |
+| India Main Admin bootstrap | Owner-designated Main Admin account provisioned out-of-band by a trusted operator; require strong MFA/passkey and an independently verified approval for initial grant or replacement | Never expose a Main Admin grant button to ordinary Admin Panel roles; log the operator, approver, target identity, reason and timestamp | Awaiting product approval |
+| Main Admin recovery | Recovery only through a documented out-of-band identity-check process with independent review; immediately revoke lost-device/session credentials | No support agent or ordinary Admin can reset their own or another user's Main Admin role | Awaiting product approval |
+| Rejected creator application | Give applicant a safe, understandable reason category and one appeal/resubmission opportunity; route appeal to a different authorized reviewer | Keep private reviewer notes and sensitive evidence hidden from applicant; audit the appeal decision | Awaiting product approval |
+| Creator eligibility suspension/revocation | Revoke eligibility server-side immediately when an authorized suspension/revocation takes effect; block new starts and activations | Recheck authorization at both LiveKit start and activate; don't rely on the app's cached state | Awaiting product approval |
+| Active Live during revocation | Terminate the affected active Live server-side promptly when eligibility is suspended/revoked for a safety or account-standing reason | Preserve audit evidence; ordinary voluntary creator end continues to use the existing owner-authorized end/cancel lifecycle | Awaiting product approval |
+| Audit retention | Define a documented retention schedule after legal/privacy review; proposed baseline is 24 months for security/admin decision events, with shorter retention where lawful and appropriate | Minimize personal data, restrict access, protect against ordinary staff/admin edits, and document deletion/hold rules | Awaiting product approval |
+| Reviewer team | Initially only named, permissioned reviewers selected by India Main Admin; separate application viewing from decision permission | No self-approval; periodically review/revoke unused reviewer permissions | Awaiting product approval |
+
+### Verification and privacy design notes
+
+- A verification check should answer only the question needed for the workflow (for example, verified identity/age/country result), not create a general-purpose identity-document archive.
+- Do not assume Aadhaar is mandatory. Any Aadhaar-related flow must be separately assessed for lawful basis, consent, permitted verification method and data minimization before implementation.
+- Never store passwords, OTPs, full payment credentials or raw identity-document images in the creator-eligibility record.
+- Country scope must come from a trusted verification/review result, not a client-supplied country code. A user's travel or temporary location must not silently rewrite their verified admin scope.
+- If verification is unavailable, inconclusive or disputed, fail closed for creator approval while offering a documented manual review path; do not silently treat missing evidence as approval.
+
 ## Remaining decisions before implementation
 
-1. Define what evidence qualifies a person for creator approval and how country/residency is verified in India.
-2. Confirm who operates the initial India Main Admin bootstrap and how that operator is independently authorized.
-3. Confirm whether rejected applicants may appeal and how many resubmissions are allowed.
-4. Approve the active-Live revocation rule and audit retention period.
-5. Confirm creator eligibility criteria and the operational review team/process.
+1. Approve or revise the proposed creator minimum-age, account-standing and manual-review criteria.
+2. Choose the acceptable India identity/country verification approach, including privacy/legal review and alternatives for applicants without a particular document.
+3. Confirm the owner-designated Main Admin bootstrap and independent recovery/approval process.
+4. Confirm the one-appeal proposal and reviewer separation.
+5. Confirm immediate server-side termination of active Live on safety-related eligibility revocation.
+6. Approve an audit retention period after legal/privacy review (24 months is only a proposal).
+7. Name the initial reviewer function/team and decide who can receive `creator_applications.decide`.
 
 ## Implementation boundary
 
