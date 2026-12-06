@@ -127,3 +127,21 @@ All seven original screens, shared components, labels, text, styling, theme toke
 - No SQL, migrations, production writes, payment activation, PR merge, or UI modifications are authorized by this audit update.
 
 This section supersedes only the earlier statement that the original Creator Center source could not be found. The prior backend-data gaps and no-production-write restrictions remain in force.
+
+
+## Profile navigation connection (2026-12-06)
+
+The original Creator Center kit has been copied into the MEEi feature branch under `src/creator-center-kit/` using its original seven screen files, theme, shared components, and navigator. The original `merlinbigolive/CREATOR` repository remains untouched.
+
+- MEEi User Profile Settings now includes a `Creator Center` menu action.
+- The action requires an authenticated `currentUserId` and opens the Creator Center navigator with that ID passed as `authenticatedCreatorId`.
+- Creator Center opens as a full-screen route; the MEEi bottom tab bar is hidden while it is open.
+- Its existing Home/back navigation returns to the MEEi app Profile.
+- No existing Profile controls, screen sections, labels, theme, media, or functionality were removed or replaced.
+- All seven original Creator Center screen files and original shared component files were copied byte-for-byte from the verified original repo. Compatibility work is isolated to the copied type/adapter layer and a components barrel wrapper for the original KPI prop contract.
+
+### Important runtime limitation
+
+The current Creator Center adapter is still the original demo-preview adapter. Its own UI banner identifies the returned values as sample placeholders. Passing the authenticated user ID now scopes the navigation handoff only; it does **not** make the demo snapshot authoritative user data. Beans, salary, withdrawals, live qualification, subscription entitlements, and Premium applications are not yet connected to verified production server records. Premium application submission remains preview-only. Do not treat demo balances or preview tickets as real.
+
+No production database changes, SQL migrations, payout/payment changes, or authorization grants were made. The PR remains draft/unmerged. No GitHub Actions workflow run was returned for commit `ce5a811ffbdc45f492f9fd6b2d36d893af474852`; therefore no CI/typecheck/Android build pass is claimed.
