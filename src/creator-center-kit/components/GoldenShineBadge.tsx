@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, {
   Easing,
   interpolate,
@@ -83,7 +83,7 @@ export const GoldenShineBadge: React.FC<GoldenShineBadgeProps> = ({
         </Animated.View>
 
         <View style={styles.contentRow}>
-          <Ionicons name="crown" size={11} color="#261704" />
+          <MaterialCommunityIcons name="crown" size={11} color="#261704" />
           <Text numberOfLines={1} style={styles.buttonText}>
             {label}
           </Text>
