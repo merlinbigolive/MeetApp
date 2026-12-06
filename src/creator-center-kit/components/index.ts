@@ -1,6 +1,6 @@
 export * from './CreatorTopHeader';
 export * from './GoldenShineBadge';
-export * from './KpiMetricTile';
+export { KpiMetricTile } from './KpiMetricTileCompat';
 export * from './QuickNavTabs';
 export * from './SectionCard';
 export * from './StatusPill';
