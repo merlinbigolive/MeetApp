@@ -1,0 +1,27 @@
+# PRODUCT v6 Social Platform Decision
+
+Date: 2026-12-06
+
+The founder explicitly chose to keep the social platforms exactly as supplied in the PRODUCT v6 kit. Do not replace, relabel, remap, or add platforms during MEEi integration.
+
+Approved kit platform set:
+- Instagram
+- TikTok
+- YouTube
+- Pinterest
+- X
+- Email
+
+Interaction and visual rules:
+- Preserve the original icon artwork, order, position, size, colour, and styling from PRODUCT v6.
+- Icons remain visible whether their links are enabled or disabled.
+- Enabled links with a nonblank URL may be opened.
+- Disabled links or blank URLs must not be clickable.
+- Do not apply muted, faded, opacity, or disabled-colour styling.
+- Do not change any other PRODUCT v6 layout, theme, typography, spacing, animation, or visual effect.
+
+This decision supersedes earlier compatibility notes that treated the platform-set mismatch as an unresolved approval question. It does not authorize a UI redesign or a change to the original PRODUCT repository.
+
+The current inspected Supabase schema did not contain a verified persisted social-links table/columns. Therefore the v6 social-link editor must not claim that changes are saved to the account until an authenticated, authorized persistence path is approved and implemented. The existing v6 social row may be preserved visually, but do not invent persistence or expose client-controlled URLs as trusted data.
+
+No production schema, data, storage, or user account was changed by recording this decision.
