@@ -82,3 +82,17 @@ A separate design-only SQL draft has been added at `docs/proposals/MEEI_CREATOR_
 - The SQL file is explicitly **not a migration** and must not be executed. It was committed as a review artifact only.
 - No Supabase CLI migration was generated, no local database was available for pgTAP execution, and no remote/production database was contacted or changed.
 - Next gate: review table contract and business rules, then use the Supabase CLI to generate a timestamped migration in an isolated local project and add pgTAP security tests.
+
+
+## Schema-draft review findings — do not deploy yet (2026-12-06)
+
+A source-only review of `docs/proposals/MEEI_CREATOR_CENTER_SCHEMA_DRAFT.sql` identified additional design items that must be resolved before generating a migration:
+
+1. **Direct referral commission accounting is not represented yet.** Add a separate immutable referral commission ledger or settlement domain. It must reference the referred host, the original direct referrer, the eligible gift settlement/source event, the applicable policy version, commission base, rate, amount in paise, cycle, idempotency key, and reversal linkage. It must enforce one-level direct attribution and prevent referrer reassignment, self-referral, duplicate credits, and downline commission.
+2. **Gift settlement source is not represented in this draft.** Beans ledger entries alone are not a complete gift settlement ledger. The authoritative gift event must prove sender debit, host credit/share, platform share, refunds/reversals, and unique settlement. Referral commission must be calculated only from eligible settled events and the approved platform-share base.
+3. **Salary statement immutability needs an explicit transition contract.** The draft blocks UPDATE/DELETE on salary statements, while the product lifecycle includes pending review, approval/rejection, revisions, and paid settlement. Preserve append-only history by defining immutable statement revisions plus separate immutable review/settlement events; do not depend on in-place status mutation.
+4. **Withdrawal state consistency needs transactional enforcement.** The request row has a mutable status snapshot and a separate immutable event table. A narrowly scoped server transaction must lock the request, validate allowed transitions, append exactly one event, update the snapshot, and require verified finance evidence before PAID.
+5. **Entitlements and audit require actor/scope proof.** The schema shape alone does not authorize Country Admin/Main Admin. Role assignment, country scope, revocation freshness, trusted source references, and audit writes must be implemented and tested in server-side workflows before any entitlement or review action is enabled.
+6. **Financial domains must remain separate.** Gift/Beans settlement, creator monthly Live salary, direct-host referral commission, creator-to-creator subscription revenue, and withdrawals are distinct ledgers. Sender Beans rewards remain deferred and must not be introduced as a liability or redemption flow in this phase.
+
+These are design review findings only. No SQL in the draft was executed or edited, no migration was generated, and no production object was changed.
