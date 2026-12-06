@@ -32,7 +32,7 @@ Proposed table: public.profile_social_links
 
 Suggested columns:
 - user_id uuid — FK to profiles.id, cascade only when an account is legitimately deleted under the approved account-deletion workflow.
-- platform text — allow-list: facebook, instagram, snapchat, youtube.
+- platform text — allow-list: instagram, tiktok, youtube, facebook, x, email. Pinterest is not supported; Facebook occupies its former slot.
 - url text — validated HTTPS URL for the selected platform.
 - is_enabled boolean — default false.
 - sort_order smallint — deterministic icon order.
