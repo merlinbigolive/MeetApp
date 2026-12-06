@@ -94,7 +94,7 @@ These are recommended defaults for review. They are not approved product rules, 
 |---|---|---|---|
 | Creator minimum age | Require creator to meet the applicable legal minimum age for live broadcasting; use 18+ as the conservative initial India proposal, subject to legal review | Do not infer age from profile photos or self-entered public bio; collect only the minimum verification result needed | Awaiting product approval |
 | Creator account standing | Require an active account with no current disqualifying safety/security restriction; use documented, consistent review criteria | Do not auto-approve based on follower count, profile type, popularity or client flags | Awaiting product approval |
-| Creator application review | Manual review by a specifically permissioned reviewer; applicant cannot decide their own application | Record reviewer, decision, reason category, timestamp and any expiry/review date | Awaiting product approval |
+| Creator application review | Keep application short and low-friction; review only the minimum eligibility information needed at onboarding | Record reviewer, decision, reason category and timestamp; defer identity-document verification to first withdrawal unless a legal/safety requirement requires it earlier | Confirmed by product owner for design |
 | India identity/country evidence | Use a privacy-minimizing, trusted verification process appropriate to the purpose; accept equivalent lawful evidence rather than making one document the only route | Prefer storing verification outcome, provider/reference and minimal metadata; avoid retaining full identity-document images or full Aadhaar numbers unless separately justified and legally approved | Awaiting product approval |
 | India Main Admin bootstrap | Owner-designated Main Admin account provisioned out-of-band by a trusted operator; require strong MFA/passkey and an independently verified approval for initial grant or replacement | Never expose a Main Admin grant button to ordinary Admin Panel roles; log the operator, approver, target identity, reason and timestamp | Awaiting product approval |
 | Main Admin recovery | Recovery only through a documented out-of-band identity-check process with independent review; immediately revoke lost-device/session credentials | No support agent or ordinary Admin can reset their own or another user's Main Admin role | Awaiting product approval |
@@ -111,6 +111,18 @@ These are recommended defaults for review. They are not approved product rules, 
 - Never store passwords, OTPs, full payment credentials or raw identity-document images in the creator-eligibility record.
 - Country scope must come from a trusted verification/review result, not a client-supplied country code. A user's travel or temporary location must not silently rewrite their verified admin scope.
 - If verification is unavailable, inconclusive or disputed, fail closed for creator approval while offering a documented manual review path; do not silently treat missing evidence as approval.
+
+### Product decision recorded — lightweight Creator onboarding and first-withdrawal verification
+
+**Confirmed by product owner for design:** Creator application/onboarding should be simple, short and low-friction so new creators can join easily. Do not require a lengthy identity-document process merely to submit a Creator application or begin the approved Creator onboarding flow.
+
+**Verification timing:** perform the required identity/user verification when a Creator submits their first withdrawal request. The first withdrawal must remain pending and must not be paid until the required verification and applicable payout checks are successfully completed. Record the verification outcome and minimum necessary audit metadata; protect any evidence under restricted access and a documented retention/deletion policy.
+
+**Important separation:** Creator onboarding approval and payout identity verification are separate decisions. A simple application does not mean automatic approval, and first-withdrawal verification does not itself grant Creator approval. MEEi must still apply any legally required age, safety, sanctions/fraud or platform eligibility checks at the appropriate stage. Before implementation, the exact minimum application fields, withdrawal verification method, lawful basis, payout-provider requirements and retention schedule need separate legal/privacy/security review. Do not collect identity documents earlier than necessary.
+
+**Relationship to earlier verification options:** the previously approved provider-based and manual-review verification routes are retained as alternatives for the first-withdrawal verification stage, not as a burdensome default requirement for initial Creator application.
+
+**Approval boundary:** this records the product flow and verification timing for design only. It does not approve a specific provider, document list, payment/payout integration, database/storage change, migration, RLS policy, Edge Function deployment or production change.
 
 ### Product decision recorded — rejected Creator appeal and resubmission
 
@@ -142,8 +154,8 @@ Both routes must meet the same minimum verification standard and return a truste
 
 ## Remaining decisions before implementation
 
-1. Approve or revise the proposed creator minimum-age, account-standing and manual-review criteria.
-2. Select and review the verification provider, accepted document/evidence list, lawful basis, consent wording and retention/deletion process for the two approved routes.
+1. Define the minimum short Creator application fields and the specific eligibility checks required at onboarding, without unnecessary document collection.
+2. Select and review the provider/manual verification method, accepted evidence, lawful basis, consent wording and retention/deletion process for first withdrawal; identify any legally required earlier checks.
 3. Confirm the owner-designated Main Admin bootstrap and independent recovery/approval process.
 4. Design the one-appeal/one-resubmission workflow, reviewer separation, applicant-safe reason categories and audit events.
 5. Confirm immediate server-side termination of active Live on safety-related eligibility revocation.
