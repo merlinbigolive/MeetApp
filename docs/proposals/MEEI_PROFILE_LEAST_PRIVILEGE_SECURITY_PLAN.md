@@ -270,3 +270,23 @@ This pass used read-only live schema inspection and exact feature-branch file fe
 7. Test the full lifecycle in a disposable project with synthetic accounts and media before any production rollout.
 
 No Auth settings, triggers, FKs, Storage policies, bucket settings, app source, production data, or privileges were changed in this pass.
+
+
+### Read-only follow-up: targeted SQL and Edge Function lifecycle scan (2026-12-06)
+
+This was a targeted scan of relevant SQL setup files and all three Edge Function entrypoints present in the exact feature-branch tree. It is not represented as an exhaustive review of every SQL statement in every root-level setup script.
+
+- `supabase_media_setup.sql` defines `profile_media.user_id` with `REFERENCES public.profiles(id) ON DELETE CASCADE`. Its Storage policies govern read/upload/update/delete authorization on `storage.objects`; the inspected file does not define an account-wide Storage-object purge or a Storage lifecycle expiry rule. A relational cascade therefore must not be treated as proof that object bytes are removed.
+- `supabase_global_blocking_media_storage_hardening.sql` changes the Storage SELECT policy for blocked users; it does not provide account-deletion cleanup.
+- `supabase_global_account_blocking_setup.sql` includes relationship cleanup when a user explicitly blocks/unblocks another account (deletes from follow/block relationship tables). Those operations are not profile/account deletion.
+- `supabase_post_reports_admin_queue_setup.sql` adds `reviewed_by` referencing `public.profiles(id) ON DELETE SET NULL`; it retains the report row while allowing the reviewer reference to be nulled. No report-retention or purge schedule was found in this targeted file.
+- `supabase_live_moderation_permission_hardening.sql` contains moderation RPC hardening; the targeted scan did not identify an account/profile deletion routine there.
+- The exact-branch `livekit-control` Edge Function includes stale/unactivated Live-room cleanup and marks Live sessions ended; it is operational Live-room cleanup, not account deletion or profile-media object cleanup. The inspected `meei-contact-discovery` and `send-message-push` entrypoints did not expose account deletion or Storage object removal in the targeted pattern scan.
+- The exact-branch `supabase_meei_username_policy_setup.sql` contains the username-policy function; it is not an account lifecycle/deletion handler.
+- These targeted findings are consistent with the prior app-source inspection: no verified account-wide deletion workflow or trusted Storage-object cleanup pipeline has been established. Absence in these reviewed files is not proof that no external dashboard, provider workflow, unreviewed SQL script, or out-of-repository job exists.
+
+### CI and review-state recheck (2026-12-06)
+
+- GitHub Actions for head commit `84f38213936ba65bcd4272dea055803b1dca25f3` returned two completed successful checks: MEEi Dependency Security Audit and MEEi TypeScript Check.
+- PR #40 remains open, draft, and unmerged. These two checks do not establish SQL/RLS/Storage security, disposable-database test success, Expo export, or Android build success.
+- No production database, Auth setting, Storage object, app source, or UI change was made by this audit.
