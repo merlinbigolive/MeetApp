@@ -334,3 +334,26 @@ The currently inspected live function definitions include the later protections;
 5. No disposable database was available/confirmed for destructive negative tests; no such tests were run.
 
 No production DDL/DML, grants, policies, triggers, Auth settings, Storage objects, app source, Profile UI, Creator Center kit, PR merge, or deployment occurred in this pass.
+
+
+### Read-only follow-up: authenticated profile/block/admin RPC batch (2026-12-06)
+
+A focused live-definition review was completed for the following authenticated SECURITY DEFINER functions. This records source-level authorization observations, not proof of runtime behavior under every JWT or policy state.
+
+- `block_user(target_user_id)`: derives actor from `auth.uid()`, rejects unauthenticated/self/null targets, verifies target profile exists, creates the block as the caller, and severs follow relationships in both directions.
+- `unblock_user(target_user_id)`: requires `auth.uid()` and deletes only the caller's own block row.
+- `is_blocked_for_current_user(other_user_id)`: returns false for null/anonymous/self and checks blocks in both directions for a signed-in caller.
+- `request_profile_follow(target_user_id)`: derives requester from `auth.uid()`, rejects null/self targets, checks symmetric global blocking and target existence, and chooses pending vs accepted based on the target profile's private setting.
+- `is_live_moderator(target_session_id,target_user_id)`: requires authentication and confirms the caller is the owner of the current active Live session before checking the target moderator assignment.
+- `set_live_moderator(target_session_id,target_user_id,make_moderator)`: requires authentication and verifies the caller owns the current active Live session; rejects invalid/self moderator targets and prevents assigning a globally blocked account.
+- `review_post_report(target_report_id,next_status,reviewer_note)`: requires a signed-in user and server-managed `app_metadata.meei_role = admin`; validates status/note length and only updates a pending report.
+- These inspected functions use fixed function-level search paths and the live ACL inventory showed no anon execution for them.
+
+No direct authorization bypass was identified in this focused source review. This does not replace synthetic two-account API tests, JWT-claim tests, concurrency tests, or review of the remaining authenticated SECURITY DEFINER functions. Keep the existing admin role policy (server-managed app_metadata only); do not rely on client-editable user_metadata.
+
+#### Remaining work
+
+- Continue reviewing the remaining authenticated SECURITY DEFINER RPCs, especially Live PK/server-actor functions, membership transitions, and message/conversation functions.
+- Complete root SQL file dependency/replay inventory and identify superseded definitions before any clean bootstrap plan is proposed.
+- Disposable test project and negative API tests remain unconfirmed/unrun.
+- No production DDL/DML, grants, policies, triggers, Auth settings, Storage objects, app source, Profile UI, Creator Center kit, PR merge, or deployment occurred.
