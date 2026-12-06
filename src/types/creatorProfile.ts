@@ -20,6 +20,7 @@ export interface AdminSubscriptionState {
 }
 
 export type SocialPlatformId =
+  | 'facebook'
   | 'instagram'
   | 'tiktok'
   | 'youtube'
@@ -33,6 +34,7 @@ export interface SocialLinkItem {
   handle: string;
   url: string;
   iconName:
+    | 'logo-facebook'
     | 'logo-instagram'
     | 'logo-tiktok'
     | 'logo-youtube'
