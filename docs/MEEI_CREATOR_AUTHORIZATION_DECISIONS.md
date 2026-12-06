@@ -112,10 +112,22 @@ These are recommended defaults for review. They are not approved product rules, 
 - Country scope must come from a trusted verification/review result, not a client-supplied country code. A user's travel or temporary location must not silently rewrite their verified admin scope.
 - If verification is unavailable, inconclusive or disputed, fail closed for creator approval while offering a documented manual review path; do not silently treat missing evidence as approval.
 
+### Product decision recorded — India creator verification options
+
+**Confirmed by product owner for design:** applicants may choose either of these verification routes:
+1. Government identity verification through a trusted verification provider.
+2. Manual document review by specifically authorized MEEi reviewers.
+
+Both routes must meet the same minimum verification standard and return a trusted, auditable outcome. The manual route is an alternative for applicants who cannot or do not wish to use the provider route; it is not an automatic approval path.
+
+**Privacy/security conditions:** collect only evidence necessary for the verification purpose; prefer retaining the verification result and minimal audit metadata over retaining full document images or full identity numbers. Restrict access to manual-review evidence to specifically authorized reviewers, encrypt it, define a short documented retention/deletion schedule, and never expose it to ordinary staff, other creators or public profile surfaces. Any provider, document type, lawful basis, consent wording, retention period and operational process must receive separate legal/privacy/security review before implementation.
+
+**Approval boundary:** this approves the two-route product design only. It does not approve a particular provider, Aadhaar-specific flow, document list, production schema, storage bucket/policies, migration, Edge Function, or live deployment.
+
 ## Remaining decisions before implementation
 
 1. Approve or revise the proposed creator minimum-age, account-standing and manual-review criteria.
-2. Choose the acceptable India identity/country verification approach, including privacy/legal review and alternatives for applicants without a particular document.
+2. Select and review the verification provider, accepted document/evidence list, lawful basis, consent wording and retention/deletion process for the two approved routes.
 3. Confirm the owner-designated Main Admin bootstrap and independent recovery/approval process.
 4. Confirm the one-appeal proposal and reviewer separation.
 5. Confirm immediate server-side termination of active Live on safety-related eligibility revocation.
