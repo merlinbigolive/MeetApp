@@ -159,3 +159,47 @@ A proposed migration is not ready for production until all of the following are 
 - No app source or Profile UI was changed.
 - No Creator Center, payout, payment, or admin authorization behavior was changed.
 - No PR merge or deployment was performed.
+
+
+## Read-only inventory addendum (2026-12-06)
+
+This addendum records a second read-only pass against the linked project and the active feature branch. It does not authorize or perform any database changes.
+
+### Confirmed application call sites
+
+- `AuthGate.tsx` checks for the authenticated user's profile row and, if missing, inserts `id`, `username`, and `display_name`. Therefore, do **not** revoke `INSERT` from `authenticated` until signup/bootstrap is moved to and verified through a trusted server-side path. The existing `profiles_insert_own` / `profiles_insert_self` policies both require `id = auth.uid()`.
+- `App.tsx` updates the owner row with the editable fields listed above and currently includes `updated_at`. A startup fallback also updates `country_code`, `country_name`, and `updated_at`.
+- `LiveBroadcastModal.tsx` reads the signed-in user's country and, in a viewer path, reads a profile by viewer ID.
+- `meei-contact-discovery` and `livekit-control` use an admin/service client for profile reads. These server-side paths do not establish a need for client `anon` UPDATE.
+- No direct `profiles` delete call was found in the inspected active call sites, but account-deletion and admin workflows still require a complete repository/Edge Function audit before changing DELETE privileges.
+
+### Live ACL and effective privilege observations
+
+Read-only inspection returned:
+
+- Table ACL: `postgres=arwdDxtm/postgres`, `anon=arwdDxtm/postgres`, `authenticated=arwdDxtm/postgres`, `service_role=arwdDxtm/postgres`.
+- Effective `has_table_privilege`: `anon` and `authenticated` both currently have TRUNCATE and UPDATE; `authenticated` also has INSERT and DELETE.
+- No per-column ACL was present on the 18 current profile columns; the table-level UPDATE grant therefore makes UPDATE effective on every column, including `id`, `display_font`, `created_at`, `updated_at`, and `username_changed_at`.
+- The live `profiles` RLS policy set includes two equivalent INSERT-own policies, two equivalent UPDATE-own policies, one permissive SELECT visibility policy plus restrictive private-visibility and block-check policies. Both UPDATE policies use owner checks in USING and WITH CHECK.
+- The username trigger is `BEFORE INSERT OR UPDATE OF username`, and its function is SECURITY DEFINER, owned by postgres, with fixed `search_path = public, pg_temp`. It normalizes username and enforces format/reserved names, but does not set `username_changed_at` or implement a cooldown. The function ACL observed does not grant EXECUTE to anon/authenticated; the trigger invokes it internally.
+- Three profile-related SECURITY DEFINER RPCs inspected (`get_profile_follow_counts`, `get_profile_likes_count`, `get_profile_post_engagement`) have EXECUTE for authenticated but not anon. Keep them in scope for function-body authorization review; do not mass-revoke.
+
+### Revised migration sequencing
+
+1. A narrowly scoped TRUNCATE revoke is the first candidate change because no app callsite requires client TRUNCATE and RLS does not govern TRUNCATE. Still verify effective privileges in a disposable database after the revoke.
+2. Preserve authenticated INSERT for now because AuthGate currently performs client-side own-row bootstrap. Preserve existing owner INSERT RLS checks. A future migration to trusted server-side bootstrap could permit revisiting this grant.
+3. Do not revoke DELETE yet: perform a repository-wide search for account deletion, profile cleanup, moderation, and admin flows first.
+4. Column-level UPDATE restriction requires a coordinated code/database sequence. The active app currently includes `updated_at` in update payloads; excluding that column immediately would cause the entire PostgREST update request to fail. First remove client-supplied `updated_at` from those app payloads and establish a trusted timestamp trigger or equivalent server mechanism, then test the app, then propose revoking table-level UPDATE and granting only the verified editable column allowlist.
+5. The candidate allowlist (subject to full callsite and policy review) is: `username`, `display_name`, `bio`, `website_url`, `profession_category`, `activity_status`, `is_private`, `account_type`, `business_name`, `business_category`, `business_description`, `country_code`, and `country_name`. Do not implement this allowlist until the `updated_at` client writes are removed and any other legitimate writer paths are mapped.
+6. Do not change SELECT grants or policies as part of the first privilege patch. Current anonymous table grants do not bypass RLS; anonymous visibility must be tested separately against actual API requests.
+
+### Additional tests added
+
+- [ ] Google OAuth first-login path can create exactly one own profile with the current bootstrap flow.
+- [ ] Authenticated INSERT remains limited to `id = auth.uid()`; attempt a forged user B ID and confirm denial.
+- [ ] A client UPDATE attempting to change `id`, `display_font`, `created_at`, or `username_changed_at` is denied after the future allowlist migration.
+- [ ] Current app save payloads no longer include `updated_at` before the column is removed from the client's UPDATE grant.
+- [ ] Trusted timestamp behavior updates `updated_at` on profile changes without accepting a client-supplied timestamp.
+- [ ] Test actual anonymous REST requests for SELECT/INSERT/UPDATE/DELETE; do not infer row visibility from table grants alone.
+- [ ] Repository-wide search covers Edge Functions, account deletion, moderation/admin tools, signup triggers, and SQL functions before DELETE or INSERT grants are changed.
+
