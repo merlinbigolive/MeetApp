@@ -15,7 +15,7 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
 }) => {
   return (
     <View style={styles.row}>
-      {links.map((item) => (
+      {links.filter((item) => item.enabled && !!item.url).map((item) => (
         <Pressable
           key={item.id}
           onPress={() => onSelectLink(item)}

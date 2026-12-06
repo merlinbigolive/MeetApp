@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -32,17 +32,26 @@ import { EditProfileModal } from '../components/EditProfileModal';
 import { AdminSubscriptionPanelModal } from '../components/AdminSubscriptionPanelModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+interface CreatorProfileScreenProps {
+  profileOverride?: CreatorProfileData;
+  onSaveProfile?: (updated: CreatorProfileData) => Promise<void> | void;
+  onPickAvatar?: () => void;
+  onPickCover?: () => void;
+  allowAdminPanel?: boolean;
+  allowVerifiedToggle?: boolean;
+  enableMembership?: boolean;
+}
 const HORIZONTAL_PAD = 16;
 const GRID_GAP = 10;
 const TWO_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP) / 2;
 const FOUR_COL_CARD_W =
   (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP * 3) / 4;
 
-export const CreatorProfileScreen: React.FC = () => {
+export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({ profileOverride, onSaveProfile, onPickAvatar, onPickCover, allowAdminPanel = false, allowVerifiedToggle = false, enableMembership = false }) => {
   const insets = useSafeAreaInsets();
-  const [profile, setProfile] = useState<CreatorProfileData>(
-    INITIAL_CREATOR_PROFILE
-  );
+  const [profile, setProfile] = useState<CreatorProfileData>(profileOverride || INITIAL_CREATOR_PROFILE);
+  useEffect(() => { if (profileOverride) setProfile(profileOverride); }, [profileOverride]);
   const [adminSubState, setAdminSubState] = useState<AdminSubscriptionState>(
     INITIAL_ADMIN_SUBSCRIPTION_STATE
   );
@@ -129,11 +138,7 @@ export const CreatorProfileScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroSection}>
-          <Image
-            source={{ uri: profile.coverUri }}
-            style={styles.coverImage}
-            resizeMode="cover"
-          />
+          {profile.coverUri ? <Image source={{ uri: profile.coverUri }} style={styles.coverImage} resizeMode="cover" /> : <View style={[styles.coverImage, { backgroundColor: EspressoGoldTheme.colors.cardSurface }]} />}
 
           <LinearGradient
             colors={[
@@ -185,10 +190,7 @@ export const CreatorProfileScreen: React.FC = () => {
               onPress={() => setEditModalVisible(true)}
               style={styles.avatarRing}
             >
-              <Image
-                source={{ uri: profile.avatarUri }}
-                style={styles.avatarImage}
-              />
+              {profile.avatarUri ? <Image source={{ uri: profile.avatarUri }} style={styles.avatarImage} /> : <View style={[styles.avatarImage, { alignItems: 'center', justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurface }]}><Ionicons name="person" size={34} color={EspressoGoldTheme.colors.creamMuted} /></View>}
             </Pressable>
           </View>
         </View>
@@ -207,7 +209,7 @@ export const CreatorProfileScreen: React.FC = () => {
               />
             )}
 
-            {adminSubState.masterEnabled && (
+            {enableMembership && adminSubState.masterEnabled && (
               <GoldenShineSubButton
                 tier={profile.subscriptionTier}
                 priceLabel={badgePriceText}
@@ -225,6 +227,7 @@ export const CreatorProfileScreen: React.FC = () => {
           />
         </View>
 
+        {profile.highlights.length > 0 && (
         <View style={styles.sectionPad}>
           <View style={styles.twoColGrid}>
             {profile.highlights.map((card) => (
@@ -264,7 +267,9 @@ export const CreatorProfileScreen: React.FC = () => {
             ))}
           </View>
         </View>
+        )}
 
+        {!!profile.featuredVideo.videoUrl && !!profile.featuredVideo.thumbnailUri && (
         <View style={styles.sectionPad}>
           <View style={styles.featuredCard}>
             <Pressable
@@ -302,7 +307,9 @@ export const CreatorProfileScreen: React.FC = () => {
             </View>
           </View>
         </View>
+        )}
 
+        {profile.latestPosts.length > 0 && (
         <View style={styles.sectionPad}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionHeading}>Latest Posts</Text>
@@ -345,7 +352,9 @@ export const CreatorProfileScreen: React.FC = () => {
             ))}
           </View>
         </View>
+        )}
 
+        {profile.favoriteItems.length > 0 && (
         <View style={styles.sectionPad}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionHeading}>
@@ -411,6 +420,7 @@ export const CreatorProfileScreen: React.FC = () => {
             })}
           </View>
         </View>
+        )}
 
         <View style={styles.footerBlock}>
           <View style={styles.footerBrandRow}>
@@ -430,7 +440,7 @@ export const CreatorProfileScreen: React.FC = () => {
       </ScrollView>
 
       <AdminSubscriptionPanelModal
-        visible={adminPanelVisible}
+        visible={allowAdminPanel && adminPanelVisible}
         profile={profile}
         adminState={adminSubState}
         onClose={() => setAdminPanelVisible(false)}
@@ -456,16 +466,19 @@ export const CreatorProfileScreen: React.FC = () => {
         visible={editModalVisible}
         profile={profile}
         masterSubEnabled={adminSubState.masterEnabled}
-        onOpenAdminPanel={() => {
+        onOpenAdminPanel={allowAdminPanel ? () => {
           setEditModalVisible(false);
           setTimeout(() => setAdminPanelVisible(true), 120);
-        }}
+        } : undefined}
+        onPickAvatar={onPickAvatar}
+        onPickCover={onPickCover}
+        allowVerifiedToggle={allowVerifiedToggle}
         onClose={() => setEditModalVisible(false)}
-        onSave={(updated) => setProfile(updated)}
+        onSave={async (updated) => { if (onSaveProfile) await onSaveProfile(updated); setProfile(updated); }}
       />
 
       <Modal
-        visible={subSheetVisible}
+        visible={enableMembership && subSheetVisible}
         transparent
         animationType="fade"
         onRequestClose={() => setSubSheetVisible(false)}

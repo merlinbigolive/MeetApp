@@ -18,6 +18,8 @@ import { supabase } from './supabase';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
+import { CreatorProfileScreen } from './src/product-profile-kit/screens/CreatorProfileScreen';
+import type { CreatorProfileData } from './src/product-profile-kit/types/creatorProfile';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; position?: number };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -1881,6 +1883,92 @@ export default function App() {
     </View>
   );
 
+  const productProfileData = useMemo<CreatorProfileData>(() => {
+    const websiteUrl = website.trim();
+    const normalizedWebsite = websiteUrl
+      ? (/^https?:\/\//i.test(websiteUrl) ? websiteUrl : 'https://' + websiteUrl)
+      : '';
+    return {
+      id: currentUserId,
+      publicUserId: '',
+      countryCode: homeCountryCode || 'IN',
+      name: name || 'MEEi User',
+      handle: username ? '@' + username.replace(/^[@#]+/, '') : '@user',
+      tagline: occupation || (accountType === 'business' ? businessCategory : ''),
+      bio,
+      verified: false,
+      subscriptionTier: 'FREE',
+      subscriptionExpiryLabel: 'Standard Access',
+      avatarUri: avatar?.type === 'image' ? avatar.uri : '',
+      coverUri: covers.find(item => item.type === 'image')?.uri || '',
+      scriptOverlayText: 'MEEi',
+      footerBrandText: 'MEEi',
+      socialLinks: normalizedWebsite ? [{
+        id: 'website',
+        label: 'Website',
+        handle: websiteUrl,
+        url: normalizedWebsite,
+        iconName: 'link-outline',
+        enabled: true,
+      }] : [],
+      highlights: [],
+      featuredVideo: {
+        id: '',
+        tag: '',
+        title: '',
+        description: '',
+        thumbnailUri: '',
+        videoUrl: '',
+        durationLabel: '',
+      },
+      latestPosts: ownPublishedPosts
+        .filter(post => post.post_type === 'photo' && post.media.type === 'image')
+        .slice(0, 4)
+        .map(post => ({
+          id: post.id,
+          title: post.caption?.trim() || 'MEEi Post',
+          imageUri: post.media.uri,
+          category: post.content_category || 'Post',
+          readTime: '',
+        })),
+      favoriteItems: [],
+    };
+  }, [currentUserId, homeCountryCode, name, username, occupation, accountType, businessCategory, bio, website, avatar, covers, ownPublishedPosts]);
+
+  const saveProductProfile = async (updated: CreatorProfileData) => {
+    const client = supabase;
+    if (!client) throw new Error('MEEi cloud connection is unavailable.');
+    const cleanName = updated.name.trim();
+    const cleanBio = updated.bio.trim();
+    const cleanTagline = updated.tagline.trim();
+    const websiteLink = updated.socialLinks.find(item => item.id === 'website' && item.enabled);
+    const cleanWebsite = (websiteLink?.url || websiteLink?.handle || '').trim();
+    if (!cleanName || cleanName.length > 40) throw new Error('Display name must contain 1–40 characters.');
+    if (cleanBio.length > 300) throw new Error('Bio can contain up to 300 characters.');
+    if (cleanTagline.length > 60) throw new Error('Role / tagline can contain up to 60 characters.');
+    if (cleanWebsite && !/^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/[^\s]*)?$/i.test(cleanWebsite)) {
+      throw new Error('Enter a valid website address.');
+    }
+    const { data: authData, error: authError } = await client.auth.getSession();
+    const userId = authData.session?.user.id;
+    if (authError || !userId || (currentUserId && userId !== currentUserId)) {
+      throw new Error('Your sign-in session could not be verified. Please sign in again.');
+    }
+    const { error } = await client.from('profiles').update({
+      display_name: cleanName,
+      bio: cleanBio,
+      website_url: cleanWebsite || null,
+      profession_category: cleanTagline || null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', userId);
+    if (error) throw new Error(error.message);
+    setName(cleanName);
+    setBio(cleanBio);
+    setWebsite(cleanWebsite);
+    setOccupation(cleanTagline);
+    Alert.alert('Profile saved', 'Your MEEi profile details have been saved.');
+  };
+
   const Profile = () => (
     <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => {
       const y = event.nativeEvent.contentOffset.y;
@@ -2413,10 +2501,10 @@ export default function App() {
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
       <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
       <View style={{flex:1}}>
-        {creatorCenterVisible ? <CreatorCenterNavigator authenticatedCreatorId={currentUserId} onExitCreatorCenter={() => setCreatorCenterVisible(false)} /> : creatorStudioVisible ? <CreatorStudioNavigator onExit={() => setCreatorStudioVisible(false)} /> : selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
+        {creatorCenterVisible ? <CreatorCenterNavigator authenticatedCreatorId={currentUserId} onExitCreatorCenter={() => setCreatorCenterVisible(false)} /> : creatorStudioVisible ? <CreatorStudioNavigator onExit={() => setCreatorStudioVisible(false)} /> : selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <CreatorProfileScreen profileOverride={productProfileData} onSaveProfile={saveProductProfile} onPickAvatar={() => { void chooseMedia('avatar'); }} onPickCover={() => { void chooseMedia('cover', covers.length ? 0 : undefined); }} /> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
-          tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
+          tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <CreatorProfileScreen profileOverride={productProfileData} onSaveProfile={saveProductProfile} onPickAvatar={() => { void chooseMedia('avatar'); }} onPickCover={() => { void chooseMedia('cover', covers.length ? 0 : undefined); }} />) :
           tab === 'Live' ? <LiveScreen/> :
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}

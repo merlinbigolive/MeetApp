@@ -25,7 +25,8 @@ export type SocialPlatformId =
   | 'youtube'
   | 'pinterest'
   | 'x'
-  | 'email';
+  | 'email'
+  | 'website';
 
 export interface SocialLinkItem {
   id: SocialPlatformId;
@@ -38,7 +39,8 @@ export interface SocialLinkItem {
     | 'logo-youtube'
     | 'logo-pinterest'
     | 'logo-twitter'
-    | 'mail-outline';
+    | 'mail-outline'
+    | 'link-outline';
   enabled: boolean;
 }
 

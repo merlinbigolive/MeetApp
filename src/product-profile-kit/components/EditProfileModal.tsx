@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Image,
   Modal,
   Pressable,
@@ -26,8 +27,11 @@ interface EditProfileModalProps {
   profile: CreatorProfileData;
   masterSubEnabled?: boolean;
   onOpenAdminPanel?: () => void;
+  onPickAvatar?: () => void;
+  onPickCover?: () => void;
+  allowVerifiedToggle?: boolean;
   onClose: () => void;
-  onSave: (updated: CreatorProfileData) => void;
+  onSave: (updated: CreatorProfileData) => Promise<void> | void;
 }
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
@@ -35,6 +39,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   profile,
   masterSubEnabled = true,
   onOpenAdminPanel,
+  onPickAvatar,
+  onPickCover,
+  allowVerifiedToggle = false,
   onClose,
   onSave,
 }) => {
@@ -69,19 +76,23 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     );
   };
 
-  const handleSave = () => {
-    onSave({
+  const handleSave = async () => {
+    try {
+      await onSave({
       ...profile,
       name: name.trim() || profile.name,
       tagline: tagline.trim() || profile.tagline,
       bio: bio.trim() || profile.bio,
-      verified,
+      verified: allowVerifiedToggle ? verified : profile.verified,
       coverUri,
       avatarUri,
       footerBrandText: name.trim() || profile.footerBrandText,
       socialLinks,
-    });
-    onClose();
+      });
+      onClose();
+    } catch (error) {
+      Alert.alert('Profile not saved', error instanceof Error ? error.message : 'Please try again.');
+    }
   };
 
   return (
@@ -110,7 +121,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           >
             <Text style={styles.sectionLabel}>Cover Backdrop</Text>
             <View style={styles.presetRow}>
-              {COVER_PRESETS.map((preset) => {
+              {!onPickCover && COVER_PRESETS.map((preset) => {
                 const active = coverUri === preset.uri;
                 return (
                   <Pressable
@@ -129,10 +140,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 );
               })}
             </View>
+            {onPickCover && <Pressable onPress={onPickCover} style={{ alignSelf: 'flex-start', marginTop: 9, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: EspressoGoldTheme.colors.goldMid, flexDirection: 'row', alignItems: 'center', gap: 7 }}><Ionicons name="image-outline" size={15} color={EspressoGoldTheme.colors.goldMid} /><Text style={{ color: EspressoGoldTheme.colors.creamPrimary, fontSize: 12, fontWeight: '700' }}>Upload cover from gallery</Text></Pressable>}
 
             <Text style={styles.sectionLabel}>Profile Avatar</Text>
             <View style={styles.presetRow}>
-              {AVATAR_PRESETS.map((preset) => {
+              {!onPickAvatar && AVATAR_PRESETS.map((preset) => {
                 const active = avatarUri === preset.uri;
                 return (
                   <Pressable
@@ -149,6 +161,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 );
               })}
             </View>
+            {onPickAvatar && <Pressable onPress={onPickAvatar} style={{ alignSelf: 'flex-start', marginTop: 9, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: EspressoGoldTheme.colors.goldMid, flexDirection: 'row', alignItems: 'center', gap: 7 }}><Ionicons name="camera-outline" size={15} color={EspressoGoldTheme.colors.goldMid} /><Text style={{ color: EspressoGoldTheme.colors.creamPrimary, fontSize: 12, fontWeight: '700' }}>Upload avatar from gallery</Text></Pressable>}
 
             <Text style={styles.sectionLabel}>Display Name</Text>
             <TextInput
@@ -179,6 +192,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               style={[styles.input, styles.bioInput]}
             />
 
+            {allowVerifiedToggle && (
             <View style={styles.toggleCard}>
               <View>
                 <Text style={styles.toggleTitle}>Verified Creator Badge</Text>
@@ -196,6 +210,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 thumbColor="#FFFFFF"
               />
             </View>
+            )}
 
             {onOpenAdminPanel && (
               <Pressable onPress={onOpenAdminPanel} style={styles.adminTriggerCard}>
