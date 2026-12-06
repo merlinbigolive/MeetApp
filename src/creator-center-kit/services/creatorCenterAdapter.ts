@@ -6,13 +6,11 @@ import {
 import { DEMO_CREATOR_CENTER_SNAPSHOT } from '../data/demoCreatorCenterData';
 
 /**
- * Clean read-only + application-request adapter interface for MEEi Creator Center.
+ * Read-only Creator Center service contract.
  *
- * SECURITY & ARCHITECTURE CONTRACT:
- * - Does NOT mutate existing MEEi Supabase tables, RLS policies, profiles, or balances.
- * - Creators can ONLY fetch their own scoped data (enforced server-side via auth.uid()).
- * - Creators CANNOT edit Beans, salary, withdrawal status, VIP/SVIP tier, or verification status.
- * - Wire `SupabaseCreatorCenterAdapter` later to read-only RPCs / Edge Functions.
+ * Production implementations must derive ownership from the verified Supabase
+ * session on the server. The authenticatedCreatorId argument is a navigation
+ * context only and must never be trusted as authorization.
  */
 export interface ICreatorCenterService {
   fetchCreatorCenterSnapshot(
@@ -25,14 +23,39 @@ export interface ICreatorCenterService {
 }
 
 /**
- * Safe demo preview adapter returning clearly labelled placeholder data.
- * Prevents any accidental write or fake balance inflation.
+ * Fail-closed service used until a verified authenticated backend is injected.
+ * It never returns demo balances or creates success-shaped application tickets.
+ */
+export class UnavailableCreatorCenterService implements ICreatorCenterService {
+  async fetchCreatorCenterSnapshot(
+    _authenticatedCreatorId: string
+  ): Promise<CreatorCenterSnapshot> {
+    throw new Error(
+      'Creator Center data is not connected to the authenticated backend yet.'
+    );
+  }
+
+  async submitPremiumCreatorApplication(
+    _payload: PremiumApplicationPayload
+  ): Promise<PremiumApplicationResult> {
+    return {
+      acceptedForReview: false,
+      referenceTicketId: '',
+      message:
+        'Premium applications are unavailable until the secure Creator Center backend is connected.',
+    };
+  }
+}
+
+/**
+ * Explicit demo-only adapter for isolated UI previews. Never use as the
+ * default service for an authenticated app route.
  */
 export class DemoCreatorCenterAdapter implements ICreatorCenterService {
   async fetchCreatorCenterSnapshot(
     _authenticatedCreatorId: string
   ): Promise<CreatorCenterSnapshot> {
-    return Promise.resolve({
+    return {
       ...DEMO_CREATOR_CENTER_SNAPSHOT,
       account: { ...DEMO_CREATOR_CENTER_SNAPSHOT.account },
       beans: {
@@ -67,28 +90,43 @@ export class DemoCreatorCenterAdapter implements ICreatorCenterService {
             (b) => ({ ...b })
           ),
       },
-    });
+    };
   }
 
   async submitPremiumCreatorApplication(
-    payload: PremiumApplicationPayload
+    _payload: PremiumApplicationPayload
   ): Promise<PremiumApplicationResult> {
-    if (!payload.creatorId || !payload.publicUserId) {
-      return {
-        acceptedForReview: false,
-        referenceTicketId: 'ERR-UNAUTHENTICATED',
-        message: 'Authenticated creator session is required.',
-      };
-    }
-
-    return Promise.resolve({
-      acceptedForReview: true,
-      referenceTicketId: `PREM-REQ-${payload.publicUserId}`,
+    return {
+      acceptedForReview: false,
+      referenceTicketId: '',
       message:
-        'Application request queued in preview mode. Final eligibility & approval will be processed by MEEi Admin backend.',
-    });
+        'This is demo preview data. No application was sent to MEEi Admin.',
+    };
   }
 }
 
-export const defaultCreatorCenterService: ICreatorCenterService =
-  new DemoCreatorCenterAdapter();
+export const unavailableCreatorCenterService: ICreatorCenterService =
+  new UnavailableCreatorCenterService();
+
+let activeCreatorCenterService: ICreatorCenterService =
+  unavailableCreatorCenterService;
+
+/**
+ * The original Premium screen imports this stable proxy directly. The
+ * Navigator points it at the same injected service instance used for snapshot
+ * loading, without modifying the supplied screen source.
+ */
+export const defaultCreatorCenterService: ICreatorCenterService = {
+  fetchCreatorCenterSnapshot: (authenticatedCreatorId) =>
+    activeCreatorCenterService.fetchCreatorCenterSnapshot(
+      authenticatedCreatorId
+    ),
+  submitPremiumCreatorApplication: (payload) =>
+    activeCreatorCenterService.submitPremiumCreatorApplication(payload),
+};
+
+export const setDefaultCreatorCenterService = (
+  service?: ICreatorCenterService
+): void => {
+  activeCreatorCenterService = service ?? unavailableCreatorCenterService;
+};
