@@ -174,3 +174,10 @@ These are source-level compatibility repairs only. They do not establish a succe
 5. Keep all production Supabase migrations/writes, payment activation, payouts, and PR merge out of scope without explicit approval.
 
 This compatibility section supersedes the earlier list items describing the screen/type and KPI prop mismatches as still unaddressed. It does not supersede the data-source, security, verification, or no-production-write restrictions.
+
+
+### Additional service-injection blocker (2026-12-06)
+
+A focused review of the Premium application screen found that `PremiumEligibilityScreen.tsx` imports and calls `defaultCreatorCenterService` directly. It does not consume the `service` instance injected into `CreatorCenterNavigator`. Therefore, even after a future authenticated read adapter is supplied to the navigator, the Premium application action would still bypass that injected service and call the demo adapter.
+
+This is not a production-ready application submission path. Before enabling Premium applications, resolve the service-injection contract without changing the screen's visible design or labels, and test that the authenticated creator identity is derived server-side. Until then, Premium submission remains disabled for production and preview-only behavior must not be represented as a real Admin submission.
