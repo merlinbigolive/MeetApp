@@ -84,3 +84,13 @@ The linked MEEi Supabase project was inspected using metadata queries and SELECT
 Treat the broad profile grants as a high-priority security-hardening item. In a reviewed migration proposal, revoke unnecessary privileges from `anon` and `authenticated`, then grant only the exact operations/columns needed by the app. In particular, revoke `TRUNCATE` from client roles and restrict profile updates to user-editable columns; preserve owner-row RLS and existing private/block visibility rules. Check all dependent onboarding flows before changing insert grants. Add tests proving clients cannot change server-owned timestamps, display font/role/verification fields, or truncate/delete other users' data.
 
 These findings are live metadata/privilege observations, not a penetration test. No privilege changes were made because production DDL was not authorized.
+
+
+## Supabase security advisor snapshot — read-only (2026-12-06)
+
+The project's security checks returned:
+- Leaked-password protection is disabled in Supabase Auth. Enable it after reviewing the Auth settings and testing the expected sign-in UX.
+- 38 `SECURITY DEFINER` functions are executable by `authenticated`. This is a linter warning requiring a function-by-function review, not a reason to revoke all functions indiscriminately. Three profile-related functions were inspected: `get_profile_follow_counts`, `get_profile_likes_count`, and `get_profile_post_engagement`. Each checks `auth.uid()` and applies private-profile/block visibility conditions before returning counts or engagement data.
+- Do not change function grants until every app call site and intended client workflow is mapped. Keep explicit authorization checks and a fixed safe `search_path` on any SECURITY DEFINER function that remains exposed.
+
+This is a point-in-time advisor result, not a completed security audit.
