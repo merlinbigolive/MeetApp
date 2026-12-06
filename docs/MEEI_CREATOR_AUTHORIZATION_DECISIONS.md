@@ -112,6 +112,14 @@ These are recommended defaults for review. They are not approved product rules, 
 - Country scope must come from a trusted verification/review result, not a client-supplied country code. A user's travel or temporary location must not silently rewrite their verified admin scope.
 - If verification is unavailable, inconclusive or disputed, fail closed for creator approval while offering a documented manual review path; do not silently treat missing evidence as approval.
 
+### Product decision recorded — rejected Creator appeal and resubmission
+
+**Confirmed by product owner for design:** a rejected Creator applicant may submit one appeal and one resubmission opportunity. The appeal should be reviewed by a different authorized reviewer where operationally possible; the applicant must not review or decide their own appeal.
+
+The applicant receives a clear, safe reason category and guidance on what can be corrected, without exposing confidential reviewer notes, abuse-detection signals or another person's data. Both the original decision and appeal outcome must be auditable. A new application after the one permitted resubmission is not automatically accepted and requires a separately approved policy if needed.
+
+**Approval boundary:** this approves the one-appeal/one-resubmission product rule for design only. It does not implement application tables, reviewer workflows, notifications, storage, RLS or production changes.
+
 ### Product decision recorded — India Main Admin ownership
 
 **Confirmed by product owner for design:** the India Main Admin account belongs to the MEEi app owner. The app owner is the sole authority for the initial Main Admin identity and its control. It is not a role selected or granted by an ordinary Admin, Employee, Country Admin, or support operator.
@@ -137,7 +145,7 @@ Both routes must meet the same minimum verification standard and return a truste
 1. Approve or revise the proposed creator minimum-age, account-standing and manual-review criteria.
 2. Select and review the verification provider, accepted document/evidence list, lawful basis, consent wording and retention/deletion process for the two approved routes.
 3. Confirm the owner-designated Main Admin bootstrap and independent recovery/approval process.
-4. Confirm the one-appeal proposal and reviewer separation.
+4. Design the one-appeal/one-resubmission workflow, reviewer separation, applicant-safe reason categories and audit events.
 5. Confirm immediate server-side termination of active Live on safety-related eligibility revocation.
 6. Approve an audit retention period after legal/privacy review (24 months is only a proposal).
 7. Name the initial reviewer function/team and decide who can receive `creator_applications.decide`.
