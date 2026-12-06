@@ -133,3 +133,32 @@ A deeper read-only source trace was completed before any UI edit:
 - Capped this screen's top media carousel to three items, matching the founder-confirmed integration limit. No styles, colors, spacing, typography, or layout were changed.
 - Fix committed as `450bd3dc82af9c2b44b2aea43bf4fc2e2f740792`. The component remains unmounted; this correction does not claim profile integration is complete.
 - Static source assertions confirmed empty identity defaults, conditional ID rendering, three-item media slice, and absence of the old sample strings. No runtime, TypeScript, or Android build verification was performed.
+
+
+## Read-only Supabase schema-to-profile mapping (2026-12-06)
+
+The connected Supabase project schema was inspected with verbose table metadata only. No SQL writes, migrations, row reads, storage mutations, or policy changes were performed.
+
+### Verified persisted fields and existing paths
+- `public.profiles` (RLS enabled) contains: `id`, `username`, `display_name`, `display_font`, `bio`, `website_url`, `activity_status`, `profession_category`, `is_private`, `account_type`, `business_name`, `business_category`, `business_description`, `country_code`, and `country_name`, plus timestamps and username-change timestamp.
+- Active `App.tsx` hydration selects the supported identity/business/country fields from `profiles`. Its `saveProfile` updates those same supported fields using the authenticated session user ID. This existing save flow is the safe adapter for those fields; do not replace it with the unmounted v6 local-only editor.
+- `public.profile_media` (RLS enabled) contains `user_id`, `kind` constrained to avatar/cover/post, `position` constrained to 0–2, `storage_path`, `media_type`, `original_name`, and timestamps. It is linked to `profiles.id`. The active app already hydrates signed media URLs and uses the `usay-media` bucket for avatar/cover/post media.
+- `public.follows` (RLS enabled) contains follower/followed IDs, notify_posts, created_at, and accepted/pending status. The active app already uses follow data/RPCs; keep follow requests and existing follow state in the current MEEi flows.
+- `public.posts` (RLS enabled) contains post owner, post_type, caption, media_path, visibility, created_at, and content_category. It is the source for persisted posts/videos, not the v6 demo arrays.
+- `public.subscriptions` (RLS enabled) contains product_type, plan_id, starts_at, ends_at and status (pending/active/expired/cancelled/rejected). Its product_type constraint currently covers verification, caller_tune, profile_theme, and post_promotion. Do not infer VIP/SVIP creator entitlements or payment success from local v6 state.
+
+### Fields with no verified persistence source in the inspected schemas
+- No social-link columns or social-link table were found in public or private table listings.
+- No `public_user_id` / public profile ID column or dedicated ID reservation table was found in the inspected schemas. The profile's six-digit ID foundation in repository code is not proof that this connected database currently exposes a persisted ID field.
+- No verified highlights, featured creator video, favorite shop, creator verification status, or creator VIP/SVIP entitlement fields/tables were found in the inspected schema listing.
+- No Creator Center Beans ledger, salary calculation ledger, or withdrawal-history ledger was found in the inspected schema listing.
+
+### Integration decision
+1. Reuse the active authenticated `profiles` adapter for the columns that exist.
+2. Reuse the existing `profile_media` and `posts` paths for media and content; preserve storage paths, rows, and existing account data.
+3. Keep social icons visible with the founder-approved original appearance; disabled or blank links must not be clickable. Do not invent or locally persist a URL and present it as saved.
+4. Do not display a public ID, verification badge, VIP/SVIP state, creator earnings, or withdrawal information as authoritative until a verified backend source and authorization contract exist.
+5. Do not add columns/tables or alter RLS in this pass. A separate migration proposal and explicit founder approval are required before schema changes.
+6. The v6 local EditProfileModal remains disconnected from the active authenticated persistence adapter. Do not mount it as a functional editor until every editable field has a verified persistence and authorization path.
+
+This is schema metadata plus source-code mapping, not a live data audit. No user rows or storage objects were read or modified. No TypeScript test, runtime test, or Android build is claimed.
