@@ -112,6 +112,14 @@ These are recommended defaults for review. They are not approved product rules, 
 - Country scope must come from a trusted verification/review result, not a client-supplied country code. A user's travel or temporary location must not silently rewrite their verified admin scope.
 - If verification is unavailable, inconclusive or disputed, fail closed for creator approval while offering a documented manual review path; do not silently treat missing evidence as approval.
 
+### Product decision recorded — India Main Admin ownership
+
+**Confirmed by product owner for design:** the India Main Admin account belongs to the MEEi app owner. The app owner is the sole authority for the initial Main Admin identity and its control. It is not a role selected or granted by an ordinary Admin, Employee, Country Admin, or support operator.
+
+**Security implementation requirements:** provision the owner identity through a trusted, out-of-band bootstrap; verify ownership independently; require strong MFA/passkey; protect recovery with a documented owner-controlled process; and audit initial provisioning, recovery, replacement and revocation events. A technical operator may assist with setup but cannot choose the owner, retain independent Main Admin authority, or promote themselves.
+
+**Approval boundary:** this records the ownership rule for design. The exact bootstrap/recovery procedure, technical operator duties, MFA method and production authorization implementation remain subject to a separate security review and explicit implementation approval.
+
 ### Product decision recorded — India creator verification options
 
 **Confirmed by product owner for design:** applicants may choose either of these verification routes:
