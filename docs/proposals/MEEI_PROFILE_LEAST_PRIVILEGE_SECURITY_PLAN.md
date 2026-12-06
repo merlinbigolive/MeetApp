@@ -419,3 +419,30 @@ Scope: live catalog, RLS policies, Storage policies, trigger definitions, exact-
 - The exact App.tsx flow reviewed uses participant-scoped direct reads/inserts for conversations/messages, mark_conversation_read RPC, voice upload to the private bucket, and signed URL creation. It registers push tokens and sound preferences through RPCs.
 - No production schema, policies, grants, Vault secrets, Edge Functions, Storage objects, rows, or app UI were changed.
 - Follow-up tests still required: two-account conversation isolation; forged sender_id and other-user conversation IDs; block in both directions during send/read/voice fetch/push; malformed voice paths and foreign-owned objects; signed URL expiry; duplicate push token ownership; Expo invalid-token cleanup; and no push delivery after either party blocks the other.
+
+
+## Read-only follow-up: admin role boundary and report moderation (2026-12-06)
+
+### Live authorization evidence
+
+A read-only catalog inspection of the linked Supabase project found:
+
+- The public function `is_meei_admin()` is SECURITY INVOKER, STABLE, and uses an empty search_path. It returns true only when the verified JWT `app_metadata.meei_role` claim equals the single generic value `admin`.
+- The public SECURITY DEFINER function `review_post_report(uuid, text, text)` uses fixed `search_path = public, pg_temp`, rejects unauthenticated callers, and requires that same generic `app_metadata.meei_role = 'admin'` claim before changing a pending report. It records `auth.uid()` as reviewer and stamps the review time.
+- The only live RLS policy found by the targeted admin-policy catalog query is `post_reports_admin_read`, granting SELECT to authenticated callers for whom `is_meei_admin()` is true.
+- The reviewed branch's `supabase_post_reports_admin_queue_setup.sql` documents that the claim must be assigned/removed only through a trusted server using the Supabase Admin API; it must never be placed in client-editable `user_metadata`.
+
+### Security conclusion and product-role gap
+
+- The currently observed report-moderation authorization is a single generic administrator role. It does not distinguish Country Admin from India Main Admin and does not enforce country-scoped administrative authority.
+- A generic `admin` claim must not be interpreted as Main Admin, Country Admin, or permission to access Creator Center salary, Beans, payout, verification, or subscription controls.
+- Before any Admin Panel or Creator Center administrative actions are implemented, define a protected role-and-scope model that distinguishes at minimum India Main Admin and Country Admin, verifies country scope server-side for every target creator, and records append-only audit events.
+- Country scope must come from trusted creator/account data and protected role assignment, not a client-supplied country code or user-editable metadata.
+- Existing report moderation should not be broadened or repurposed as a general admin authorization layer without a separately reviewed migration and regression tests.
+
+### Verification limits and non-actions
+
+- This was a read-only inspection of function definitions and RLS policies matching admin-related authorization in the live catalog.
+- No roles/claims were assigned, removed, or changed. No policy, function, table, grant, row, or production setting was modified.
+- No attempt was made to impersonate an administrator or access report contents.
+- This finding does not prove that no external dashboard or trusted Edge Function has additional controls; those paths require separate source and deployment review.
