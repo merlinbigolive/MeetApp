@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - fix/meei-opening-production-polish
+  push:
+    branches:
+      - audit/creator-studio-isolated-copy
   workflow_dispatch:
 
 permissions:
