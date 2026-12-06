@@ -134,6 +134,82 @@ Read-only searches and source inspection of the active MeetApp integration branc
 
 **Decision:** Do not invent an eligibility rule from `account_type`, an old `admin` claim, a UI flag, or a client-supplied creator ID. Before enabling Creator Studio Live, identify or approve the canonical server-side source of creator approval and account standing. If no suitable source exists, design a dedicated approval/entitlement record and RLS/RPC/Edge Function contract for review first. That proposal must define who can grant/revoke creator status, audit actor/reason/timestamps, suspension/revocation behavior, and safe handling of an already-active Live when eligibility is revoked. No schema, policy, function or production data change is authorized or made by this audit.
 
+## Proposed Admin provisioning and Creator decision workflow — review draft only
+
+This section turns the RBAC findings into an operationally safer proposal. It is design documentation only: **no SQL migration, Edge Function, admin assignment, JWT metadata, or production configuration was changed.**
+
+### 1. Authoritative role registry
+
+Prefer a private, server-only role registry for the new scoped authority rather than overloading the legacy global `app_metadata.meei_role = 'admin'` claim.
+
+Illustrative logical records (final names/schema to be reviewed):
+
+- **Admin assignment:** immutable assignment ID, authenticated user UUID, role (`india_main_admin`, `country_admin`, or separately permissioned employee role), country scope for Country Admin, active/revoked status, granted-by UUID, granted-at, revoked-by UUID, revoked-at, reason and optional expiry/review date.
+- **Admin audit event:** append-only event ID, actor UUID, target admin UUID, action, prior/new role and scope, reason, request/correlation ID, server timestamp. Never allow client update/delete.
+- **Creator application:** applicant UUID, requested country, submitted fields, status, timestamps and review state.
+- **Creator eligibility:** creator UUID, approved country/scope, status, decision metadata, standing/suspension state and optional review/expiry fields.
+- **Creator decision audit:** append-only decision and status-change history with actor, reason, prior/new state, timestamp and request/correlation ID.
+
+Keep these records in a non-exposed schema where supported. No direct `anon` or `authenticated` table writes; do not expose internal notes or admin assignments through profile APIs. A user must never be able to write their own role, approval, scope, status, reviewer, or audit fields.
+
+### 2. Bootstrap the first India Main Admin safely
+
+There is a circular trust problem if the app lets someone create the first Main Admin. Do not solve it with a public signup screen, a client-side flag, a hard-coded email, or the legacy global admin claim.
+
+Proposed controlled bootstrap:
+
+1. Agree on the first Main Admin identity through an out-of-band owner-controlled verification process. Do not store passwords, OTPs, or recovery secrets in the app database or GitHub.
+2. A trusted operator with access to the Supabase project performs a one-time, reviewed provisioning operation using the service-role Admin API or an audited operator-only migration/runbook. No service-role key is shipped to the Android app, browser bundle, or repository.
+3. Record the bootstrap actor/source, target user UUID, role, timestamp, reason/ticket and approval evidence in an immutable audit event. If no distinct operator identity exists, record that limitation and require a second-person review before granting access.
+4. Immediately verify the assignment by reading it back through a server-only path; verify that a normal user cannot read, alter, or impersonate it.
+5. Remove/rotate any temporary operator credentials and record the change. Do not silently convert every existing `meei_role=admin` user into India Main Admin.
+
+The first Main Admin can then provision/revoke Country Admins through the scoped workflow. A Country Admin cannot create or modify any admin assignment.
+
+### 3. Request and decision flow
+
+- Applicant submits a Creator application; the server derives applicant UUID from the verified access token and ignores any client-supplied applicant/creator UUID.
+- Requested country is normalized and validated server-side. The applicant cannot self-approve or modify review fields.
+- Server lists only applications within the current admin's authority: India Main Admin may review all countries; Country Admin may review only their exact assigned country.
+- On approve/reject/suspend/revoke, the server re-reads the active admin assignment at decision time, validates scope, checks allowed state transition, and writes the new state plus append-only audit event in one transaction.
+- Country transfers require explicit re-review/approval in the destination scope; changing a profile country must not silently transfer creator entitlement.
+- Employees receive no Creator decision authority unless a future permission matrix explicitly grants a narrow capability. Read-only support access must not imply approval powers.
+
+### 4. Server/API boundary
+
+Suggested server-only endpoints (names illustrative): `admin-control` for assignments and `creator-approval-control` for applications/decisions. These are not implemented.
+
+- Edge Function validates the Bearer token with `auth.getUser` and derives actor UUID from the verified user.
+- Service-role credentials remain server-side only. The function calls narrowly scoped database routines that re-read the current assignment and enforce role + country scope.
+- Any service-role RPC must not trust an arbitrary actor UUID supplied by an untrusted client. Only the trusted Edge Function may invoke it; database grants must deny direct execution to `anon` and `authenticated`.
+- Each state-changing routine performs authorization and the state transition atomically, then appends its audit event in the same transaction. Avoid separate check-then-write steps that permit race conditions.
+- Do not use stale JWT role claims as the sole authority for revocation-sensitive decisions. Query current assignment state on every privileged operation.
+- Use stable, non-sensitive error codes; never return private admin notes, other applicants' personal data, or internal assignment details to unauthorized callers.
+
+### 5. Account security and operational controls
+
+- Require strong authentication and MFA for privileged admin accounts where supported; define recovery and lost-device handling before launch.
+- Review Main Admin and Country Admin assignments periodically; expire or revoke access promptly when employment/authority ends.
+- Require reason codes for grant, scope change, suspension and revocation; alert/log unusual privileged actions and repeated denied attempts.
+- Prevent self-approval of one's own Creator application. For high-impact actions such as granting another Main Admin, consider two-person approval and a cooling-off period.
+- Define break-glass access separately, time-limit it, alert on every use and audit its post-incident review.
+- Keep logs free of access tokens, service-role keys, OTPs, passwords and unnecessary personal information.
+
+### 6. Acceptance tests before any implementation is enabled
+
+- No client, anonymous request, normal authenticated user, or employee can create/promote/re-scope/revoke an admin assignment.
+- A legacy `meei_role=admin` claim alone grants no Country Admin or India Main Admin authority in the new workflow.
+- Only the bootstrapped Main Admin can grant/revoke Country Admin assignments; Country Admin cannot grant roles or expand their scope.
+- Country Admin for country A cannot list, read, approve, reject, suspend or revoke country B applications/creators, including by changing request-body country or creator UUID.
+- A Country Admin cannot approve their own Creator application.
+- Revoked admin access is denied on the next privileged server request even if the user's access token has not yet expired.
+- Every successful and denied privileged decision has a correlation ID and appropriate security event; every state change has an immutable actor/reason/timestamp audit record.
+- Concurrent decisions cannot double-approve or overwrite a newer state; database transaction and unique constraints protect state transitions.
+- RLS and grants prove users can read only their own permitted application/status fields and cannot read internal notes, admin assignments or audit records.
+- Service-role credentials are absent from app bundles, source control, client logs and responses.
+
+**Decision required before implementation:** confirm the Main Admin bootstrap identity/verification process and whether high-impact Main Admin grants require two-person approval. Until those governance decisions and the schema/API review are complete, keep this as a proposal and keep production Creator Go Live blocked.
+
 ## Live Supabase Admin/RBAC and deployed LiveKit verification — 2026-12-07
 
 Read-only checks were performed against the connected Supabase project and the active `livekit-control` deployment. No schema, policy, function, user metadata, or production data was changed.
