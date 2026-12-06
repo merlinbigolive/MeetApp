@@ -34,7 +34,7 @@ This is a product-level authorization decision recorded for design. It does not 
 | Admin Panel access grant/revoke | India Main Admin alone selects an existing user and turns access ON/OFF; role and each permission are selected explicitly and audited | Prevents self-promotion and avoids treating UI visibility as authorization | **Confirmed by product owner** |
 | Staff role separation | Separate Employee and Admin roles; Main Admin assigns least-privilege permissions; Main Admin remains a separately provisioned top-level role | Prevents ordinary staff/admin accounts from inheriting Main Admin powers | **Confirmed by product owner** |
 | Country Admin appointment | No independent Country Admin authority in the initial India phase. In a later worldwide phase, only Main Admin may appoint/revoke country-scoped Country Admins | Prevents Country Admin privilege escalation and preserves central control | **Confirmed by product owner** |
-| Permission catalogue | See proposed permission matrix below; all permission IDs, role eligibility and scope rules remain subject to product-owner approval | Defines exactly what an assigned staff member can view or change | **Proposed — not approved** |
+| Permission catalogue | Use the permission matrix below as the approved design baseline; Main Admin assigns individual permissions and scope | Defines exactly what an assigned staff member can view or change | **Confirmed by product owner for design** |
 | Creator self-approval | Prohibited; a different authorized reviewer decides | Separation of duties | Recommended; approval required |
 | Rejection and appeal | Return a user-safe reason category; allow one appeal/resubmission path; keep private reviewer notes inaccessible | Fair process without exposing internal moderation details | Awaiting product approval |
 | Creator approval expiry | No silent expiry initially; periodic review date may be set, but only explicit server-side state controls access | Avoids unexpected lockout while preserving review capability | Awaiting product approval |
@@ -46,7 +46,7 @@ This is a product-level authorization decision recorded for design. It does not 
 
 ## Proposed permission catalogue — review only
 
-The following is a suggested granular permission set for the India-first Admin Panel. It is **not approved, implemented, or active**. Main Admin should assign permission IDs individually; the words Employee and Admin must not silently imply a fixed bundle of powers.
+The following granular permission set for the India-first Admin Panel is **approved by the product owner as the design baseline**. It is not implemented or active. Main Admin assigns permission IDs individually; the words Employee and Admin do not silently imply a fixed bundle of powers. Any future changes to this catalogue require explicit review.
 
 | Permission ID | Admin Panel section / action | Suggested Employee eligibility | Suggested Admin eligibility | Default safety boundary |
 |---|---|---:|---:|---|
@@ -90,10 +90,9 @@ The following is a suggested granular permission set for the India-first Admin P
 
 1. Define what evidence qualifies a person for creator approval and how country/residency is verified in India.
 2. Confirm who operates the initial India Main Admin bootstrap and how that operator is independently authorized.
-3. Review and approve or revise the proposed permission catalogue, including which optional permissions Employee and Admin may receive.
-4. Confirm whether rejected applicants may appeal and how many resubmissions are allowed.
-5. Approve the active-Live revocation rule and audit retention period.
-6. Confirm creator eligibility criteria and the operational review team/process.
+3. Confirm whether rejected applicants may appeal and how many resubmissions are allowed.
+4. Approve the active-Live revocation rule and audit retention period.
+5. Confirm creator eligibility criteria and the operational review team/process.
 
 ## Implementation boundary
 
