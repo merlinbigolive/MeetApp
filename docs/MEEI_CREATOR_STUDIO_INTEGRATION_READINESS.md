@@ -134,6 +134,79 @@ Read-only searches and source inspection of the active MeetApp integration branc
 
 **Decision:** Do not invent an eligibility rule from `account_type`, an old `admin` claim, a UI flag, or a client-supplied creator ID. Before enabling Creator Studio Live, identify or approve the canonical server-side source of creator approval and account standing. If no suitable source exists, design a dedicated approval/entitlement record and RLS/RPC/Edge Function contract for review first. That proposal must define who can grant/revoke creator status, audit actor/reason/timestamps, suspension/revocation behavior, and safe handling of an already-active Live when eligibility is revoked. No schema, policy, function or production data change is authorized or made by this audit.
 
+## Proposed Creator Approval and authorization design — review draft only
+
+This is an architecture proposal, **not** a deployed schema or an approved production change. It intentionally does not assume that a creator approval table or role source already exists.
+
+### 1. Separate account identity, creator approval, and admin authority
+
+These are three different concepts and must not be conflated:
+
+- **MEEi account:** authenticated Supabase user identity. A personal/business `profiles.account_type` value is profile presentation/account classification, not creator permission.
+- **Creator eligibility:** a server-managed approval/standing record attached to the immutable authenticated user UUID. Suggested lifecycle: `pending`, `approved`, `suspended`, `rejected`, `revoked`. Only `approved` and currently in-good-standing accounts may start a new creator broadcast.
+- **Admin authority:** separately assigned, server-verified authority to review applications or change creator standing. An old/general `admin` claim must not automatically mean India Main Admin or unrestricted global authority.
+
+Do not use client profile fields, user-editable `user_metadata`, public User ID, country text submitted by the client, or a hidden UI button as authorization. A signed-in identity alone is not Creator approval.
+
+### 2. Proposed logical records (names illustrative; no SQL generated)
+
+| Record | Purpose | Required controls |
+|---|---|---|
+| Creator application | User's request, submitted details, requested operating country, status and timestamps | Applicant can create/read their own request; cannot approve or edit decision fields |
+| Creator eligibility | Current authoritative decision, approved scope/country, status, decision time, expiry/review fields if adopted | No direct client writes; trusted server/admin workflow only |
+| Admin assignment | Admin user UUID, role, allowed country scope, active/revoked state | Provisioned only by trusted Main Admin workflow; no self-assignment |
+| Creator decision audit | Append-only application/approval/rejection/suspension/revocation events, actor, reason, prior/new state and timestamp | No client update/delete; immutable audit history |
+
+The final schema, indexes, retention, RLS and grants require a separate reviewed migration proposal. Keep privileged assignment/decision records in a non-exposed schema where practical; exposed tables must have RLS and least-privilege grants. Do not create a public read policy for internal review notes or admin records.
+
+### 3. Admin scope and approval workflow
+
+- **India Main Admin:** explicitly provisioned global authority; can review/approve/reject/suspend/revoke creator access across countries and assign/revoke scoped Country Admins.
+- **Country Admin:** can review and decide only applications whose server-verified requested/assigned country is within that admin's active scope. Cannot appoint another admin, expand their own scope, or act globally.
+- **Employee/support roles:** no Creator approval authority unless a separate narrowly scoped permission is explicitly granted.
+- A decision must capture actor UUID, actor role/scope at decision time, creator UUID, decision, reason code and human-readable reason, timestamp, and correlation/request ID.
+- Approval must be explicit and auditable. Application submission never grants Creator access automatically. Rejection, suspension, and revocation must have defined reason handling and appeal/re-review policy before UI release.
+- Country changes must not silently move a creator's approval scope. Require a reviewed transfer/re-approval workflow.
+- The admin UI is only a request surface. Every decision must be re-authorized on the server against current admin assignment and country scope.
+
+### 4. Live-start enforcement contract
+
+Before creating a LiveKit room or issuing any creator publish token, the trusted `livekit-control` start handler must:
+
+1. Validate the Supabase access token with `auth.getUser` and derive the user UUID from that verified result.
+2. Load current creator eligibility and account standing from the authoritative server-side source (not from a request-body role, JWT user metadata, or cached client state).
+3. Require status `approved`, no suspension/revocation, any required country scope match, and any required age/safety/account-standing checks.
+4. Apply rate limits and existing active-session/duplicate-start protections.
+5. Only then create the LiveKit room and issue a short-lived publish token; do not create orphan rooms for denied users.
+6. Re-check eligibility at activation before writing the public `live_sessions` record, so approval revoked between start and camera publication cannot become discoverable.
+7. Keep the current server ownership checks, camera-publication verification, heartbeat, end and cancel protections.
+
+A denied request should return a stable, non-sensitive error code (for example `CREATOR_APPROVAL_REQUIRED`, `CREATOR_SUSPENDED`, or `CREATOR_COUNTRY_SCOPE_MISMATCH`) without exposing internal review notes. The app may route the user to an application/status screen, but the server remains authoritative.
+
+### 5. Revocation, active sessions, and operational safety
+
+- New starts must fail immediately after a suspension/revocation is committed.
+- For an already-active Live, the policy must explicitly define whether revocation ends it immediately or allows a short controlled shutdown. The safer default for serious safety suspension is server-side termination/revocation of publish capability; do not rely on the creator app to cooperate.
+- Record the reason and server action, revoke/expire creator room credentials where supported, end the session through the trusted server workflow, and ensure viewers are moved to a safe ended state.
+- Handle concurrent approval changes and start/activate requests transactionally or with a final authoritative eligibility check; avoid a check-then-act race.
+- Do not delete historical creator decisions or Live records when access is revoked.
+
+### 6. Required security and acceptance tests
+
+- Unauthenticated caller cannot request a creator token.
+- Authenticated ordinary user with no application/approval is denied before room creation.
+- Pending, rejected, suspended, revoked, expired (if expiry is adopted), and country-mismatched creators are denied.
+- Approved creator in the correct scope can start; client-forged role, account_type, country, public ID, or creator UUID cannot elevate access.
+- Country Admin cannot approve another country, appoint admins, or change their own scope.
+- Only explicitly provisioned India Main Admin can perform global decisions and Country Admin assignment.
+- Approval revoked between start and activate prevents activation/discovery and cleans up the provisional room.
+- Approval revoked during Live follows the documented termination policy.
+- Duplicate concurrent starts, retries, network loss and Edge Function errors do not create duplicate active sessions or orphaned publish rights.
+- Every decision and privileged action is attributable and immutable in the audit trail.
+- RLS tests prove applicants cannot read other applications, alter decision records, grant themselves eligibility, or read internal admin notes.
+
+**Release gate:** Creator Studio may be integrated as a UI preview before this is complete, but the production Go Live action must remain unavailable/fail-closed until the authoritative approval source, server-side checks, admin scopes, revocation behavior, migration/RLS review, Edge Function deployment verification, and negative/positive tests are complete.
+
 ### Integration gates still open
 
 - Confirm the exact creator eligibility rule and enforce it in the server-side `start` action, with negative tests for ordinary authenticated users and positive tests for eligible creators.
