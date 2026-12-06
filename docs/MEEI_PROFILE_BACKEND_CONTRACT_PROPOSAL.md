@@ -44,7 +44,7 @@ Security contract:
 - Owner can insert/update/delete only rows where user_id = auth.uid().
 - Public profile rendering must be through a safe view/RPC: return platform + enabled state for every configured icon so disabled icons remain visible in their original visual style; expose the URL only when enabled.
 - Disabled or blank links must never be clickable. Do not apply muted/opacity styling.
-- No social platform may be silently remapped to another icon. PRODUCT v6's current set (Instagram, TikTok, YouTube, Pinterest, X, email) is not the approved MEEi set (Facebook, Instagram, Snapchat, YouTube); resolve the source-kit contract before mounting it.
+- The founder-approved MEEi set for this integration is exactly Instagram, TikTok, YouTube, Facebook, X, and Email, in that order. Facebook replaces Pinterest. Snapchat is not part of this six-platform set. Preserve the Facebook brand mark as the blue lowercase “f” (#1877F2); keep the other five original kit icons unchanged. Do not silently remap or add platforms.
 
 ### 2. Public profile ID
 
