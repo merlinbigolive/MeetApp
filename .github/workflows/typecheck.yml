@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/meei-product-v6-profile-integration
+      - audit/creator-studio-isolated-copy
   pull_request:
     branches:
       - main
