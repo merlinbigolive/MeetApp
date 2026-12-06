@@ -162,3 +162,17 @@ The connected Supabase project schema was inspected with verbose table metadata 
 6. The v6 local EditProfileModal remains disconnected from the active authenticated persistence adapter. Do not mount it as a functional editor until every editable field has a verified persistence and authorization path.
 
 This is schema metadata plus source-code mapping, not a live data audit. No user rows or storage objects were read or modified. No TypeScript test, runtime test, or Android build is claimed.
+
+
+## v6-to-MEEi adapter compatibility gate (2026-12-06)
+
+A further read-only review checked the v6 social component, its type contract, theme tokens, and the active app profile save adapter.
+
+- The imported v6 `SocialLinkItem` enum currently supports Instagram, TikTok, YouTube, Pinterest, X, and email. The MEEi profile requirements specify Facebook, Instagram, Snapchat, and YouTube. These sets are not equivalent. Do not relabel icons or silently substitute platforms. The adapter/mount must wait until the v6 source is updated through an approved UI-kit change or the founder explicitly approves a platform mapping.
+- The v6 `SocialLinksRow` currently keeps icons in their original visual color and disables interaction when a link is disabled or blank. This matches the founder's final interaction rule. Do not introduce muted/opacity styling.
+- The v6 theme is explicitly espresso/dark with gold accents. Preserve the original PRODUCT v6 theme tokens exactly; do not recolor it to match another MEEi surface. No theme/style source was changed in this pass.
+- Existing active `App.tsx` profile editor already persists the supported profile fields to authenticated `profiles`. Keep it as the authoritative persistence path until a complete v6 adapter exists. Do not wire the v6 local modal to a partial save callback: it also edits tagline, cover/avatar URI and social links, while those fields do not all have matching profile columns.
+- The v6 screen's subscription state and tier selector are not connected to a trusted entitlement source. Keep paid-tier UI disabled and do not show VIP/SVIP entitlements based on client state.
+- Decision: no profile screen mount, social remapping, theme edits, schema migration, or local-only save behavior was introduced. This avoids changing the frozen kit design or falsely claiming persistence.
+
+No code files changed in this follow-up. This is a compatibility gate recorded for the next approved integration step; typecheck and Android build remain unverified.
