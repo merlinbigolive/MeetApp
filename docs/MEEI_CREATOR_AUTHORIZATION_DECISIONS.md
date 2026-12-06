@@ -38,7 +38,7 @@ This is a product-level authorization decision recorded for design. It does not 
 | Creator self-approval | Prohibited; a different authorized reviewer decides | Separation of duties | Recommended; approval required |
 | Rejection and appeal | Return a user-safe reason category; allow one appeal/resubmission path; keep private reviewer notes inaccessible | Fair process without exposing internal moderation details | Awaiting product approval |
 | Creator approval expiry | No silent expiry initially; periodic review date may be set, but only explicit server-side state controls access | Avoids unexpected lockout while preserving review capability | Awaiting product approval |
-| Suspension/revocation during Live | Immediate server-side termination for suspension, serious restriction, or revoked eligibility; no new start/renewal | Prevents a revoked creator continuing to broadcast | Awaiting product approval |
+| Suspension/revocation during Live | Notify the creator first with a clear reason category and an opportunity to end the Live; then enforce server-side termination after the defined notice window. Immediate termination remains available for an imminent/serious safety threat or where law requires it | Gives the creator notice without allowing a safety restriction to be bypassed | **Confirmed by product owner for design; notice window pending** |
 | Ordinary voluntary stop | Existing owner-authorized end/cancel lifecycle remains idempotent | Preserves current LiveKit lifecycle | Compatible with current design |
 | Audit retention | Define a documented retention period before implementation; append-only decision events and restricted reviewer access | Audit data may contain sensitive operational context | Awaiting product approval |
 | Admin account recovery | Out-of-band recovery with identity checks and independent audit; never client-side role reset | Prevents account recovery becoming privilege escalation | Awaiting product approval |
@@ -100,7 +100,7 @@ These are recommended defaults for review. They are not approved product rules, 
 | Main Admin recovery | Recovery only through a documented out-of-band identity-check process with independent review; immediately revoke lost-device/session credentials | No support agent or ordinary Admin can reset their own or another user's Main Admin role | Awaiting product approval |
 | Rejected creator application | Give applicant a safe, understandable reason category and one appeal/resubmission opportunity; route appeal to a different authorized reviewer | Keep private reviewer notes and sensitive evidence hidden from applicant; audit the appeal decision | Awaiting product approval |
 | Creator eligibility suspension/revocation | Revoke eligibility server-side immediately when an authorized suspension/revocation takes effect; block new starts and activations | Recheck authorization at both LiveKit start and activate; don't rely on the app's cached state | Awaiting product approval |
-| Active Live during revocation | Terminate the affected active Live server-side promptly when eligibility is suspended/revoked for a safety or account-standing reason | Preserve audit evidence; ordinary voluntary creator end continues to use the existing owner-authorized end/cancel lifecycle | Awaiting product approval |
+| Active Live during revocation | Send an in-app notification and visible Live warning before server-side termination, except where immediate action is required for an imminent/serious safety threat or by law | Preserve audit evidence; ordinary voluntary creator end continues to use the existing owner-authorized end/cancel lifecycle | **Confirmed by product owner for design; notice window pending** |
 | Audit retention | Define a documented retention schedule after legal/privacy review; proposed baseline is 24 months for security/admin decision events, with shorter retention where lawful and appropriate | Minimize personal data, restrict access, protect against ordinary staff/admin edits, and document deletion/hold rules | Awaiting product approval |
 | Reviewer team | Initially only named, permissioned reviewers selected by India Main Admin; separate application viewing from decision permission | No self-approval; periodically review/revoke unused reviewer permissions | Awaiting product approval |
 
@@ -165,3 +165,14 @@ Both routes must meet the same minimum verification standard and return a truste
 ## Implementation boundary
 
 After these decisions are approved, prepare a separate schema/RLS proposal for review. Do not run migrations, change production grants/policies, deploy Edge Functions, or enable the app route until the schema and backend design receive explicit approval. Preserve the existing LiveKit start/activate/heartbeat/end/cancel lifecycle; add authorization checks around it rather than replacing it.
+
+
+### Product decision recorded — creator notice before safety-related Live termination
+
+**Confirmed by product owner for design:** when a Creator's eligibility is suspended or revoked while they are already Live, MEEi should notify the Creator first. The notice should appear in-app and on the active Live screen, give a clear user-safe reason category, and explain that the Live must end. The Creator should be given an opportunity to end the Live voluntarily before server-side enforcement.
+
+**Safety exception:** MEEi may terminate immediately without waiting where there is an imminent or serious safety threat, or where applicable law requires immediate action. The server remains authoritative; a notification does not grant permission to continue broadcasting after a restriction takes effect.
+
+**Still undecided:** the exact notice/grace period, whether it varies by reason category, and the operational criteria for the immediate-termination exception. These must be defined before implementation.
+
+**Approval boundary:** this records the notice-first product rule for design only. It does not authorize changes to the deployed LiveKit function, database, notifications, policies, or production behavior.
