@@ -25,3 +25,8 @@ This decision supersedes earlier compatibility notes that treated the platform-s
 The current inspected Supabase schema did not contain a verified persisted social-links table/columns. Therefore the v6 social-link editor must not claim that changes are saved to the account until an authenticated, authorized persistence path is approved and implemented. The existing v6 social row may be preserved visually, but do not invent persistence or expose client-controlled URLs as trusted data.
 
 No production schema, data, storage, or user account was changed by recording this decision.
+
+
+## Safe default implementation
+
+The feature branch now seeds all six original platform descriptors in the safe profile defaults with empty handles, empty URLs, and `enabled: false`. This preserves the kit's icon row without restoring Maya's sample accounts or links. The existing `SocialLinksRow` keeps each icon in its original colour and disables presses for blank/disabled entries. This is a default-data correction only; it does not create a social-link database table or claim that user edits persist. The Creator Profile screen remains unmounted until the complete authenticated adapter is ready.
