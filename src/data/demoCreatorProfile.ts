@@ -51,14 +51,6 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
   // Links stay disabled until real, authenticated social-link persistence exists.
   socialLinks: [
     {
-      id: 'facebook',
-      label: 'Facebook',
-      handle: '',
-      url: '',
-      iconName: 'logo-facebook',
-      enabled: false,
-    },
-    {
       id: 'instagram',
       label: 'Instagram',
       handle: '',
@@ -83,11 +75,11 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
       enabled: false,
     },
     {
-      id: 'pinterest',
-      label: 'Pinterest',
+      id: 'facebook',
+      label: 'Facebook',
       handle: '',
       url: '',
-      iconName: 'logo-pinterest',
+      iconName: 'logo-facebook',
       enabled: false,
     },
     {
