@@ -40,6 +40,8 @@ type UserProfileScreenProps = {
   instagram?: string;
   snapchat?: string;
   youtube?: string;
+  tiktok?: string;
+  x?: string;
   media?: ProfileMedia[];
   posts?: ProfilePost[];
   videos?: ProfileVideo[];
@@ -77,6 +79,8 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
   instagram = '',
   snapchat = '',
   youtube = '',
+  tiktok = '',
+  x = '',
   media = [],
   posts = [],
   videos = [],
@@ -189,12 +193,14 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
           {!!bio && <Text style={styles.bio}>{bio}</Text>}
           {!!website && <Text style={styles.website}>{website}</Text>}
 
-          {(facebook || instagram || snapchat || youtube) && (
+          {(facebook || instagram || snapchat || youtube || tiktok || x) && (
             <View style={styles.socialRow}>
               {!!facebook && <Text style={styles.socialText}>Facebook</Text>}
               {!!instagram && <Text style={styles.socialText}>Instagram</Text>}
               {!!snapchat && <Text style={styles.socialText}>Snapchat</Text>}
               {!!youtube && <Text style={styles.socialText}>YouTube</Text>}
+              {!!tiktok && <Text style={styles.socialText}>TikTok</Text>}
+              {!!x && <Text style={styles.socialText}>X</Text>}
             </View>
           )}
         </View>
