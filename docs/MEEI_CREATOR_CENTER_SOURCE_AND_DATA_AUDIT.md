@@ -92,3 +92,38 @@ A further saved-Library search found the MEEi master handover and other profile/
 - Creator Center = creator's own read-only activity, Beans, salary and withdrawal dashboard.
 
 These three are not interchangeable. The first two must not be relabelled or repurposed to simulate the third.
+
+
+## Source located — correction to earlier conclusion (2026-12-06)
+
+The founder supplied the exact original repository: `merlinbigolive/CREATOR`. The earlier conclusion above that the original UI source had not been located is superseded by this verified discovery.
+
+- Original repository: https://github.com/merlinbigolive/CREATOR
+- Verified default-branch commit: `58f9abe8cf2aba8f6839ce5f4af3809d1e831f9d`
+- The root tree contains all seven screen modules, the navigator, shared components, theme, types, demo data, adapter, README, and package configuration.
+- Root `index.ts` exports all seven screens.
+- The original repository has not been modified. All reads were read-only.
+
+### Exact preservation requirement
+
+All seven original screens, shared components, labels, text, styling, theme tokens, spacing, icons, effects, animations, and navigation features are frozen. No screen or component may be deleted, renamed, visually altered, or rewritten as part of integration. Work must happen in the MEEi feature branch and preserve the original source as an untouched backup. If a required repair cannot be isolated outside the original UI files, obtain explicit founder approval before changing those files.
+
+### Verified technical blockers (source inspection only)
+
+1. The repository's actual source files are at its root, while README and relative imports assume a nested `src/` layout. A safe integration copy must reproduce the expected directory structure or provide compatibility modules; do not edit the original UI files just to resolve paths.
+2. `creatorCenterAdapter.ts` imports `PremiumApplicationPayload` and `PremiumApplicationResult`, while the checked-in `creatorCenter.ts` declares `PremiumApplicationRequest` and `PremiumApplicationSubmissionResult`. The adapter implementation also uses payload/result fields that do not match those declared interfaces. This is a type-contract blocker, not permission to change screen UI.
+3. `PremiumEligibilityScreen.tsx` submits `creatorId`, `publicUserId`, `preferredCategory`, and `contactNote`; the checked-in request interface has a different shape. Resolve through a reviewed adapter/type compatibility layer while preserving the screen's visible text and behavior.
+4. `CreatorCenterNavigator.tsx` defaults to a hard-coded demo creator ID and the default service is `DemoCreatorCenterAdapter`. The demo adapter returns sample data and queues a preview-only application response. It is not a production authenticated Supabase adapter and must never be presented as live creator balances or a real submitted admin application.
+5. The current source tree contains no verified production Creator Center data service for Beans ledger, salary, withdrawals, live-hour qualification, or creator entitlement. Backend data mapping remains blocked pending authoritative server-side sources and approved schema/RPC design.
+6. The standalone kit's root `App.tsx` imports `./src/navigation/CreatorCenterNavigator`, but the navigator is at repository root in the verified tree. This is another packaging/path mismatch; preserve the original source and resolve in the integration copy.
+
+### Safe next steps
+
+- Preserve the entire original repository tree and UI files unchanged in a separate MEEi integration copy.
+- Normalize the integration copy's directory layout and import paths outside the original repository.
+- Build and typecheck the adapter/type contract in isolation; do not change any visible strings, UI state design, or screen behavior.
+- Keep production mounting disabled until authenticated creator scoping and authoritative read-only data sources are verified.
+- Do not create demo-to-production fallbacks, fabricate balances, or accept creator-controlled salary/Beans/VIP/SVIP/verification values.
+- No SQL, migrations, production writes, payment activation, PR merge, or UI modifications are authorized by this audit update.
+
+This section supersedes only the earlier statement that the original Creator Center source could not be found. The prior backend-data gaps and no-production-write restrictions remain in force.
