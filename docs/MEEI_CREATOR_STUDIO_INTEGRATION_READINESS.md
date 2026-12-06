@@ -1,0 +1,80 @@
+# MEEi Creator Studio — Independent Audit & Profile Integration Readiness
+
+Status: read-only source audit and branch-only planning. No Creator Studio source files were changed, copied into the app, merged, or deployed by this audit.
+
+## Product boundary and user-approved direction
+
+- Creator Studio is a separate module from Creator Center.
+- The intended future access path is **MEEi Profile → Creator Studio**, as a separate destination from **MEEi Profile → Creator Center**.
+- Do not put Creator Studio inside Creator Center, and do not add Creator Studio tabs, buttons, or features inside the original Creator Center UI.
+- Preserve the Creator Studio kit's approved Dark Espresso + Gold design and its screen layouts/visual behavior. Do not redesign the kit while auditing or integrating it.
+- Keep the original source repository `merlinbigolive/STUDIO` untouched. Any path normalization, compatibility work, backend adapters, and tests must happen in an isolated integration copy/branch after review.
+- This document does not authorize merging PR #40, changing production Supabase, adding migrations/RLS, or implementing live streaming/payment/payout services.
+
+## Source repository snapshot
+
+- Repository: `merlinbigolive/STUDIO`
+- Default branch: `main`
+- Repository is public and separate from `merlinbigolive/MeetApp`.
+- The source tree currently contains the UI kit files at repository root: `App.tsx`, `CreatorStudioNavigator.tsx`, `StudioHomeAndSetupsScreen.tsx`, `FullScreenLiveAndPunishmentScreen.tsx`, `StudioPrimitives.tsx`, `ViewerProfileAndManageModals.tsx`, `creatorStudio.ts`, `creatorStudioTheme.ts`, and `demoCreatorStudioData.ts`, plus `README.md`, `package.json`, `tsconfig.json`, and preview/documentation assets.
+- The README describes a nested `src/` directory structure, but the current Git tree has these source files at the repository root and no `src/` directories.
+- This creates a concrete path-resolution blocker in the current snapshot: root `App.tsx` imports `./src/navigation/CreatorStudioNavigator`, while the tree has `CreatorStudioNavigator.tsx` at root. The navigator imports `../theme`, `../types`, and `../screens`, while those files are also at root. These paths do not match the checked-in tree.
+- Therefore the source snapshot must not be assumed to build as-is. Before any integration, create a separate working copy with a verified, consistent folder layout and imports; do not repair or rewrite the original `STUDIO` repository.
+
+## UI kit inventory and preserved intent
+
+- Studio home/setup: Live, 1V1 PK (Normal and Official), Multi PK, public Audio Room, and Private Audio Room.
+- Full-screen Creator Live: creator name with Follow directly below; viewer count; chat; message composer with emoji; three-line creator menu; Guest Live; PK menu; Gift drawer; exit confirmation.
+- PK flows include Normal/Official 1V1, Multi PK, and Punishment PK.
+- Viewer profile/manage modal includes Kick Out, Mute/Unmute, Make Admin, and a fourth reserved action slot. Do not decide or activate the fourth action without the user's explicit product decision.
+- Private Audio Room preview uses a five-digit friend code. The real implementation must generate, store, expire, and validate invite codes securely on the server; never ship the preview's hard-coded code.
+- Theme tokens define the Dark Espresso + Gold visual system. Preserve the original palette, typography, spacing, radii, component styling, and screen composition.
+
+## Prototype-only behavior and production blockers found in source
+
+The current kit is a frontend preview, not a production live system:
+
+1. **No real broadcast pipeline:** the full-screen video area is a local view/watermark/camera-off placeholder. No RTC/live-stream SDK, ingest/publish flow, playback session, or network reconnect lifecycle is connected.
+2. **Demo identities and telemetry:** creator/viewer/PK candidate/chat/gift data are imported from demo data. The displayed 788 viewer count is a sample baseline adjusted locally when a demo viewer is removed; it is not a live audience count.
+3. **Local-only follow and chat:** Follow toggles component state. Sending chat appends to a local array. Neither action is wired to MEEi's authenticated follow/chat services or a realtime chat backend.
+4. **Local-only moderation:** Kick Out, Mute/Unmute, and Make Admin update local React state. No server authorization, moderator-role check, audit record, or authoritative room membership update is connected.
+5. **PK timers are not authoritative:** Normal PK expiry uses a client-side interval. Official PK request state is represented by a local four-hour value. Server-side request creation, expiry, accept/reject, participant eligibility, and race-condition handling are absent.
+6. **Private-room code is unsafe for production:** the preview initializes a fixed five-digit code (`48291`) in client state. The attempt counter/rate-limit preview is also local and can be reset in the UI. This is not secure invite validation, rate limiting, or private-room access control.
+7. **Audio/guest/multi-PK state is local:** seat requests, room comments, guest state, participant selection, and result states are preview state, not server-backed sessions.
+8. **UI-state simulator is preview chrome:** the root navigator renders a UI State selector for loading/empty/error/permission/reconnecting. It must remain a development/preview tool and must not appear in the production Creator Studio screen.
+9. **Demo entitlements and money:** no real payment, gifts ledger, Beans/Diamonds accounting, withdrawal, or payout service is connected. Do not make paid actions appear successful or alter balances from the client.
+
+## Required integration architecture
+
+- Add a distinct Profile-level Creator Studio destination only after the standard Profile route is safely integrated. Keep Creator Center as its own separate destination.
+- The Profile entry must pass the authenticated MEEi user/session identity into a Studio integration boundary; never trust a client-supplied public ID, role, country, or creator entitlement.
+- Keep original UI screen components visually unchanged. Put adapters, navigation wrappers, service interfaces, and platform compatibility fixes outside the original screen files wherever possible.
+- Replace preview data sources with typed, authenticated service interfaces. Until a real service is configured and verified, fail closed and show an explicit unavailable/permission state rather than fabricated live data.
+- Keep Creator Studio Live separate from the viewer-side Live screen. Creator Studio owns creator setup, start/end controls, host moderation, and creator-side session management.
+- Reuse existing MEEi follow/chat services only after their authenticated contracts and behavior are verified; do not create competing local-only versions.
+- All room membership, PK lifecycle, private invite validation, mute/kick/admin permissions, and live-session state must be server-authoritative and audited.
+- No client-side grant of creator/admin/moderator privileges, paid entitlements, gift balances, or withdrawal rights.
+
+## Security and test gates before Profile connection
+
+- Verify identity/session binding and owner-only creator controls.
+- Verify host, moderator, guest, and viewer permissions server-side; test unauthorized and cross-room actions.
+- Verify private five-digit invite generation, entropy, expiry, single-use/replay rules, rate limits, room membership checks, and no public discovery leakage.
+- Verify PK request state machine, server expiry, reject/accept races, duration enforcement, disconnect handling, and participant eligibility.
+- Verify chat authorization, message persistence/realtime delivery, block/mute behavior, abuse controls, and moderation audit trail.
+- Verify live publish/playback permissions, reconnect, host termination, viewer count source, and cleanup of abandoned sessions.
+- Verify audio-room seat assignment, raise-hand queue, guest transitions, and private-room isolation.
+- Verify no demo identities, sample IDs, fixed invite codes, preview viewer counts, or simulator controls can reach production.
+- Run TypeScript, lint/tests where configured, Expo export, Android build, and physical-device regression tests. A passing typecheck alone is not proof of runtime/live functionality.
+
+## Current decision
+
+Creator Studio is **audited at source/document level only** and is **not ready to connect to the Profile or ship**. The next safe step is to keep the original `STUDIO` repository untouched, create a separate integration working copy with corrected file layout, then validate the UI kit and define authenticated backend contracts before any Profile route is added.
+
+## Related Profile integration boundary
+
+- The standard Profile and Creator Center readiness work remains on PR #40 in `merlinbigolive/MeetApp`.
+- Creator Center's original UI remains frozen and must not be changed as part of Creator Studio work.
+- The Profile-level Creator Studio entry is a separate future item, preferably adjacent to the existing Creator Center entry in the Profile-level Settings/navigation area, not inside Creator Center.
+- PR #40 remains Draft/Open/Unmerged. Do not merge without the user's explicit authorization.
+- No production Supabase schema, RLS, grants, data, storage, payments, or payouts were changed by this audit.
