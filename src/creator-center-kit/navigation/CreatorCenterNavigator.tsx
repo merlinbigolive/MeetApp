@@ -7,6 +7,8 @@ import {
 import {
   defaultCreatorCenterService,
   ICreatorCenterService,
+  setDefaultCreatorCenterService,
+  unavailableCreatorCenterService,
 } from '../services/creatorCenterAdapter';
 import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
 import { QuickNavTabs } from '../components';
@@ -30,8 +32,8 @@ interface CreatorCenterNavigatorProps {
 export const CreatorCenterNavigator: React.FC<
   CreatorCenterNavigatorProps
 > = ({
-  authenticatedCreatorId = 'demo_preview_usr_88492014',
-  service = defaultCreatorCenterService,
+  authenticatedCreatorId,
+  service = unavailableCreatorCenterService,
   initialScreen = 'HOME',
   onExitCreatorCenter,
 }) => {
@@ -39,16 +41,45 @@ export const CreatorCenterNavigator: React.FC<
     useState<CreatorScreenId>(initialScreen);
   const [snapshot, setSnapshot] = useState<CreatorCenterSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
+    setLoadError(null);
+    setSnapshot(null);
+
+    // PremiumEligibilityScreen uses the original stable service import.
+    // Point that proxy to this Navigator's injected service for this route.
+    setDefaultCreatorCenterService(service);
+
+    if (!authenticatedCreatorId) {
+      setLoadError('Sign in to view Creator Center.');
+      setLoading(false);
+      return () => {
+        mounted = false;
+        setDefaultCreatorCenterService();
+      };
+    }
+
     service
       .fetchCreatorCenterSnapshot(authenticatedCreatorId)
       .then((data) => {
-        if (mounted) {
-          setSnapshot(data);
+        if (!mounted) return;
+        if (data.isDemoPreview) {
+          throw new Error(
+            'Demo preview data is blocked in the authenticated Creator Center.'
+          );
         }
+        setSnapshot(data);
+      })
+      .catch((error: unknown) => {
+        if (!mounted) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Creator Center data is temporarily unavailable.'
+        );
       })
       .finally(() => {
         if (mounted) {
@@ -58,10 +89,11 @@ export const CreatorCenterNavigator: React.FC<
 
     return () => {
       mounted = false;
+      setDefaultCreatorCenterService();
     };
   }, [authenticatedCreatorId, service]);
 
-  if (loading || !snapshot) {
+  if (loading) {
     return (
       <View style={styles.loaderRoot}>
         <ActivityIndicator
@@ -69,6 +101,16 @@ export const CreatorCenterNavigator: React.FC<
           color={EspressoGoldTheme.colors.goldMid}
         />
         <Text style={styles.loaderText}>Loading Creator Center...</Text>
+      </View>
+    );
+  }
+
+  if (loadError || !snapshot) {
+    return (
+      <View style={styles.loaderRoot}>
+        <Text style={styles.loaderText}>
+          {loadError ?? 'Creator Center data is unavailable.'}
+        </Text>
       </View>
     );
   }
@@ -158,10 +200,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    padding: 24,
   },
   loaderText: {
     fontSize: 12,
     fontWeight: '600',
     color: EspressoGoldTheme.colors.creamSecondary,
+    textAlign: 'center',
   },
 });
