@@ -447,3 +447,15 @@ This is a read-only comparison of the original `merlinbigolive/STUDIO` `main` sn
 - The original Creator Studio UI design and Creator Center UI remain frozen. No UI redesign, Creator Center edits, production database change, Edge Function deployment, APK build, or PR merge is part of this compatibility audit.
 
 **Current result:** isolated-copy implementation is not yet started. The confirmed path mismatch and missing streaming/capture dependencies are blockers that must be addressed in a separate working branch and validated by CI before any app route is connected.
+
+## Isolated Creator Studio copy CI and dependency audit — 2026-12-07
+
+- Isolated branch: `audit/creator-studio-isolated-copy`.
+- TypeScript check on copy-fix commit `7248bd14cc186ae863d97a97e980e1d079ec4805`: PASS (GitHub Actions run `47699715295`).
+- Re-run after adding isolated-branch dependency audit trigger, commit `acba67bb6e15e45e389fff7aff7eb0bde52c3208`: TypeScript PASS (run `47699954689`).
+- Dependency audit workflow completed (run `47699954696`; report artifact ID `16008248569`).
+- npm audit result for the host MEEi dependency graph: 27 advisories total — 21 moderate, 6 high, 0 critical. Direct affected dependencies reported include `@config-plugins/react-native-webrtc`, `babel-preset-expo`, `expo`, `expo-router`, `react-native`, and `react-native-reanimated`; remaining reported packages are transitive dependencies including `postcss`, `query-string`, `image-size`, `tar`, `glob`, and `minimatch`.
+- The isolated Creator Studio source imports only existing host dependencies (`react`, `react-native`, `react-native-safe-area-context`, `@expo/vector-icons`) plus its own relative modules. No new runtime dependency was introduced by this source copy.
+- The audit job is a report generator and exits successfully even when advisories exist. A green workflow does NOT mean the dependency tree is vulnerability-free.
+- No `npm audit fix`, forced upgrades, Expo/RN version changes, lockfile replacement, or production changes were made. Remediation requires a separate SDK 54-compatible dependency-by-dependency plan and full native/CI regression; do not blindly accept the audit tool's suggested major-version upgrades.
+- CI validates TypeScript only. It does not establish that the copied preview UI has been rendered or tested on Android, and the preview app remains unmounted from the active MEEi app.
