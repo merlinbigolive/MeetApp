@@ -224,3 +224,36 @@ These are source inspections, not an executed TypeScript check or runtime test. 
 Compared GitHub blob hashes between the original integration-copy commit `5f0a1162f37fd6bf46b2394a63d1902e99cd8943` and the current feature branch. All seven copied Creator Center screen files have identical blob hashes, including `PremiumEligibilityScreen.tsx`; the original `KpiMetricTile.tsx` component also has an identical blob hash. The compatibility adapter is separate from the original component.
 
 The latest Supabase table check was metadata-only. It did not select creator/user rows or inspect profile media objects. It found no Creator Center-specific Beans, salary, withdrawal, or Premium-application table among the current application schemas. No database changes were made.
+
+
+## Live catalog and authenticated-route recheck (2026-12-06)
+
+### Live Supabase catalog evidence
+
+A read-only query of the linked production project's current table catalog found 25 base tables across `public` and `creator_private` schemas, with **no tables in `creator_private`**. The visible public table inventory includes `live_sessions`, `subscriptions`, `profiles`, social/feed tables, messaging, and moderation tables, but no authoritative Beans ledger, creator salary statement, withdrawal ledger, creator entitlement ledger, or referral commission ledger.
+
+This confirms that the Creator Center accounting schema in the repository is still a proposal and has not been deployed to the linked production project. The absence of those tables means the app must not derive or display real balances, salary or referral commission from unrelated profile, subscription, or Live discovery tables.
+
+### Authenticated route source recheck
+
+The active branch's copied `CreatorCenterNavigator` defaults to `unavailableCreatorCenterService`. It requires an authenticated creator navigation identity, rejects any snapshot marked `isDemoPreview`, and renders a safe unavailable state when no real snapshot is returned. The adapter's unavailable implementation throws for snapshot retrieval and explicitly rejects Premium application submission; the demo adapter is separate and is not the authenticated route default.
+
+The authenticated creator ID passed by navigation is documented as context only, not an authorization credential. A future production service must derive the actor from the verified Supabase session and enforce own-record access server-side.
+
+### Referral and earnings accounting boundary
+
+The newly discussed direct-host referral commission model is not yet an implemented accounting policy or ledger. Before it can be calculated, the business rules must be versioned and resolved for:
+- the exact host gift settlement amount and the host's creator share;
+- the MEEi platform share used as the referral commission base (current proposal: commission is a percentage of MEEi's 50% share, not total gift value);
+- direct referral attribution at host onboarding, immutable referrer ownership, and prevention of self-referral/reattribution;
+- target tiers, including whether each percentage applies to the entire monthly eligible platform share or only the marginal band;
+- monthly cycle, reversals/refunds, eligibility exclusions, caps, rounding, payout hold, and country/tax treatment.
+
+The current suggested bands (10%, 12%, 15%, 20%) are a product proposal only. They must not be treated as final executable rates until the founder approves the exact tier boundaries and calculation method. Sender Beans rewards and Beans-to-currency conversion remain deferred and are not part of this phase.
+
+### Verification and non-actions
+
+- The live catalog query was SELECT-only. No production DDL/DML, schema, grants, RLS, functions, data, or settings were changed.
+- The source recheck did not modify the original Creator Center UI or its preserved backup repository.
+- No Creator Center financial data service, salary engine, referral commission engine, withdrawal execution, or payment integration is claimed complete.
+- CI checks passed for the current branch commit at the time of this recheck, but this does not replace local database tests, two-account authorization tests, or Android device/release verification.
