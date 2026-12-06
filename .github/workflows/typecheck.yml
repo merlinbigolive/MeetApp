@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - feature/meei-product-v6-profile-integration
+      - feature/meei-profile-studio-entry
   pull_request:
     branches:
       - main
       - fix/meei-opening-production-polish
+      - feature/meei-profile-studio-entry
   workflow_dispatch:
 
 concurrency:
