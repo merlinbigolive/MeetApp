@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+
 export type CreatorScreenId =
   | 'HOME'
   | 'BEANS_HISTORY'
@@ -12,6 +14,8 @@ export type RecordStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
 export type SubscriptionTier = 'FREE' | 'VIP' | 'SVIP';
 
 export interface CreatorAccountSummary {
+  /** Internal authenticated user id; omitted in the isolated demo preview. */
+  id?: string;
   publicUserId: string;
   countryCode: string;
   name: string;
@@ -119,8 +123,11 @@ export interface CreatorBenefitItem {
   title: string;
   description: string;
   icon: string;
+  /** Compatibility aliases consumed by the supplied Creator Center screen. */
+  iconName: keyof typeof Ionicons.glyphMap;
   unlocked: boolean;
   requirement: string;
+  requirementLabel: string;
 }
 
 export interface SubscriptionAndBenefitsInfo {
@@ -150,5 +157,19 @@ export interface PremiumApplicationRequest {
 export interface PremiumApplicationSubmissionResult {
   queued: boolean;
   ticketReference: string;
+  message: string;
+}
+
+/** Backward-compatible payload/result contract used by the supplied Premium screen. */
+export interface PremiumApplicationPayload {
+  creatorId?: string;
+  publicUserId: string;
+  preferredCategory: string;
+  contactNote?: string;
+}
+
+export interface PremiumApplicationResult {
+  acceptedForReview: boolean;
+  referenceTicketId: string;
   message: string;
 }
