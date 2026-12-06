@@ -413,3 +413,37 @@ Creator Studio is **audited at source/document level only** and is **not ready t
 - The Profile-level Creator Studio entry is a separate future item, preferably adjacent to the existing Creator Center entry in the Profile-level Settings/navigation area, not inside Creator Center.
 - PR #40 remains Draft/Open/Unmerged. Do not merge without the user's explicit authorization.
 - No production Supabase schema, RLS, grants, data, storage, payments, or payouts were changed by this audit.
+
+
+## Isolated Creator Studio integration-copy compatibility audit — 2026-12-07
+
+This is a read-only comparison of the original `merlinbigolive/STUDIO` `main` snapshot and the active MEEi integration branch. The original STUDIO repository remains untouched.
+
+### Confirmed source-layout and dependency blockers
+
+- The original kit's `package.json` declares Expo SDK 54, React 19.1.0, React Native 0.81.5, Reanimated ~4.1.0, safe-area-context ~5.0.0, and Worklets 0.5.1.
+- The kit package does **not** declare `@livekit/react-native`, `livekit-client`, `expo-camera`, or an equivalent camera/microphone capture permission dependency. It is a UI preview, not a configured broadcast client.
+- The root `App.tsx` imports `./src/navigation/CreatorStudioNavigator`, but the checked-in navigator is at repository root.
+- `CreatorStudioNavigator.tsx` imports `../theme/creatorStudioTheme`, `../types/creatorStudio`, `../screens/StudioHomeAndSetupsScreen`, and `../screens/FullScreenLiveAndPunishmentScreen`; the actual source files are at repository root.
+- `StudioHomeAndSetupsScreen.tsx` imports demo data, theme, types and primitives from nested `../data`, `../theme`, `../types`, and `../components` paths, but those files are also at root in the original repository snapshot.
+- `FullScreenLiveAndPunishmentScreen.tsx`, `StudioPrimitives.tsx`, and `ViewerProfileAndManageModals.tsx` likewise rely on the README-described nested layout that is absent from the actual Git tree.
+- The preview navigator exposes the UI-state simulator and demo defaults; these must not be exposed in the production composition. The private room's fixed sample code and demo identities/counts must never be used as live service data.
+
+### Safe isolated-copy plan (not yet created)
+
+1. Create a dedicated working branch from the verified MEEi integration branch head; do not modify the existing feature branch or PR #40.
+2. Copy the original Studio files into a clearly isolated `src/creator-studio-kit/` subtree, recording the exact upstream commit and per-file blob hashes.
+3. Normalize import paths only in the copied files. Keep the upstream `STUDIO` repository and source files unchanged.
+4. First prove the copied UI compiles against the host MEEi Expo dependency set. Do not add or upgrade packages blindly; inspect the host lockfile and native Expo compatibility before any dependency change.
+5. Separate the UI kit from production services through typed adapter interfaces. Demo data, preview simulator controls, hard-coded invite codes and local-only moderation/chat must be excluded from the production composition.
+6. Do not wire the Go Live route or issue LiveKit credentials during this compatibility stage. Creator eligibility, scoped admin authorization, start/activate checks, lifecycle cleanup and security tests remain hard release gates.
+7. Compare copied visual source and theme tokens against upstream hashes and run UI regression checks to prove the approved Dark Espresso + Gold appearance is unchanged.
+
+### Host app compatibility boundary
+
+- The host MEEi app already contains the existing LiveKit lifecycle in `LiveBroadcastModal.tsx` and `supabase/functions/livekit-control`. The integration copy must adapt to those existing contracts only after they are mapped and secured; it must not create a second broadcast lifecycle.
+- A UI-only compile check cannot prove camera permission behavior, LiveKit publishing, viewer playback, reconnect, moderation, PK, audio-room or private-room security.
+- The host dependency graph and native build configuration must be checked before selecting the exact SDK versions or adding any native modules.
+- The original Creator Studio UI design and Creator Center UI remain frozen. No UI redesign, Creator Center edits, production database change, Edge Function deployment, APK build, or PR merge is part of this compatibility audit.
+
+**Current result:** isolated-copy implementation is not yet started. The confirmed path mismatch and missing streaming/capture dependencies are blockers that must be addressed in a separate working branch and validated by CI before any app route is connected.
