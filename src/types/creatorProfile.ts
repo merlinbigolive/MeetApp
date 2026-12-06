@@ -24,7 +24,6 @@ export type SocialPlatformId =
   | 'instagram'
   | 'tiktok'
   | 'youtube'
-  | 'pinterest'
   | 'x'
   | 'email';
 
@@ -38,7 +37,6 @@ export interface SocialLinkItem {
     | 'logo-instagram'
     | 'logo-tiktok'
     | 'logo-youtube'
-    | 'logo-pinterest'
     | 'logo-twitter'
     | 'mail-outline';
   enabled: boolean;
