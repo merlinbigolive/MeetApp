@@ -226,3 +226,24 @@ This pass adds evidence but does not claim the full account-deletion/admin inven
 4. Do not issue the final column UPDATE ACL until `updated_at` is removed from both client update payloads, a trusted timestamp mechanism is designed, and the app save/country fallback paths are regression-tested. No source change has been made.
 5. Treat the Stage B TRUNCATE revoke as a candidate only; no disposable database is currently confirmed available, and no production grant has been changed.
 
+
+
+### Read-only follow-up: foreign-key deletion impact and exact-branch function review (2026-12-06)
+
+This pass used read-only live schema inspection and exact feature-branch file fetches. No database or application changes were made.
+
+- The live foreign-key graph returned 28 constraints referencing public.profiles(id) across public tables and one private-schema table.
+- 26 constraints use ON DELETE CASCADE; two reviewer/actor reference constraints use ON DELETE SET NULL (post_reports.reviewed_by and live_pk_battles.ended_by). Cascading references include posts, profile media, follows, subscriptions, comments, likes, reactions, saved posts, post views, blocks, Live sessions/chat/moderation records, PK battle records, and private creator boost records.
+- This makes account deletion a high-impact lifecycle operation. A profile deletion can remove substantial user-generated and relationship data through cascades; the retention implications for moderation/audit history must be explicitly reviewed. Do not infer that the current FK graph is a complete account-deletion policy.
+- Exact feature-branch fetches succeeded for App.tsx, meei-contact-discovery/index.ts, livekit-control/index.ts, and send-message-push/index.ts. No direct profiles.delete(), auth.admin.deleteUser(), or profile-deletion callsite was found in those inspected files. send-message-push deletes invalid push-token rows only; that is not profile deletion.
+- The inspected Edge Functions use the service/admin client to read profiles in contact discovery and Live privacy checks. Live moderation uses dedicated RPCs and moderation tables; it does not demonstrate a need for client roles to delete profile rows.
+- A live source-pattern scan of non-system database functions that reference profiles found no direct profile-table INSERT, UPDATE, DELETE, or TRUNCATE statement in the returned function sources. Several SECURITY DEFINER functions read profiles for visibility and authorization. This scan cannot exclude indirect calls, dynamic SQL, Auth hooks, Dashboard/admin operations, or external services.
+- The live FK results are evidence of cascade effects, not proof of the intended 30-day account-deletion lifecycle. The product's soft-delete/retention window, restore window, legal holds, storage-object cleanup, and final Auth-user deletion sequence remain unverified.
+
+### Updated lifecycle decision
+
+- Keep client DELETE unchanged for now; do not revoke or grant it as part of the first patch.
+- Before any account deletion implementation or DELETE privilege change, map the intended deletion lifecycle end-to-end: request/confirmation, grace period, cancellation/restore, server-side authorization, Auth user deletion, profile FK cascades, Storage object cleanup, and audit/retention exceptions.
+- Specifically review whether moderation/report audit rows should survive account deletion rather than being removed by CASCADE. If they must survive, design a privacy-preserving retained actor reference before changing any FK.
+- Do not treat the absence of a direct delete call in the inspected app files as proof that no legitimate deletion workflow exists.
+- No production DDL/DML, grants, policies, triggers, Auth settings, app source, PR merge, or deployment occurred in this pass.
