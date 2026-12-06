@@ -2,7 +2,7 @@ name: Build MEEi Android APK (GitHub Runner)
 
 on:
   push:
-    branches: [main, feature/meei-profile-studio-entry]
+    branches: [main, feature/meei-profile-studio-entry, feature/meei-product-profile-v6-replacement]
   pull_request:
     branches: [main, feature/meei-product-v6-profile-integration]
   workflow_dispatch:

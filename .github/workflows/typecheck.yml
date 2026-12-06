@@ -6,6 +6,7 @@ on:
       - main
       - feature/meei-product-v6-profile-integration
       - feature/meei-profile-studio-entry
+      - feature/meei-product-profile-v6-replacement
   pull_request:
     branches:
       - main
