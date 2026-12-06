@@ -104,6 +104,18 @@ create table creator_private.premium_applications (
 create index premium_applications_creator_submitted_idx
   on creator_private.premium_applications (creator_id, submitted_at desc);
 
+create table creator_private.premium_application_events (
+  id uuid primary key default gen_random_uuid(),
+  application_id uuid not null references creator_private.premium_applications(id) on delete restrict,
+  actor_user_id uuid references auth.users(id) on delete restrict,
+  from_status text,
+  to_status text not null check (to_status in ('submitted','under_review','approved','rejected','withdrawn')),
+  reason text,
+  created_at timestamptz not null default now()
+);
+create index premium_application_events_application_created_idx
+  on creator_private.premium_application_events (application_id, created_at desc);
+
 create table creator_private.creator_entitlements (
   id uuid primary key default gen_random_uuid(),
   creator_id uuid not null references auth.users(id) on delete restrict,
@@ -154,6 +166,44 @@ alter table creator_private.admin_audit_events enable row level security;
 -- that derive creator_id from auth.uid(), mask payout data, and validate role scope.
 revoke all on all tables in schema creator_private from public, anon, authenticated;
 revoke all on all sequences in schema creator_private from public, anon, authenticated;
+grant select, insert, update, delete on all tables in schema creator_private to service_role;
+
+-- Append-only evidence tables: corrections/reviews are new rows/events, never edits.
+create or replace function creator_private.reject_immutable_row_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, creator_private
+as $
+begin
+  raise exception 'This Creator Center record is immutable; append a correction or event instead.'
+    using errcode = '55000';
+end;
+$;
+
+create trigger beans_ledger_immutable
+  before update or delete on creator_private.beans_ledger
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger live_qualification_immutable
+  before update or delete on creator_private.live_qualification
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger salary_statements_immutable
+  before update or delete on creator_private.salary_statements
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger withdrawal_events_immutable
+  before update or delete on creator_private.withdrawal_events
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger premium_applications_immutable
+  before update or delete on creator_private.premium_applications
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger premium_application_events_immutable
+  before update or delete on creator_private.premium_application_events
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger creator_entitlements_immutable
+  before update or delete on creator_private.creator_entitlements
+  for each row execute function creator_private.reject_immutable_row_mutation();
+create trigger admin_audit_events_immutable
+  before update or delete on creator_private.admin_audit_events
+  for each row execute function creator_private.reject_immutable_row_mutation();
 
 commit;
 
