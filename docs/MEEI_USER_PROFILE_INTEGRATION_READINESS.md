@@ -56,3 +56,19 @@ Do not add social fields to the client query/save payload until the schema and c
 
 The PR #40 body contains a separate PRODUCT v6 social set/order (Instagram, TikTok, YouTube, Facebook, X, Email) and explicitly excludes Snapchat. The user's latest direct instruction for the standard User Profile is Facebook, Instagram, Snapchat, YouTube, TikTok, X, with Email excluded. Keep these scopes separate: do not alter the frozen PRODUCT v6 / Creator Center kit; apply the user's six-link set only to the standard User Profile once its active integration is approved.
 
+
+## Active-route integration map — follow-up audit
+
+- The active self-profile and public-profile views are both rendered inline in `App.tsx`; the self-profile branch is around the existing profile media/header section, while the public-profile branch is a separate selected-profile view. A future integration must handle both modes explicitly rather than routing every visitor through an owner-only screen.
+- Existing owner actions include Edit Profile, avatar/cover/post media selection and removal, profile settings, blocked accounts, legal/policies, and Creator Center entry. Keep these handlers and their current authorization assumptions intact while replacing only the presentation pieces that are explicitly approved.
+- Existing cover media is managed through `profile_media` and the `usay-media` storage bucket. Keep the current three-position limit and existing signed-URL/storage flow; do not migrate or rewrite media objects as part of a UI integration.
+- Existing published content is loaded into separate own-profile and other-profile collections. Both views currently expose POSTS/VIDEOS controls and use horizontal `PublishedPostTile` lists. A future standard-profile renderer must preserve correct owner/public data source selection and must not silently turn static thumbnails into playable video claims.
+- Follow and chat operations already have app-level handlers in `App.tsx`; wire profile buttons to those verified handlers rather than using the prototype's optimistic local-only toggle or placeholder alert actions.
+- The profile Settings action currently opens a native action sheet with message notification sound, appearance, Creator Center, Blocked Accounts, Policies & Terms, and Sign out. Preserve this native settings presentation and existing items. The Sign out action now asks for confirmation before calling Supabase Auth `signOut()` and reports errors. Do not duplicate it in Creator Center or add a new navigation tab.
+- The standalone `UserProfileScreen.tsx` remains disconnected from the active route. It must not be treated as a completed replacement: it lacks integration with the existing editor/media/settings flows, real follow/chat handlers, playable video presentation, and authoritative Beans/Diamonds/Public ID data.
+- Safe integration boundary: first build a typed, read-only view-model adapter from the already-loaded profile/media/post/follow state; then wire existing app callbacks. Do not add social URL reads/writes, public-ID mutations, new RLS, or financial balance queries until their backend contracts are approved and tested.
+
+## Logout confirmation follow-up
+
+- Commit `67ffdf987008fd5f852973f65255931085d1f34d` updates the existing Profile Settings action sheet's Sign out item with a confirmation prompt, Cancel action, Supabase sign-out error handling, and a safe unavailable-auth message.
+- The commit is branch-only. It has not been merged and no Android/device test or successful CI run was established for this specific commit at audit time.
