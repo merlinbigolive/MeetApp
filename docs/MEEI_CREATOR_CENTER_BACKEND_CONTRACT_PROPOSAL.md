@@ -158,7 +158,7 @@ VIP/SVIP and verification are independent server-issued entitlements. A Premium 
 
 The React Native client should receive one typed snapshot through an injected service interface. The same authenticated service instance must be used by every Creator Center screen, including Premium application submission.
 
-Important source-level finding: the current copied `PremiumEligibilityScreen.tsx` imports `defaultCreatorCenterService` directly instead of receiving the Navigator's injected `service`. Therefore a future production adapter cannot safely be considered fully wired until this service-injection path is resolved. Preserve the supplied screen's visual output; do not silently route Premium submissions to the demo adapter.
+Service-injection status: the original copied `PremiumEligibilityScreen.tsx` still imports the stable `defaultCreatorCenterService` proxy, preserving its source and visual output. The hardened Navigator configures that proxy to delegate to the same injected service used for snapshot reads. This resolves the earlier bypass risk at the integration layer. The injected service is currently fail-closed/unavailable by default; a production authenticated Supabase adapter still needs to be implemented and tested before Premium submission can be enabled.
 
 Production route behavior:
 - Never default an authenticated user to a hard-coded demo creator ID.
