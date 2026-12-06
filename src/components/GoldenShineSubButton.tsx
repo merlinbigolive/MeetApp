@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, {
   Easing,
   interpolate,
@@ -80,11 +80,11 @@ export const GoldenShineSubButton: React.FC<GoldenShineSubButtonProps> = ({
         </Animated.View>
 
         <View style={styles.contentRow}>
-          <Ionicons
-            name={tier === 'FREE' ? 'sparkles' : 'crown'}
-            size={11}
-            color="#261704"
-          />
+          {tier === 'FREE' ? (
+            <Ionicons name="sparkles" size={11} color="#261704" />
+          ) : (
+            <MaterialCommunityIcons name="crown" size={11} color="#261704" />
+          )}
           <Text numberOfLines={1} style={styles.buttonText}>
             {displayLabel}
           </Text>
