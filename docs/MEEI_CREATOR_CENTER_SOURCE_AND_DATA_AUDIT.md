@@ -181,3 +181,39 @@ This compatibility section supersedes the earlier list items describing the scre
 A focused review of the Premium application screen found that `PremiumEligibilityScreen.tsx` imports and calls `defaultCreatorCenterService` directly. It does not consume the `service` instance injected into `CreatorCenterNavigator`. Therefore, even after a future authenticated read adapter is supplied to the navigator, the Premium application action would still bypass that injected service and call the demo adapter.
 
 This is not a production-ready application submission path. Before enabling Premium applications, resolve the service-injection contract without changing the screen's visible design or labels, and test that the authenticated creator identity is derived server-side. Until then, Premium submission remains disabled for production and preview-only behavior must not be represented as a real Admin submission.
+
+
+## Authenticated-route fail-closed hardening (2026-12-06)
+
+A security review found that the Profile passed a real `currentUserId` to Creator Center, but the Navigator defaulted to a hard-coded demo creator ID and the demo adapter. That could show placeholder creator balances and salary data inside an authenticated app route. This has now been corrected in the copied integration layer.
+
+- Removed the Navigator's hard-coded demo creator ID default.
+- The Navigator now defaults to `UnavailableCreatorCenterService`, not the demo adapter.
+- Missing authenticated identity fails closed.
+- Any snapshot marked `isDemoPreview` is rejected by the authenticated Navigator and is never rendered as a creator's real account.
+- Loading errors render a safe unavailable message; there is no silent demo fallback.
+- The original Premium screen imports a stable `defaultCreatorCenterService` proxy. The Navigator now points that proxy at its injected service so a future authenticated adapter is shared for snapshot reads and Premium application submission.
+- Demo adapter application submission now always returns `acceptedForReview: false`, an empty reference, and an explicit message that no application was sent to Admin.
+- The original `PremiumEligibilityScreen.tsx` and all seven original UI screen files were not edited in this hardening pass. The original visual design and copy remain unchanged.
+
+Relevant commits:
+- `c8da4d7a14c3efe6e072f3335fbb7f73533bd9d2` — fail-closed adapter and demo submission rejection.
+- `a4ed0f45fd3032e4387e0826a0655ff966f5bd69` — authenticated Navigator blocks demo snapshots and wires service proxy.
+- `aad4b8e5f8732428ae1d7c7354b65c3b2e431103` — remove unused import.
+
+### Current Supabase read-only recheck
+
+The linked project was inspected read-only. Current application tables include `public.profiles`, `public.subscriptions`, and `public.live_sessions`, but no verified Creator Center Beans ledger, monthly salary statement ledger, withdrawal history, Premium application, or creator VIP/SVIP entitlement data source was found. The `live_sessions` presence table and general subscription records are not sufficient substitutes for those authoritative domains.
+
+No rows, profile/media objects, policies, schema, migrations, or production data were changed. Security and performance advisor results also contain findings elsewhere in the wider app; they were not modified as part of this focused Creator Center task.
+
+### Verification boundary
+
+Source-level checks confirmed:
+- no hard-coded demo creator ID remains in the Navigator;
+- authenticated route rejects snapshots marked demo;
+- default service is unavailable/fail-closed rather than demo;
+- demo Premium submission cannot report success;
+- the original Premium screen still calls the stable proxy and was not edited.
+
+These are source inspections, not an executed TypeScript check or runtime test. No successful TypeScript, automated test, Android export/build, or APK artifact is claimed. GitHub Actions returned no workflow runs for the current branch commits.
