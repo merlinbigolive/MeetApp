@@ -4,9 +4,10 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import {
   Alert, Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Platform, Share,
-  Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, PanResponder
+  Text, TextInput, View, useWindowDimensions, useColorScheme, Animated, Easing, PanResponder
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
@@ -15,8 +16,9 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
 import LiveBroadcastModal from './LiveBroadcastModal';
+import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 
-type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string };
+type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; position?: number };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
 type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
@@ -196,6 +198,7 @@ export default function App() {
     void AsyncStorage.setItem('@meei/appearance_mode', mode).catch(error => console.warn('Appearance preference could not be saved:', error));
   };
   const [tab, setTab] = useState<Tab>('Profile');
+  const [creatorCenterVisible, setCreatorCenterVisible] = useState(false);
   const [profileContentTab, setProfileContentTab] = useState<'POSTS' | 'VIDEOS'>('POSTS');
   const [createMenuVisible, setCreateMenuVisible] = useState(false);
   const [legalVisible, setLegalVisible] = useState(false);
@@ -205,10 +208,10 @@ export default function App() {
   const [unblockingUserId, setUnblockingUserId] = useState<string | null>(null);
   const [liveStudioVisible, setLiveStudioVisible] = useState(false);
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
-  const [name, setName] = useState('MEEi User');
-  const [username, setUsername] = useState('your_username');
-  const [bio, setBio] = useState('Creating connections, sharing ideas and meeting amazing people.');
-  const [website, setWebsite] = useState('https://example.com');
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [bio, setBio] = useState('');
+  const [website, setWebsite] = useState('');
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -216,8 +219,11 @@ export default function App() {
   const [businessDescription, setBusinessDescription] = useState('');
   const [activity, setActivity] = useState('Available');
   const [avatar, setAvatar] = useState<Media | null>(null);
+  const [mainProfileLiveActive, setMainProfileLiveActive] = useState(false);
+  const liveRingRotation = useRef(new Animated.Value(0)).current;
   const [covers, setCovers] = useState<Media[]>([]);
   const [posts, setPosts] = useState<Media[]>([]);
+  const mediaUploadBusyRef = useRef(false);
   const [followingCount, setFollowingCount] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [likesCount, setLikesCount] = useState(0);
@@ -438,6 +444,66 @@ export default function App() {
   const { width } = useWindowDimensions();
 
   useEffect(() => {
+    if (!supabase || !currentUserId) {
+      setMainProfileLiveActive(false);
+      return;
+    }
+    let active = true;
+    let refreshVersion = 0;
+    const refreshOwnLiveStatus = async () => {
+      const version = ++refreshVersion;
+      const { data, error } = await supabase!.rpc('get_live_creators', { country_filter: null });
+      // Ignore stale responses if a newer Realtime/heartbeat refresh has started.
+      if (!active || version !== refreshVersion) return;
+      if (error) {
+        setMainProfileLiveActive(false);
+        console.warn('Main profile live status could not be verified:', error.message);
+        return;
+      }
+      const rows = (data || []) as LiveCreator[];
+      setMainProfileLiveActive(rows.some(row => row.user_id === currentUserId));
+    };
+    void refreshOwnLiveStatus();
+    // Recheck periodically as a heartbeat can expire without producing a
+    // visible Realtime event under the active-session-only RLS policy.
+    const heartbeatRefresh = setInterval(() => {
+      void refreshOwnLiveStatus();
+    }, 30_000);
+    const channel = supabase.channel('meei-main-profile-live-ring-' + currentUserId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions', filter: 'user_id=eq.' + currentUserId }, () => {
+        void refreshOwnLiveStatus();
+      })
+      .subscribe();
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const nextUserId = session?.user.id || '';
+      if (nextUserId !== currentUserId) {
+        setMainProfileLiveActive(false);
+        setCurrentUserId(nextUserId);
+      }
+    });
+    return () => {
+      active = false;
+      clearInterval(heartbeatRefresh);
+      authListener.subscription.unsubscribe();
+      void supabase?.removeChannel(channel);
+    };
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (!mainProfileLiveActive || !avatar) {
+      liveRingRotation.stopAnimation();
+      liveRingRotation.setValue(0);
+      return;
+    }
+    const animation = Animated.loop(Animated.timing(liveRingRotation, {
+      toValue: 1, duration: 6200, easing: Easing.linear, useNativeDriver: true,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [mainProfileLiveActive, avatar, liveRingRotation]);
+
+  useEffect(() => {
     let active = true;
     const loadCloudProfile = async () => {
       if (!supabase) return;
@@ -451,8 +517,8 @@ export default function App() {
         .eq('id', userId)
         .maybeSingle();
       if (!active || error || !data) return;
-      setName(data.display_name || 'MEEi User');
-      setUsername(data.username || 'your_username');
+      setName(data.display_name || '');
+      setUsername(data.username || '');
       setBio(data.bio || '');
       setWebsite(data.website_url || '');
       setOccupation(data.profession_category || '');
@@ -515,6 +581,7 @@ export default function App() {
             type: row.media_type,
             name: row.original_name || undefined,
             storagePath: row.storage_path,
+            position: row.position,
           } as Media,
         };
       }));
@@ -1619,8 +1686,8 @@ export default function App() {
   };
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number) => {
-    if (kind === 'cover' && covers.length >= 4 && index === undefined) {
-      Alert.alert('Cover gallery full', 'You can add up to 4 cover photos/videos.');
+    if (kind === 'cover' && covers.length >= 3 && index === undefined) {
+      Alert.alert('Cover gallery full', 'You can add up to 3 cover photos/videos.');
       return;
     }
     if (kind === 'post' && posts.length >= 3 && index === undefined) {
@@ -1657,6 +1724,28 @@ export default function App() {
       Alert.alert('Sign in required', 'Please sign in before uploading profile media.');
       return;
     }
+    const indexedMedia = index === undefined ? undefined : (kind === 'cover' ? covers[index] : kind === 'post' ? posts[index] : undefined);
+    let position = kind === 'avatar' ? 0 : (indexedMedia?.position ?? index ?? (kind === 'cover' ? covers.length : posts.length));
+    if ((kind === 'cover' || kind === 'post') && index === undefined) {
+      const { data: existingRows, error: existingRowsError } = await client.from('profile_media')
+        .select('position').eq('user_id', userId).eq('kind', kind);
+      if (existingRowsError) {
+        Alert.alert('Could not check media gallery', existingRowsError.message);
+        return;
+      }
+      const occupiedPositions = new Set((existingRows || []).map(row => Number(row.position)));
+      const availablePosition = [0, 1, 2].find(candidate => !occupiedPositions.has(candidate));
+      if (availablePosition === undefined) {
+        Alert.alert('Gallery full', `Your account already has 3 saved ${kind} items. Existing media has been left untouched.`);
+        return;
+      }
+      position = availablePosition;
+    }
+    if (mediaUploadBusyRef.current) {
+      Alert.alert('Upload in progress', 'Please wait for the current profile media upload to finish.');
+      return;
+    }
+    mediaUploadBusyRef.current = true;
     try {
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
@@ -1670,9 +1759,20 @@ export default function App() {
       });
       if (uploadError) throw uploadError;
 
-      const position = kind === 'avatar' ? 0 : (index ?? (kind === 'cover' ? covers.length : posts.length));
-      const { data: previous } = await client.from('profile_media')
+      // Create the preview URL before changing the database row. If signing fails,
+      // the new object is cleaned up and the existing profile media remains intact.
+      const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
+      if (signedError || !signed?.signedUrl) {
+        await client.storage.from('usay-media').remove([storagePath]);
+        throw signedError || new Error('Could not create a media preview URL.');
+      }
+
+      const { data: previous, error: previousError } = await client.from('profile_media')
         .select('storage_path').eq('user_id', userId).eq('kind', kind).eq('position', position).maybeSingle();
+      if (previousError) {
+        await client.storage.from('usay-media').remove([storagePath]);
+        throw previousError;
+      }
       const { error: saveError } = await client.from('profile_media').upsert({
         user_id: userId,
         kind,
@@ -1686,20 +1786,20 @@ export default function App() {
         await client.storage.from('usay-media').remove([storagePath]);
         throw saveError;
       }
-      if (previous?.storage_path) await client.storage.from('usay-media').remove([previous.storage_path]);
-      const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
-      if (signedError || !signed?.signedUrl) throw signedError || new Error('Could not create a media preview URL.');
-      const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath };
+      if (previous?.storage_path && previous.storage_path !== storagePath) await client.storage.from('usay-media').remove([previous.storage_path]);
+      const media: Media = { uri: signed.signedUrl, type, name: a.fileName ?? undefined, size: a.fileSize ?? undefined, storagePath, position };
       if (kind === 'avatar') setAvatar(media);
-      if (kind === 'cover') setCovers(old => index === undefined
-        ? [...old, media].slice(0, 4)
-        : old.map((m, i) => i === index ? media : m));
-      if (kind === 'post') setPosts(old => index === undefined
-        ? [...old, media].slice(0, 3)
-        : old.map((m, i) => i === index ? media : m));
+      if (kind === 'cover') setCovers(old => (index === undefined
+        ? [...old, media]
+        : old.map((m, i) => i === index ? media : m)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).slice(0, 3));
+      if (kind === 'post') setPosts(old => (index === undefined
+        ? [...old, media]
+        : old.map((m, i) => i === index ? media : m)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).slice(0, 3));
       Alert.alert('Uploaded', 'Your media is now saved to your MEEi account.');
     } catch (error: any) {
       Alert.alert('Upload failed', error?.message || 'Please try again.');
+    } finally {
+      mediaUploadBusyRef.current = false;
     }
   };
 
@@ -1711,7 +1811,7 @@ export default function App() {
     const userId = authData.session?.user.id;
     if (!userId) return;
     const { error } = await client.from('profile_media').delete()
-      .eq('user_id', userId).eq('kind', kind).eq('position', index);
+      .eq('user_id', userId).eq('kind', kind).eq('position', media.position ?? index);
     if (error) {
       Alert.alert('Could not remove media', error.message);
       return;
@@ -1719,7 +1819,7 @@ export default function App() {
     if (media.storagePath) await client.storage.from('usay-media').remove([media.storagePath]);
     if (kind === 'cover') {
       const next = covers.filter((_, i) => i !== index);
-      setCovers(next);
+      setCovers(next.map((item, position) => ({ ...item, position })));
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         const { error: reorderError } = await client.from('profile_media')
@@ -1729,7 +1829,7 @@ export default function App() {
       }
     } else {
       const next = posts.filter((_, i) => i !== index);
-      setPosts(next);
+      setPosts(next.map((item, position) => ({ ...item, position })));
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         const { error: reorderError } = await client.from('profile_media')
@@ -1791,10 +1891,19 @@ export default function App() {
           <Pressable onPress={() => setEditing(true)} style={{ padding: 8 }}><Ionicons name="create-outline" size={21} color="#1D4ED8"/></Pressable>
         </View>
         {covers.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-          {covers.slice(0, 4).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
+          {covers.slice(0, 3).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
         </ScrollView> : <Pressable onPress={() => chooseMedia('cover')} style={{ height: screenWidth * 0.85, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Ionicons name="images-outline" size={34} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontWeight: '700' }}>Add profile media</Text></Pressable>}
         {covers.length > 0 && <Pressable onPress={() => chooseMedia('cover')} style={{ alignSelf: 'flex-end', marginTop: 8, marginRight: 16, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1, borderColor: '#1D4ED8', flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="camera-outline" size={14} color="#1D4ED8"/><Text style={{ color: '#1D4ED8', fontSize: 11, fontWeight: '800' }}>Add media</Text></Pressable>}
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }}>
+          {avatar && <Pressable onPress={() => chooseMedia('avatar')} accessibilityRole="button" accessibilityLabel="Change profile photo" style={{ width: 86, height: 86, borderRadius: 43, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 12, backgroundColor: '#FFFFFF' }}>
+            {mainProfileLiveActive && <Animated.View style={{ position: 'absolute', width: 90, height: 90, transform: [{ rotate: liveRingRotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+              <LinearGradient colors={['#FFF4C2', '#C58A16', '#FFF0A6', '#8A5A0A', '#F7D66B', '#FFF4C2']} locations={[0, 0.18, 0.36, 0.55, 0.78, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
+            </Animated.View>}
+            <View pointerEvents="none" style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, borderWidth: 2.5, borderColor: '#E5EDF4' }} />
+            <View style={{ width: 78, height: 78, borderRadius: 39, padding: 2.5, backgroundColor: '#FFFFFF' }}>
+              <Image source={{ uri: avatar.uri }} style={{ width: '100%', height: '100%', borderRadius: 37 }} />
+            </View>
+          </Pressable>}
           <Text style={{ color: '#0F172A', fontSize: 23, fontWeight: '900', textAlign: 'center' }}>{name}</Text>
           <Text style={{ color: '#1D4ED8', fontSize: 13, fontWeight: '700', marginTop: 5 }}>@{username.replace(/[@#]/g, '')}</Text>
           <Pressable onPress={() => chooseMedia('avatar')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, paddingVertical: 5, paddingHorizontal: 10 }}>
@@ -1830,10 +1939,27 @@ export default function App() {
                 { text: 'Light', onPress: () => setAppearanceMode('light') },
                 { text: 'Dark', onPress: () => setAppearanceMode('dark') },
               ]) },
+              { text: 'Creator Center', onPress: () => {
+                if (!currentUserId) { Alert.alert('Sign in required', 'Please sign in to open Creator Center.'); return; }
+                setCreatorCenterVisible(true);
+              } },
               { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
               { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
               { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
+                Alert.alert('Sign out of MEEi?', 'You can sign in again with your Google account.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Sign out', style: 'destructive', onPress: () => {
+                    if (!supabase) {
+                      Alert.alert('Sign out unavailable', 'MEEi authentication is not connected.');
+                      return;
+                    }
+                    void supabase.auth.signOut().then(({ error }) => {
+                      if (error) Alert.alert('Sign out failed', error.message);
+                    }).catch(error => {
+                      Alert.alert('Sign out failed', error instanceof Error ? error.message : 'Please try again.');
+                    });
+                  }},
+                ]);
               }},
               { text: 'Cancel', style: 'cancel' },
             ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
@@ -1887,7 +2013,7 @@ export default function App() {
           <Text style={{ color: '#0F172A', fontSize: 20, fontWeight: '900' }}>MEEi</Text><View style={{ width: 38 }}/>
         </View>
         {otherProfileMedia.covers.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-          {otherProfileMedia.covers.slice(0, 4).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setOtherCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
+          {otherProfileMedia.covers.slice(0, 3).map((item, index) => <Pressable key={item.storagePath || item.uri || String(index)} onPress={() => setOtherCoverExpanded(true)} style={{ width: screenWidth, height: screenWidth * 0.85, backgroundColor: '#F8FAFC', overflow: 'hidden' }}><CoverMediaSlide media={item}/></Pressable>)}
         </ScrollView> : <View style={{ height: screenWidth * 0.85, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="images-outline" size={32} color="#CBD5E1"/></View>}
         <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18 }}>
           <Text style={{ color: '#0F172A', fontSize: 23, fontWeight: '900', textAlign: 'center' }}>{selectedProfile.display_name}</Text>
@@ -2279,7 +2405,7 @@ export default function App() {
       <StatusBar barStyle="dark-content" backgroundColor={C.bg}/>
       <LiveBroadcastModal visible={liveStudioVisible} sessionId={liveJoinSessionId} creatorName={name} onClose={() => { setLiveStudioVisible(false); setLiveJoinSessionId(null); }} />
       <View style={{flex:1}}>
-        {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
+        {creatorCenterVisible ? <CreatorCenterNavigator authenticatedCreatorId={currentUserId} onExitCreatorCenter={() => setCreatorCenterVisible(false)} /> : selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
@@ -2287,7 +2413,7 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
+      {!creatorCenterVisible && <View style={s.nav}>
         {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
@@ -2303,7 +2429,7 @@ export default function App() {
           <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
           <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
         </Pressable>)}
-      </View>
+      </View>}
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>

@@ -40,6 +40,8 @@ type UserProfileScreenProps = {
   instagram?: string;
   snapchat?: string;
   youtube?: string;
+  tiktok?: string;
+  x?: string;
   media?: ProfileMedia[];
   posts?: ProfilePost[];
   videos?: ProfileVideo[];
@@ -69,14 +71,16 @@ const formatCount = (value: number = 0) => {
 };
 
 const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
-  name = 'User Name',
-  userId = '123456',
+  name = '',
+  userId = '',
   bio = '',
   website = '',
   facebook = '',
   instagram = '',
   snapchat = '',
   youtube = '',
+  tiktok = '',
+  x = '',
   media = [],
   posts = [],
   videos = [],
@@ -123,7 +127,7 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
             pagingEnabled
             showsHorizontalScrollIndicator={false}
           >
-            {media.slice(0, 4).map((item) => (
+            {media.slice(0, 3).map((item) => (
               <View
                 key={item.id}
                 style={[
@@ -146,7 +150,7 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
         {/* Profile information */}
         <View style={styles.profileInfo}>
           <Text style={styles.profileName}>{name}</Text>
-          <Text style={styles.userId}>ID : {userId}</Text>
+          {userId ? <Text style={styles.userId}>ID : {userId}</Text> : null}
 
           <View style={styles.actionRow}>
             <TouchableOpacity
@@ -189,12 +193,14 @@ const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
           {!!bio && <Text style={styles.bio}>{bio}</Text>}
           {!!website && <Text style={styles.website}>{website}</Text>}
 
-          {(facebook || instagram || snapchat || youtube) && (
+          {(facebook || instagram || snapchat || youtube || tiktok || x) && (
             <View style={styles.socialRow}>
               {!!facebook && <Text style={styles.socialText}>Facebook</Text>}
               {!!instagram && <Text style={styles.socialText}>Instagram</Text>}
               {!!snapchat && <Text style={styles.socialText}>Snapchat</Text>}
               {!!youtube && <Text style={styles.socialText}>YouTube</Text>}
+              {!!tiktok && <Text style={styles.socialText}>TikTok</Text>}
+              {!!x && <Text style={styles.socialText}>X</Text>}
             </View>
           )}
         </View>
