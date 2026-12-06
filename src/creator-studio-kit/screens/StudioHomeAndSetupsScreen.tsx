@@ -18,6 +18,7 @@ import {
   PAID_GIFTS,
   PK_CANDIDATES,
   PUNISHMENT_RULE_OPTIONS,
+  VIDEO_FILTERS,
 } from "../data/demoCreatorStudioData";
 import { studioTheme } from "../theme/creatorStudioTheme";
 import {
