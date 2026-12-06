@@ -217,3 +217,10 @@ Source-level checks confirmed:
 - the original Premium screen still calls the stable proxy and was not edited.
 
 These are source inspections, not an executed TypeScript check or runtime test. No successful TypeScript, automated test, Android export/build, or APK artifact is claimed. GitHub Actions returned no workflow runs for the current branch commits.
+
+
+### Preservation verification after hardening
+
+Compared GitHub blob hashes between the original integration-copy commit `5f0a1162f37fd6bf46b2394a63d1902e99cd8943` and the current feature branch. All seven copied Creator Center screen files have identical blob hashes, including `PremiumEligibilityScreen.tsx`; the original `KpiMetricTile.tsx` component also has an identical blob hash. The compatibility adapter is separate from the original component.
+
+The latest Supabase table check was metadata-only. It did not select creator/user rows or inspect profile media objects. It found no Creator Center-specific Beans, salary, withdrawal, or Premium-application table among the current application schemas. No database changes were made.
