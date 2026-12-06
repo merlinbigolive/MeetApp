@@ -181,3 +181,90 @@ Before production connection:
 9. Only after explicit approval, schedule production deployment and migration.
 
 Until these gates pass, Creator Center remains a connected navigation/preview integration, not a production earnings dashboard.
+
+## 8. Pre-live build blueprint (design only; not deployed)
+
+This section translates the logical domains above into an implementation sequence. Names below are proposed names, not existing production tables. They must be reviewed before any migration is created or applied.
+
+### Proposed data objects
+
+| Proposed object | Purpose | Write authority | Creator access |
+|---|---|---|---|
+| `creator_beans_ledger` | Immutable gift/Beans credits, debits and compensating corrections | Trusted gift-settlement service only | SELECT own rows |
+| `creator_live_qualification` | Server-calculated qualified minutes/days by creator, date and policy version | Trusted live-session processor only | SELECT own rows |
+| `creator_salary_statements` | One versioned monthly salary calculation and review/settlement lifecycle | Salary engine + authorized finance/admin service | SELECT own rows |
+| `creator_withdrawals` | Withdrawal requests and payout lifecycle history | Trusted withdrawal/admin/finance service | SELECT own rows |
+| `creator_premium_applications` | Application, review decision and timestamps | Creator submission endpoint + authorized reviewer | SELECT own rows; submit through endpoint |
+| `creator_entitlements` | Server-issued VIP/SVIP/benefit entitlements with validity | Trusted entitlement/payment/admin service | SELECT own rows |
+| `creator_program_policy_versions` | Versioned live qualification, salary and Premium criteria | Main Admin policy workflow only | No direct creator access |
+| `creator_admin_audit_events` | Append-only record of privileged actions and state transitions | Trusted server/admin service only | No direct creator access |
+
+The final physical schema may use a different naming/layout if review finds a safer fit with existing conventions. Do not create duplicate sources of truth if an existing authoritative subsystem is later identified.
+
+### Event-to-record lifecycle
+
+1. **Gift settlement:** A validated, settled gift event is consumed once using a unique source-event/idempotency key. The settlement service writes the corresponding Beans ledger entry. Failed, pending, reversed or refunded gifts must not be counted as settled earnings. Corrections are new compensating entries linked to the original entry.
+2. **Live qualification:** The server validates session ownership, start/end/heartbeat evidence, overlap, replay and anti-abuse rules. It writes qualified minutes and daily qualification under a specific policy version. Client-reported duration is never authoritative.
+3. **Monthly salary:** At the close of a configured cycle, the salary engine snapshots qualified activity and the applicable approved policy version. It creates a statement with a calculation breakdown and status. Admin review may approve/reject with a reason; settlement changes to PAID only after a verified finance reference is recorded. Recalculation creates a new version/revision and preserves the prior audit trail.
+4. **Withdrawal:** A withdrawal request is accepted only after server-side balance/eligibility checks. Each status transition is recorded with actor, timestamp and reason. A request is not considered paid merely because a client says it succeeded; a verified settlement reference is required. Payment-provider activation remains deferred.
+5. **Premium application:** The authenticated endpoint derives creator identity from the session, checks eligibility and duplicate pending applications inside one transaction, and stores the application. It returns a reference only after commit. Reviewer decisions are separately authorized and audited. Application approval does not itself grant VIP/SVIP or a verification badge.
+6. **Entitlements:** A separate trusted workflow grants, renews, suspends or expires entitlements. Profile badges and Creator Center benefit labels read this authoritative entitlement state; they never infer it from an application or client preference.
+
+### Cross-domain invariants
+
+- Beans gifts, Live salary, creator subscription revenue and withdrawals are distinct accounting domains. Never add them together as if they were one balance.
+- Every financial/event write has a unique idempotency key and a source reference.
+- Financial entries and audit events are append-only. Corrections use compensating events or explicit versioned revisions; no silent overwrites.
+- All amounts store integer minor units (for INR, paise) where currency is involved; display formatting happens in the app. Beans remain integer units.
+- Every calculated record stores the policy/version used, calculation timestamp and source references needed for reconciliation.
+- All timestamps are UTC in storage; the app formats them in the creator's selected locale/time zone.
+- Payout destinations are masked in creator-facing responses. Full bank/UPI details are never returned in the dashboard snapshot.
+- Creator identity is derived from the authenticated session on every endpoint. A client-supplied creator ID is never an authorization input.
+- Admin scope is checked on the server for every operation, including country scope. A generic or user-editable metadata claim is not sufficient authority.
+- No public client receives a service-role key or direct write grants to these objects.
+
+### RLS and API access matrix
+
+| Actor | Read creator's own records | Read another creator | Create/update financial or entitlement records | Review/approve |
+|---|---|---|---|---|
+| Unauthenticated visitor | No | No | No | No |
+| Authenticated creator | Own rows only | No | No direct writes | No |
+| Country Admin | Only within approved country scope through protected admin workflow | No outside scope | Through audited server workflow only | Within approved country scope |
+| Main Admin | Through protected admin workflow | As permitted by explicit global role | Through audited server workflow only | Global scope |
+| Trusted backend service | Only the records required for its narrowly scoped task | Only as required by that task | Only its assigned domain | Only if explicitly assigned |
+
+For exposed tables, enable RLS and grant only the minimum required privileges. Creator-facing views, if any, must not bypass RLS; prefer a carefully scoped authenticated RPC/service contract. Any privileged database function requires a separate security review of its schema, execution grants, search_path, auth checks and audit behavior before deployment.
+
+### Minimum automated test matrix
+
+- Creator A cannot read Creator B's Beans, Live qualification, salary, withdrawal, application or entitlement records by changing IDs or query filters.
+- Unauthenticated requests are denied.
+- A creator cannot INSERT/UPDATE/DELETE ledger, salary, qualification, withdrawal status, entitlement or review records through the Data API.
+- Forged user metadata and stale/untrusted role claims do not grant admin access.
+- Country Admin cannot act outside their assigned country; a generic `admin` claim does not grant Main Admin scope.
+- Duplicate gift settlement, repeated Premium submission and replayed webhook/session events are idempotently rejected or safely deduplicated.
+- Reversed/refunded gifts do not remain counted as settled earnings.
+- Overlapping, impossible, stale-heartbeat and replayed Live intervals do not inflate qualified time.
+- Salary calculation is reproducible from stored source events and the exact policy version; unknown policy rows are not extrapolated.
+- A salary statement cannot become PAID without a verified finance settlement reference.
+- A Premium application cannot grant an entitlement or verification badge by itself.
+- Every privileged review, adjustment and state transition has an immutable audit event.
+- Creator-facing responses mask payout destinations and contain no other creator's private data.
+- Production Navigator rejects demo snapshots and uses the same authenticated service for snapshot reads and Premium submission.
+
+### Policy decisions intentionally left configurable
+
+Do not invent these values in code or SQL: complete Beans-to-salary target chart; minimum daily Live minutes; what counts as a qualified Live day/hour; eligible room types; gift reversal/refund treatment windows; monthly cycle timezone and close time; salary rounding; review deadlines; withdrawal minimum/fees/limits; Premium eligibility thresholds and application categories; VIP/SVIP benefit definitions and entitlement durations. The founder-approved policy must be versioned before the salary or eligibility engine is enabled.
+
+### Delivery sequence
+
+A. Finish this design review and resolve policy decisions.  
+B. Implement schema and server logic in a disposable/local test environment only.  
+C. Add deterministic unit tests plus RLS/IDOR/admin-scope integration tests.  
+D. Review advisors, grants, function privileges, audit completeness and migration diff.  
+E. Connect the typed authenticated adapter while preserving the original UI files byte-for-byte.  
+F. Run TypeScript, app tests, Expo export and Android release CI.  
+G. Obtain explicit founder approval for production migration/deployment.  
+H. Enable live recording only when the corresponding gift, Live, salary, withdrawal or Premium workflow is itself enabled and monitored.
+
+No schema, SQL, policy, production data, payout or payment changes were made by adding this design section.
