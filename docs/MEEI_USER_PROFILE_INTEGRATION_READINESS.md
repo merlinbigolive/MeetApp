@@ -82,3 +82,12 @@ The PR #40 body contains a separate PRODUCT v6 social set/order (Instagram, TikT
 - The active visitor screen's Follow action uses `toggleFollow`, which calls `request_profile_follow` for new requests and the existing `follows` relation to cancel an existing/pending relationship. The Message action should continue to use `openChat`, which checks the signed-in session and creates/reuses the conversation pair.
 - The current owner and visitor profile routes are distinct inline components (`Profile` and `OtherProfileScreen`) selected through `selectedProfile`. An adapter must expose an explicit owner/visitor mode and must not leak owner-only edit/media/settings actions into visitor mode.
 - This was a read-only audit. No SQL schema, policy, grant, storage, data, or production app UI changes were made. No new Android build or device test was run.
+
+## Typed adapter foundation — branch-only, not routed
+
+- Added `src/profile/standardProfileAdapter.ts` (commit `6de11f1c566b5a03a806f3ebfdf91d7c6e5f6003`) as a pure, read-only mapping layer for the current profile contract.
+- It models explicit owner/visitor mode, the existing three-item media cap, private-profile lock behavior, and the already available follow relationship state.
+- It deliberately returns Public User ID, six social URLs, Beans, Diamonds, subscription state, Videos-tab entitlement, and birthday-marquee entitlement as unavailable/disabled. It does not fabricate zeros or infer paid/verified status.
+- It makes no Supabase calls and is not connected to either active Profile route. Existing Profile UI, Creator Center, opening screen, Google Login, and logout behavior are unchanged.
+- The repository currently has no configured unit-test runner in `package.json`; the available project check is `npm run typecheck`. No GitHub Actions run was returned for this adapter commit, so its TypeScript compilation is not yet CI-verified.
+- Next gate: verify the adapter against the exact active `App.tsx` state types and existing route props, then add/run the appropriate regression checks before any UI wiring. Do not merge or deploy based on this adapter alone.
