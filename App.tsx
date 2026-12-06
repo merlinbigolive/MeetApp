@@ -1903,14 +1903,14 @@ export default function App() {
       coverUri: covers.find(item => item.type === 'image')?.uri || '',
       scriptOverlayText: 'MEEi',
       footerBrandText: 'MEEi',
-      socialLinks: normalizedWebsite ? [{
+      socialLinks: [{
         id: 'website',
         label: 'Website',
         handle: websiteUrl,
         url: normalizedWebsite,
         iconName: 'link-outline',
-        enabled: true,
-      }] : [],
+        enabled: !!normalizedWebsite,
+      }],
       highlights: [],
       featuredVideo: {
         id: '',
