@@ -46,6 +46,18 @@ The current kit is a frontend preview, not a production live system:
 
 ## Required integration architecture
 
+### Approved Creator Studio launch paths
+
+Creator Studio is one shared module with two distinct entry points:
+
+1. **Main navigation `+` → Go Live → Creator Studio.** Follow the familiar live-platform flow: the user opens the existing `+` menu, chooses **Go Live**, and lands on Creator Studio's Live Setup screen. The creator then chooses the appropriate supported mode and proceeds through the Studio's own setup/start flow.
+2. **MEEi Profile → Creator Studio.** This is a separate Profile-level shortcut to the same Creator Studio module, not a second Studio implementation.
+
+- Keep **Profile → Creator Center** as a separate destination. Do not place Studio inside Creator Center or modify the original Creator Center UI.
+- Preserve every existing action in the current `+` menu. Before implementation, inspect its exact current options and handlers on the target branch; add/route only the approved **Go Live** path and regression-test all other options. Do not replace the `+` menu or assume its other labels/actions.
+- The `+` entry point must open the Creator Studio Live Setup flow, not the viewer-side Live screen. Creator Studio remains responsible for creator setup, start/end controls, and creator-side session management; viewers use the separate viewer Live experience.
+- Both entry points must resolve to the same authenticated Studio navigation boundary and enforce server-side creator eligibility before allowing a live session to start.
+
 - Add a distinct Profile-level Creator Studio destination only after the standard Profile route is safely integrated. Keep Creator Center as its own separate destination.
 - The Profile entry must pass the authenticated MEEi user/session identity into a Studio integration boundary; never trust a client-supplied public ID, role, country, or creator entitlement.
 - Keep original UI screen components visually unchanged. Put adapters, navigation wrappers, service interfaces, and platform compatibility fixes outside the original screen files wherever possible.
