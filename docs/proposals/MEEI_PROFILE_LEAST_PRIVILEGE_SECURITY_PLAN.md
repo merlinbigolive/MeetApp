@@ -247,3 +247,26 @@ This pass used read-only live schema inspection and exact feature-branch file fe
 - Specifically review whether moderation/report audit rows should survive account deletion rather than being removed by CASCADE. If they must survive, design a privacy-preserving retained actor reference before changing any FK.
 - Do not treat the absence of a direct delete call in the inspected app files as proof that no legitimate deletion workflow exists.
 - No production DDL/DML, grants, policies, triggers, Auth settings, app source, PR merge, or deployment occurred in this pass.
+
+
+### Read-only follow-up: Auth-user linkage and Storage lifecycle (2026-12-06)
+
+- Exact feature-branch `App.tsx` inspection found per-item profile-media deletion: delete the matching `profile_media` row, then remove its one Storage object from `usay-media`. It is not an account-wide deletion workflow. Other Storage removals in the inspected file are failed-upload cleanup or replacement cleanup; sign-out calls `supabase.auth.signOut()` only.
+- Exact feature-branch `AuthGate.tsx` still creates a missing own profile by client-side INSERT. No `auth.admin.deleteUser()` or account-delete request flow was found in these two inspected application files.
+- Live Storage inspection found `usay-media` is private, with a 50 MiB file-size limit and no lifecycle configuration. The bucket allows image/video MIME types. `usay-chat-audio` is also private, has a 25 MiB limit, and no lifecycle configuration. No automatic object-expiry rule was visible in the bucket metadata.
+- Current `usay-media` Storage policies include owner-folder INSERT/UPDATE/DELETE checks and several authenticated SELECT policies for own, visible profile media and eligible posts, including block/private visibility checks. The policy set is non-trivial and should be tested independently; do not modify it in the profiles privilege patch.
+- A live foreign-key inspection found **no FK constraints referencing `auth.users(id)`** in the inspected database schemas. In particular, the current schema does not establish a declarative FK cascade from Auth-user deletion to `public.profiles`. This raises an unresolved orphan-profile possibility if an Auth user were deleted without a separate trusted cleanup process. This is a schema observation, not proof of the actual Auth deletion behavior or dashboard configuration.
+- The inspected non-internal trigger on `auth.users` is an AFTER UPDATE trigger for phone/phone-confirmation changes that deletes contact-discovery lookup rows. No Auth-user DELETE trigger was found in that trigger inventory.
+- Auth provider settings, Auth hooks, dashboard-side deletion behavior, external cleanup jobs, and full repository-wide account deletion are not confirmed by these inspections. Do not infer that deleting an Auth user will clean up profile rows or Storage objects.
+
+### Required account-deletion design gates
+
+1. Decide and document the account lifecycle: user request, re-authentication/confirmation, 30-day grace period, cancellation/restore, final deletion, and notification/audit events.
+2. Implement deletion through a trusted server-side workflow only; never expose the service-role key or rely on client-side deletion of other users' rows/objects.
+3. Explicitly handle both possible orphan directions: Auth user deleted while profile remains, and profile deleted while Auth user remains.
+4. Inventory every Storage object belonging to the account across `usay-media`, `usay-chat-audio`, and any later buckets. Delete objects in bounded, retryable batches and verify cleanup; database cascades alone do not delete Storage object bytes.
+5. Decide which moderation/report/security audit records must survive, with a privacy-preserving retained actor reference where appropriate, before accepting CASCADE behavior.
+6. Add idempotency, retries, failure-state tracking, observability, and a final reconciliation job. A partially completed deletion must not silently leave an account in an ambiguous state.
+7. Test the full lifecycle in a disposable project with synthetic accounts and media before any production rollout.
+
+No Auth settings, triggers, FKs, Storage policies, bucket settings, app source, production data, or privileges were changed in this pass.
