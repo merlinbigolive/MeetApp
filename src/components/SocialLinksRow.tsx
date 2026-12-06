@@ -35,7 +35,7 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
             <Ionicons
               name={item.iconName}
               size={17}
-              color={EspressoGoldTheme.colors.creamPrimary}
+              color={item.id === 'facebook' ? '#1877F2' : EspressoGoldTheme.colors.creamPrimary}
             />
           </Pressable>
         );
