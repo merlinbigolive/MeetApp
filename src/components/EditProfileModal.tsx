@@ -152,7 +152,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             />
 
             <Text style={styles.sectionLabel}>
-              Social Links (All 6 Platforms)
+              Social Links (All 7 Platforms)
             </Text>
             {socialLinks.map((social) => (
               <View key={social.id} style={styles.socialEditorCard}>
