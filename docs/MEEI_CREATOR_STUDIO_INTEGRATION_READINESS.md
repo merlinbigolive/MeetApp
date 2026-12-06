@@ -67,6 +67,24 @@ Creator Studio is one shared module with two distinct entry points:
 - All room membership, PK lifecycle, private invite validation, mute/kick/admin permissions, and live-session state must be server-authoritative and audited.
 - No client-side grant of creator/admin/moderator privileges, paid entitlements, gift balances, or withdrawal rights.
 
+## Active MEEi `+` menu and existing Go Live route — branch audit
+
+Read-only inspection of `App.tsx` on `feature/meei-product-v6-profile-integration` confirms the existing `+` sheet currently contains exactly these three options:
+
+1. **Create Reel** — closes the sheet, resets the media/caption/profile selection state, and routes to the existing Create tab with the Reels category.
+2. **Go Live** — closes the sheet, clears the viewer join-session ID, and sets the existing `LiveBroadcastModal` visible.
+3. **Create Post** — closes the sheet, resets the media/caption/profile selection state, and routes to the existing Create tab with the Videos category.
+
+The current **Go Live** action does not open the independent Creator Studio kit. It opens `LiveBroadcastModal.tsx`, which already contains an existing LiveKit-based broadcast/viewer experience. Its creator start path calls the Supabase Edge Function `livekit-control` with `action: "start"`; creator end calls the same function with `action: "end"` and the active session ID (or `"cancel"` before activation). The component also contains existing chat, moderation-role, PK and room-related RPC interactions.
+
+### Integration implication — preserve the working live path
+
+- The approved product destination is Creator Studio Live Setup, but the existing LiveBroadcastModal is not an empty placeholder and must not be discarded or bypassed casually.
+- Before changing the Go Live handler, map and test the existing LiveKit start/end lifecycle, viewer join route, chat, moderation, PK, and room RPC contracts. Decide which verified services can be reused behind Creator Studio adapters.
+- Do not create a second competing live-session lifecycle or duplicate creator sessions. The eventual Studio flow must connect to the same authoritative session/backend contracts where compatible.
+- Keep the existing Create Reel and Create Post handlers byte-for-byte/functionally unchanged during the Go Live routing work. Regression-test all three menu choices.
+- This audit did not modify `App.tsx`, `LiveBroadcastModal.tsx`, the `+` menu, Supabase functions/RPCs, or production data.
+
 ## Security and test gates before Profile connection
 
 - Verify identity/session binding and owner-only creator controls.
