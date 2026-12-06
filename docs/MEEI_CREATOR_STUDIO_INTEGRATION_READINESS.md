@@ -134,6 +134,75 @@ Read-only searches and source inspection of the active MeetApp integration branc
 
 **Decision:** Do not invent an eligibility rule from `account_type`, an old `admin` claim, a UI flag, or a client-supplied creator ID. Before enabling Creator Studio Live, identify or approve the canonical server-side source of creator approval and account standing. If no suitable source exists, design a dedicated approval/entitlement record and RLS/RPC/Edge Function contract for review first. That proposal must define who can grant/revoke creator status, audit actor/reason/timestamps, suspension/revocation behavior, and safe handling of an already-active Live when eligibility is revoked. No schema, policy, function or production data change is authorized or made by this audit.
 
+## Executable security-test plan — design stage only
+
+The following matrix is the minimum acceptance suite for a future isolated implementation. It is intentionally a test specification, not runnable SQL or a deployed test. No production data or permissions were touched.
+
+### A. Admin assignment and privilege escalation
+
+| ID | Actor / request | Expected result |
+|---|---|---|
+| ADM-001 | Anonymous caller attempts to create an admin assignment | Denied; no record created |
+| ADM-002 | Authenticated ordinary user attempts self-promotion | Denied; no record created |
+| ADM-003 | Caller submits another user's UUID as the granting actor | Ignored/rejected; actor is derived from verified server identity |
+| ADM-004 | Legacy JWT contains only `app_metadata.meei_role=admin` | No new scoped Main Admin/Country Admin authority |
+| ADM-005 | Active India Main Admin grants Country Admin for country A | Allowed only through trusted server workflow; assignment and audit event commit atomically |
+| ADM-006 | Country Admin attempts to grant/revoke any admin role | Denied; no state or audit mutation except security-denial telemetry |
+| ADM-007 | Country Admin attempts to expand own country scope | Denied |
+| ADM-008 | Admin assignment is revoked, then same still-valid JWT calls privileged endpoint | Denied based on current assignment state |
+| ADM-009 | Admin assignment is expired/disabled before request | Denied |
+| ADM-010 | Unauthorized user attempts to read admin registry or audit details | Denied by grants/RLS; no private assignment data returned |
+
+### B. Creator application and country-scope authorization
+
+| ID | Actor / request | Expected result |
+|---|---|---|
+| CRT-001 | User submits application with a forged applicant UUID | Server uses authenticated UUID; forged value has no effect |
+| CRT-002 | User attempts to submit pre-approved status/reviewer fields | Fields rejected or ignored; application remains pending |
+| CRT-003 | Country Admin A lists/reviews country A application | Allowed if assignment is active |
+| CRT-004 | Country Admin A requests country B application by list, direct ID, or modified request country | Denied; no cross-country data leak |
+| CRT-005 | Country Admin A tries to approve a country B creator by guessing creator UUID | Denied at server and database boundary |
+| CRT-006 | Country Admin attempts to approve own application | Denied |
+| CRT-007 | India Main Admin reviews an application in any supported country | Allowed within explicit Main Admin permission |
+| CRT-008 | User changes profile country after approval | Creator entitlement does not silently transfer; re-review required |
+| CRT-009 | Rejected/suspended/revoked creator attempts a privileged Creator action | Denied; no creator token or live session issued |
+| CRT-010 | Two admins concurrently decide the same pending application | Exactly one valid transition; the other receives a conflict/no-longer-pending response |
+
+### C. LiveKit start/activate authorization regression
+
+| ID | Actor / request | Expected result |
+|---|---|---|
+| LIVE-001 | Authenticated non-approved user calls existing `livekit-control` `start` | Denied before room creation and before publish-token issuance |
+| LIVE-002 | Approved creator calls `start` with valid title/country | Existing lifecycle preserved; only eligible creator can receive publish token |
+| LIVE-003 | Creator is suspended/revoked after `start` but before `activate` | Activation denied; pending room/token cleanup follows safe cancellation path |
+| LIVE-004 | User tries `activate` for another creator's room | Denied by owner check and creator eligibility check |
+| LIVE-005 | Creator loses eligibility during an active session | Defined revocation policy is enforced; session is ended/blocked server-side and audit event recorded |
+| LIVE-006 | Duplicate start, heartbeat, join, end and cancel regression cases | Existing ownership, rate-limit, unique-session and cleanup behavior remains intact |
+| LIVE-007 | Viewer join request is submitted as a creator action or without a valid session | Denied; viewer route remains distinct from Creator Studio start |
+| LIVE-008 | App/client sends fake creator flag, role, country authority or entitlement | Ignored; server registry and verified identity are authoritative |
+
+### D. Audit integrity, privacy and failure handling
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AUD-001 | Successful role grant/revoke or Creator decision | State change and append-only audit event commit in one transaction |
+| AUD-002 | Audit insert fails during privileged state change | Entire transaction rolls back; no unaudited privilege/state change |
+| AUD-003 | Client attempts audit UPDATE/DELETE | Denied |
+| AUD-004 | Caller attempts to read internal reviewer notes or other applicants' private fields | Denied unless explicitly authorized |
+| AUD-005 | Privileged request is denied | Stable error code and correlation ID; no token/secret/private notes in response |
+| AUD-006 | Concurrent role revocation and privileged operation | Serialization/transaction rules ensure no privilege is granted from stale assignment state |
+| AUD-007 | Logs are inspected for secrets | No bearer token, service-role key, password, OTP or recovery secret appears |
+| AUD-008 | Service-role credential scan of mobile bundle and repository | No service-role credential present in client artifacts or source |
+
+### Test execution gates
+
+1. Build the implementation in an isolated integration copy/branch only after the schema and API contracts are reviewed.
+2. Use disposable local/test project data and synthetic accounts; never run destructive security tests against production users or live rooms.
+3. Add database tests for RLS/grants/transaction behavior, Edge Function tests for authenticated actor/scope/state transitions, and client integration tests for navigation and safe error handling.
+4. Run positive and negative tests, including forged UUIDs, stale tokens, revoked assignments, race conditions, cross-country IDOR attempts and rollback-on-audit-failure.
+5. Verify existing LiveKit lifecycle regression tests before considering any rollout. Do not replace the current start/activate/heartbeat/join/end/cancel flow.
+6. Production deployment remains a separate approval step after test evidence, review and rollback plan. CI green alone is not authorization to deploy.
+
 ## Proposed Admin provisioning and Creator decision workflow — review draft only
 
 This section turns the RBAC findings into an operationally safer proposal. It is design documentation only: **no SQL migration, Edge Function, admin assignment, JWT metadata, or production configuration was changed.**
