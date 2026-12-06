@@ -96,3 +96,16 @@ A source-only review of `docs/proposals/MEEI_CREATOR_CENTER_SCHEMA_DRAFT.sql` id
 6. **Financial domains must remain separate.** Gift/Beans settlement, creator monthly Live salary, direct-host referral commission, creator-to-creator subscription revenue, and withdrawals are distinct ledgers. Sender Beans rewards remain deferred and must not be introduced as a liability or redemption flow in this phase.
 
 These are design review findings only. No SQL in the draft was executed or edited, no migration was generated, and no production object was changed.
+
+
+## Accounting contract v1 and current verification correction (2026-12-06)
+
+A separate review-only accounting contract has been added at [MEEI_CREATOR_CENTER_ACCOUNTING_CONTRACT_V1.md](./MEEI_CREATOR_CENTER_ACCOUNTING_CONTRACT_V1.md). It defines the distinct gift/Beans, host share, MEEi platform share, direct referral commission, Live salary, creator subscription revenue and withdrawal domains; event lifecycles; immutability/idempotency rules; role/privacy boundaries; and a negative security/acceptance test matrix.
+
+Important arithmetic issue surfaced while formalizing the examples: ₹8 lakh eligible gift target produces a ₹4 lakh MEEi platform share under the 50/50 split. A 20% commission on that platform share is ₹80,000, not ₹1.6 lakh. The earlier ₹1.6 lakh example mathematically equals 40% of the platform share. This discrepancy is explicitly marked as a founder policy confirmation blocker; neither example is an executable commission rule until the rate/base/tier calculation is approved. The ₹5 lakh example (15% of ₹2.5 lakh platform share = ₹37,500) is arithmetically consistent, but the tier policy remains unapproved.
+
+### Current-commit CI clarification
+
+The earlier note that no workflow run was returned is superseded for commit `36a4e64430574a7dd092caebb4763dbde20925ac`: GitHub Actions reported successful MEEi TypeScript Check (run 480) and MEEi Dependency Security Audit (run 25). These checks ran on that code commit. The subsequent documentation-only accounting-contract commit does not inherit a new CI result unless a workflow run is reported for its own SHA. No database test, local Supabase test, Expo export, or Android release build is claimed.
+
+This addendum is documentation only. It does not approve or execute SQL, migrations, grants, RLS, functions, production writes, payment or payout operations, UI changes, or PR merge.
