@@ -1,0 +1,67 @@
+# MEEi Profile Persistence Audit
+
+Date: 2026-12-06  
+Branch: `feature/meei-product-v6-profile-integration`  
+Scope: read-only source and repository SQL review. No app code, database, storage objects, or production settings were changed.
+
+## Executive result
+
+The active Profile in `App.tsx` is connected to Supabase for core profile fields and profile media. It is not yet a complete implementation of the locked MEEi profile specification. The findings below are source-level observations, not proof that the same SQL/policies are currently deployed in the linked Supabase project.
+
+## Field-by-field persistence
+
+| Profile data | Load path | Save path | Audit result |
+|---|---|---|---|
+| Display name | `profiles.display_name` | `saveProfile` updates `profiles.display_name` | Connected |
+| Username | `profiles.username` | Normalized and updated in `saveProfile` | Connected; reserved-name protection is currently client-side in this flow and must also be enforced server-side |
+| Bio | `profiles.bio` | Trimmed and updated; 300-character client limit | Connected |
+| Website | `profiles.website_url` | Updated; URL format checked in client | Connected |
+| Occupation | `profiles.profession_category` | Updated | Connected |
+| Activity status | `profiles.activity_status` | Lowercase value updated | Connected |
+| Account privacy | `profiles.is_private` | Updated | Connected; verify deployed policies and all read paths enforce private-account visibility |
+| Account type | `profiles.account_type` | Updated | Connected |
+| Business name/category/description | Matching `profiles.business_*` columns | Updated for business accounts; cleared when switched to personal | Connected |
+| Home country code/name | `profiles.country_code`, `country_name` | Updated by profile save; device locale is also written when no saved country exists | Connected |
+| Avatar | `profile_media` row with kind `avatar`; signed URL from `usay-media` | Uploads object, signs preview, upserts row | Connected |
+| Cover gallery | `profile_media` rows with kind `cover` | Upload/upsert/delete/reorder | Connected, but current cap is 3 |
+| Featured media | `profile_media` rows with kind `post` | Upload/upsert/delete/reorder | Connected, but this is a separate featured-media gallery, not the published Posts feed |
+| Published posts/videos | `posts` rows and signed media URLs | Created through the publishing flow, not `saveProfile` | Separate content persistence path |
+| Facebook / Instagram / Snapchat / YouTube links | No matching fields or references found in active `App.tsx` profile flow | No edit/save controls found | Missing from this active profile flow |
+
+## Confirmed gaps against the locked profile requirements
+
+1. **Social links:** Facebook, Instagram, Snapchat, and YouTube fields are not present in the active profile type, profile load query, edit form, save payload, or profile display code found in `App.tsx`.
+2. **Cover carousel count:** Active UI and upload logic cap covers at 3. The `profile_media` setup SQL constrains `position` to 0–2. The locked target is up to 4 photos/videos.
+3. **Profile media limits:** The current profile-media picker sets a 60-second video maximum and rejects videos above 50 MB when file size is available. This does not match the separately specified upload targets of 720p/100 MB and 1080p/200 MB; the correct per-media policy must be explicitly defined before changing it.
+4. **Featured media naming:** The `post` kind in `profile_media` is rendered as “Featured media” and is not the same data as the published `posts` collection. Keep these concepts distinct during future integration.
+5. **Server-side validation:** Username reservation, display-name/bio/business field lengths, and website format are checked in the client save function. Equivalent authoritative validation and uniqueness/race handling must be confirmed or added server-side before launch.
+6. **Save lifecycle:** `saveProfile` updates the row and checks the returned error, but the inspected function does not request the saved row back or reconcile canonical server values. Add a guarded saving state and server-returned reconciliation in a future implementation without changing the current visual design.
+7. **Database policy verification:** The repository's initial `schema.sql` defines a broad owner-row `profiles_update_self` policy. A row-level policy alone does not restrict which columns an authenticated owner may update. Confirm the actual deployed policies and protect any server-owned fields with column privileges, triggers, or trusted server-side paths as appropriate. This source file is not proof of the current live database policy.
+8. **Media lifecycle:** The upload path cleans up the new object when signing or row upsert fails, and removes the previous object after a successful replacement. Delete/reorder spans multiple requests and can partially complete if a later reorder request fails; add a server-atomic operation or recovery/reconciliation plan before treating gallery mutation as fully transactional.
+9. **Authentication lifecycle:** The profile loader obtains the current session once on mount. Review account switching/session changes to ensure the displayed profile is reloaded for the new authenticated user and old user's state is cleared before rendering.
+
+## Security and data-integrity checks still required
+
+- Confirm live RLS and storage policies for owner-only writes, private-profile reads, and approved-follower access.
+- Test that one authenticated user cannot read, overwrite, delete, or attach another user's media object.
+- Enforce username uniqueness/reserved-name policy server-side, including concurrent username claims.
+- Restrict updates to user-editable profile columns; prevent client writes to moderation, verification, entitlement, role, or other server-owned fields.
+- Test media upload failure, signed-URL failure, database upsert failure, replacement cleanup, delete failure, and reorder interruption.
+- Verify all public-profile, search, feed, inbox, live, and creator screens respect private-profile visibility consistently.
+
+## Safe next implementation sequence
+
+1. Preserve the existing Profile layout and styles.
+2. Confirm the actual deployed schema and RLS/storage policies using read-only inspection.
+3. Design a backward-compatible migration proposal for the four social-link fields and the fourth cover position; do not apply it without separate approval.
+4. Add server-side validation and tests for profile fields and media ownership.
+5. Implement and test profile reload/clear behavior on auth-user changes.
+6. Update the media limits only after the product's exact profile-carousel and published-video policies are reconciled.
+7. Run TypeScript, automated tests, security tests, Expo export, and an Android build; do not claim device verification until tested on a device.
+
+## Explicit non-actions
+
+- No production SQL or Supabase migration was executed.
+- No production row, RLS policy, storage bucket, or media object was changed.
+- No Profile UI, layout, colour, spacing, typography, button, or animation was changed.
+- No Creator Center or payout logic was changed.
