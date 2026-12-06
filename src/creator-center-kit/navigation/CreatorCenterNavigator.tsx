@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import {
   CreatorCenterSnapshot,
   CreatorScreenId,
@@ -91,6 +91,27 @@ export const CreatorCenterNavigator: React.FC<
       setDefaultCreatorCenterService();
     };
   }, [authenticatedCreatorId, service]);
+
+  // Preserve the frozen visual UI while ensuring Android system-back works
+  // during loading/error states and from every nested Creator Center screen.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (activeScreen !== 'HOME') {
+          setActiveScreen('HOME');
+          return true;
+        }
+        if (onExitCreatorCenter) {
+          onExitCreatorCenter();
+          return true;
+        }
+        return false;
+      }
+    );
+
+    return () => subscription.remove();
+  }, [activeScreen, onExitCreatorCenter]);
 
   if (loading) {
     return (
