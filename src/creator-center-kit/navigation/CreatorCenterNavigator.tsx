@@ -5,7 +5,6 @@ import {
   CreatorScreenId,
 } from '../types/creatorCenter';
 import {
-  defaultCreatorCenterService,
   ICreatorCenterService,
   setDefaultCreatorCenterService,
   unavailableCreatorCenterService,
