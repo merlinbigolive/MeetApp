@@ -2,7 +2,9 @@ name: MEEi TypeScript Check
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/meei-product-v6-profile-integration
   pull_request:
     branches:
       - main
