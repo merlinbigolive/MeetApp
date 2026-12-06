@@ -85,6 +85,51 @@ The current **Go Live** action does not open the independent Creator Studio kit.
 - Keep the existing Create Reel and Create Post handlers byte-for-byte/functionally unchanged during the Go Live routing work. Regression-test all three menu choices.
 - This audit did not modify `App.tsx`, `LiveBroadcastModal.tsx`, the `+` menu, Supabase functions/RPCs, or production data.
 
+## Live backend ↔ Creator Studio integration map — branch audit
+
+### Existing trusted LiveKit lifecycle
+
+The active MEEi branch's `LiveBroadcastModal.tsx` and `supabase/functions/livekit-control/index.ts` already implement a multi-step server-backed broadcast lifecycle:
+
+1. **Start request:** creator UI invokes `livekit-control` with `action: "start"`, title, country code/name, and display name. The Edge Function validates the Supabase bearer token with `auth.getUser`, applies the per-action rate limit, validates title/country, prevents a second fresh/publishing session for the same user, creates a uniquely named LiveKit room, and issues a short-lived creator publish token.
+2. **Publish and activate:** the client connects to LiveKit. `RoomTracks` waits for the local camera track, then invokes `action: "activate"`. The Edge Function verifies that the authenticated user owns the room and is publishing video before inserting the `live_sessions` row; it returns the authoritative session ID.
+3. **Heartbeat:** while the creator is live, the client invokes `action: "heartbeat"` every 30 seconds.
+4. **End/cancel:** an activated session is ended through `action: "end"` with its session ID. A room that never activated is cleaned up through `action: "cancel"` with its owner-scoped room name.
+5. **Viewer join:** viewer mode invokes `action: "join"` with the session ID and receives a viewer token. Chat membership is established after LiveKit connection; chat, moderation and PK use existing authenticated RPC/Edge Function contracts.
+
+The Edge Function validates the caller's identity and room/session ownership and applies rate limits. However, in the inspected `start` handler, a distinct creator-role/entitlement check is not evident: any authenticated user who satisfies the shown title/country and active-session checks can request a creator token. This is a **release blocker to resolve and test server-side** before the new Creator Studio launch is enabled. Do not treat client-side role flags or hidden buttons as authorization.
+
+### Existing Creator Studio kit boundary
+
+The independent `STUDIO` kit currently exposes a UI callback boundary rather than a streaming service boundary:
+
+- `StudioHomeAndSetupsScreen` collects a title, category, camera facing, filter, camera/mic toggles and selected mode, then calls `onStartFullScreenLive(config)`.
+- `CreatorStudioNavigator` stores that config and switches to `FullScreenLiveAndPunishmentScreen`.
+- `FullScreenLiveAndPunishmentScreen` currently uses demo viewers, local chat, local follow/moderation state and demo PK/gift data. Its exit callback only returns to the setup screen; it does not end a real backend session.
+- The navigator also contains a visible UI-state simulator (Loading/Empty/Error/Permission/Reconnecting). This is a preview/testing control and must not ship as a production creator control.
+- The kit config currently does not carry a verified MEEi user/session identity or a server-created Live session ID. The current kit UI therefore cannot be connected to production merely by mounting its navigator.
+
+### Recommended single-session adapter boundary (design only; not implemented)
+
+Build an integration adapter outside the original `STUDIO` source kit. It should own the authenticated calls and expose explicit lifecycle states to the Studio UI:
+
+- `start({title, countryCode, countryName, displayName, mode, category})` → call the existing trusted start endpoint and return room credentials only to the authenticated creator.
+- Connect/publish through the supported LiveKit React Native SDK, then activate only after server-verifiable camera publication; return the authoritative `session_id`.
+- `heartbeat(sessionId)` → existing heartbeat action.
+- `end(sessionId)` / `cancel(roomName)` → existing end/cancel actions, with retry/error handling and a safe exit confirmation.
+- Viewer join remains a separate viewer-side route and must never be opened as the creator Studio screen.
+- Reuse existing chat, moderation, PK and discovery services only through their verified contracts. Do not create parallel session tables, duplicate room creation, issue client-generated session IDs, or grant client-side moderation/gift privileges.
+- Studio setup fields should be mapped deliberately: title and country have existing backend support; category/filter/camera-facing are currently UI-only in the inspected start/activate payload. Do not claim those fields are persisted or enforced until an approved server contract exists.
+- Preserve the Studio's approved Espresso + Gold presentation. Add service state and error handling without redesigning the kit's visual components. Remove the preview state simulator from production composition, not by silently changing the original kit repository.
+
+### Integration gates still open
+
+- Confirm the exact creator eligibility rule and enforce it in the server-side `start` action, with negative tests for ordinary authenticated users and positive tests for eligible creators.
+- Inspect/deploy-state-verify the active Edge Function version and matching SQL/RLS/RPC definitions before changing any contract; this code audit alone does not prove the production deployment matches the branch.
+- Verify camera/microphone permission denial, no-video activation rejection, duplicate-start conflict, network loss/reconnect, heartbeat expiry, end/cancel cleanup, viewer join, and two-account creator/viewer behavior on physical Android devices.
+- Verify whether PK/Audio Room/Private Audio Room/Punishment PK UI actions have authoritative backend equivalents before exposing them as production actions. Demo-only controls must remain disabled or clearly unavailable until their backend contracts are ready.
+- Do not modify production Supabase, deploy functions, change `App.tsx` routing, or edit the original `STUDIO` repository as part of this documentation audit.
+
 ## Security and test gates before Profile connection
 
 - Verify identity/session binding and owner-only creator controls.
