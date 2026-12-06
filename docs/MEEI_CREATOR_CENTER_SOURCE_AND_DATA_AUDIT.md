@@ -145,3 +145,32 @@ The original Creator Center kit has been copied into the MEEi feature branch und
 The current Creator Center adapter is still the original demo-preview adapter. Its own UI banner identifies the returned values as sample placeholders. Passing the authenticated user ID now scopes the navigation handoff only; it does **not** make the demo snapshot authoritative user data. Beans, salary, withdrawals, live qualification, subscription entitlements, and Premium applications are not yet connected to verified production server records. Premium application submission remains preview-only. Do not treat demo balances or preview tickets as real.
 
 No production database changes, SQL migrations, payout/payment changes, or authorization grants were made. The PR remains draft/unmerged. No GitHub Actions workflow run was returned for commit `ce5a811ffbdc45f492f9fd6b2d36d893af474852`; therefore no CI/typecheck/Android build pass is claimed.
+
+
+## Compatibility repair pass (2026-12-06)
+
+A compatibility-only repair pass was committed after the initial copy. The original seven screen files and original shared UI component implementations remain untouched.
+
+- Added compatibility aliases to the copied Creator Center types for the Premium application payload/result fields used by the supplied screen.
+- Added the optional internal account ID field to the copied account summary type. The demo fixture does not invent or populate an authenticated ID; the preview adapter therefore fails closed when a demo application is attempted.
+- Added the screen-expected `iconName` and `requirementLabel` benefit aliases to the demo fixture/type contract.
+- Added `KpiMetricTileCompat.tsx` as a non-visual prop adapter. It maps the supplied Home screen's prop names and responsive width to the original `KpiMetricTile`; the original tile component and styles are unchanged.
+- Updated only the copied component barrel to expose that adapter.
+
+Compatibility commits after the preserved kit copy:
+- `5e471c16c20619bb2114c7b6f04833c838f11c1c` — copied type compatibility.
+- `4a98eb9cfaf3d695fd0cc8122f87b05eb9247cb5` — demo benefit aliases.
+- `107e2a3da06d2dfd14828e7291ae24854c9ad85c` — component barrel adapter export.
+- `1f65ead23562cb8a702702cedb6db05c63d0a900` — responsive KPI compatibility adapter.
+
+These are source-level compatibility repairs only. They do not establish a successful TypeScript check, runtime test, or Android build. GitHub Actions returned no workflow runs for the latest compatibility commit. The integration PR remains draft/unmerged.
+
+### Remaining blockers
+
+1. Replace the demo adapter only after an authenticated, server-authoritative, read-only Creator Center service exists for the signed-in creator.
+2. Establish approved server-side records/contracts for Beans ledger, eligible live days/hours, salary statements, withdrawal history, subscription entitlements, and Premium applications.
+3. Keep Premium submission fail-closed; the preview adapter must never generate a real-looking application ticket or claim an application reached Admin.
+4. Run TypeScript, unit/integration/security tests, and Android release build in a configured workflow before claiming readiness.
+5. Keep all production Supabase migrations/writes, payment activation, payouts, and PR merge out of scope without explicit approval.
+
+This compatibility section supersedes the earlier list items describing the screen/type and KPI prop mismatches as still unaddressed. It does not supersede the data-source, security, verification, or no-production-write restrictions.
