@@ -72,3 +72,13 @@ The PR #40 body contains a separate PRODUCT v6 social set/order (Instagram, TikT
 
 - Commit `67ffdf987008fd5f852973f65255931085d1f34d` updates the existing Profile Settings action sheet's Sign out item with a confirmation prompt, Cancel action, Supabase sign-out error handling, and a safe unavailable-auth message.
 - The commit is branch-only. It has not been merged and no Android/device test or successful CI run was established for this specific commit at audit time.
+
+## Read-only Public User ID and active data-contract audit — 2026-12-07
+
+- Re-checked the live Supabase catalog for candidate Public User ID relations, views, columns, and routines in the `public` and `private` schemas. No matching ID-specific object names or candidate columns (such as public ID, user code, profile code, custom ID, or numeric ID) were returned by the catalog filters.
+- This confirms that the six-digit ID foundation is not currently discoverable as a live Supabase data contract in this project. Do not query or display an assumed ID field, and do not create or deploy ID schema as part of this integration without separate approval.
+- The active `App.tsx` `PublicProfile` type currently contains the UUID `id`, username, display name, bio, profession, website/activity/privacy, and account/business fields. It does not include a six-digit Public User ID or the six social URLs.
+- The public-profile loader reads `profile_media`, `posts`, `get_profile_follow_counts`, and `get_profile_likes_count`; it signs media URLs from `usay-media`. Private-profile content is withheld unless the viewer is an accepted follower. Preserve this guard when building the adapter.
+- The active visitor screen's Follow action uses `toggleFollow`, which calls `request_profile_follow` for new requests and the existing `follows` relation to cancel an existing/pending relationship. The Message action should continue to use `openChat`, which checks the signed-in session and creates/reuses the conversation pair.
+- The current owner and visitor profile routes are distinct inline components (`Profile` and `OtherProfileScreen`) selected through `selectedProfile`. An adapter must expose an explicit owner/visitor mode and must not leak owner-only edit/media/settings actions into visitor mode.
+- This was a read-only audit. No SQL schema, policy, grant, storage, data, or production app UI changes were made. No new Android build or device test was run.
