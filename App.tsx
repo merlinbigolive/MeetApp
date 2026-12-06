@@ -1946,7 +1946,20 @@ export default function App() {
               { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
               { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
               { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
+                Alert.alert('Sign out of MEEi?', 'You can sign in again with your Google account.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Sign out', style: 'destructive', onPress: () => {
+                    if (!supabase) {
+                      Alert.alert('Sign out unavailable', 'MEEi authentication is not connected.');
+                      return;
+                    }
+                    void supabase.auth.signOut().then(({ error }) => {
+                      if (error) Alert.alert('Sign out failed', error.message);
+                    }).catch(error => {
+                      Alert.alert('Sign out failed', error instanceof Error ? error.message : 'Please try again.');
+                    });
+                  }},
+                ]);
               }},
               { text: 'Cancel', style: 'cancel' },
             ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
