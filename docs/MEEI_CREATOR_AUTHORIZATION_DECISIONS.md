@@ -10,13 +10,24 @@ This register supplements `MEEI_CREATOR_AUTHORIZATION_REVIEW.md`. It makes the d
 
 This confirms the geography only. It does not approve production schema changes, admin provisioning, eligibility rules, or backend deployment.
 
+## Confirmed admin-control decision
+
+**Initial control authority: India Main Admin only.** During the India-first phase, the India Main Admin is the sole authority that can grant, change, suspend, or revoke Admin Panel access for another existing MEEi user. The Main Admin does this from the Admin Panel by selecting the user and explicitly turning Admin Panel access ON or OFF.
+
+Turning Admin Panel access ON must also require an explicit, least-privilege role and permission scope; the ON switch is not an unrestricted super-admin grant. The system must record who granted or changed access, which user was affected, the role/scope, the reason, and the timestamp. Turning access OFF must revoke server-side authorization, not merely hide the UI. A normal user cannot grant access to themselves, and a Country Admin (once introduced) cannot appoint or promote another admin unless the Main Admin explicitly delegates that authority in a separately approved policy.
+
+For the initial India phase, no Country Admin independently controls admin appointments. In a later worldwide phase, the India Main Admin can appoint a Country Admin for a specific country and define that admin's country scope and permissions. Country Admins remain subordinate to Main Admin authority and cannot grant themselves broader or cross-country access.
+
+This is a product-level authorization decision recorded for design. It does not authorize production schema changes, role grants, RLS/policy changes, Edge Function deployment, or live user access changes.
+
 | Decision | Suggested safe default | Why it matters | Approval state |
 |---|---|---|---|
 | Initial rollout geography | India-only first; country-code-based architecture for later worldwide expansion | Bounds initial operations while avoiding an India-only data model | **Confirmed by product owner** |
 | Creator eligibility | Explicit application + manual approval; no automatic approval from profile type, follower count, or client flag | Prevents any authenticated user from obtaining a publisher token | Awaiting product approval |
 | Country attribution | Verified account/residency evidence reviewed by an authorized admin; do not trust request-body country alone | Country Admin scope must not be bypassable by changing a client field | Awaiting product approval |
 | India Main Admin bootstrap | Provision out-of-band by trusted operator; require MFA and independent second-person approval for grant/replacement | Prevents self-promotion and protects the highest-privilege role | Awaiting product approval |
-| Country Admin appointment | Only active India Main Admin may appoint/revoke Country Admin, scoped to India initially; every action audited | Prevents Country Admin privilege escalation | Awaiting product approval |
+| Admin Panel access grant/revoke | India Main Admin alone selects an existing user and turns Admin Panel access ON/OFF; ON requires an explicit least-privilege role/scope and every change is audited | Prevents self-promotion and avoids treating UI visibility as authorization | **Confirmed by product owner** |
+| Country Admin appointment | No independent Country Admin authority in the initial India phase. In a later worldwide phase, only Main Admin may appoint/revoke country-scoped Country Admins | Prevents Country Admin privilege escalation and preserves central control | **Confirmed by product owner** |
 | Creator self-approval | Prohibited; a different authorized reviewer decides | Separation of duties | Recommended; approval required |
 | Rejection and appeal | Return a user-safe reason category; allow one appeal/resubmission path; keep private reviewer notes inaccessible | Fair process without exposing internal moderation details | Awaiting product approval |
 | Creator approval expiry | No silent expiry initially; periodic review date may be set, but only explicit server-side state controls access | Avoids unexpected lockout while preserving review capability | Awaiting product approval |
@@ -30,9 +41,10 @@ This confirms the geography only. It does not approve production schema changes,
 
 1. Define what evidence qualifies a person for creator approval and how country/residency is verified in India.
 2. Confirm who operates the initial India Main Admin bootstrap and how that operator is independently authorized.
-3. Confirm whether rejected applicants may appeal and how many resubmissions are allowed.
-4. Approve the active-Live revocation rule and audit retention period.
-5. Confirm creator eligibility criteria and the operational review team/process.
+3. Define the exact least-privilege Admin Panel roles/permissions that Main Admin can assign when turning access ON, including whether a separate Employee role is needed.
+4. Confirm whether rejected applicants may appeal and how many resubmissions are allowed.
+5. Approve the active-Live revocation rule and audit retention period.
+6. Confirm creator eligibility criteria and the operational review team/process.
 
 ## Implementation boundary
 
