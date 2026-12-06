@@ -5,19 +5,17 @@ export const EspressoGoldTheme = {
     cardSurfaceElevated: '#2D2520',
     glassPill: 'rgba(28, 23, 20, 0.72)',
     glassPillBorder: 'rgba(255, 248, 238, 0.14)',
+    glassBorder: 'rgba(255, 248, 238, 0.14)',
     hairline: 'rgba(247, 238, 226, 0.10)',
-
     creamPrimary: '#FBF6EF',
     creamSecondary: '#D8CFC4',
     creamMuted: '#9E9387',
-
     verifiedBlue: '#2D8CFF',
     goldLight: '#FFF0B8',
     goldMid: '#E6B84C',
     goldRich: '#B8841E',
     goldDark: '#69470A',
     goldGlow: 'rgba(230, 184, 76, 0.35)',
-
     badgeDarkBg: 'rgba(20, 16, 13, 0.68)',
     badgeText: '#FBF6EF',
     success: '#34C759',
@@ -26,6 +24,8 @@ export const EspressoGoldTheme = {
   radii: {
     card: 16,
     buttonSm: 10,
+    md: 12,
+    lg: 18,
     pill: 999,
     avatar: 999,
   },
