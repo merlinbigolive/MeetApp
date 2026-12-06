@@ -290,3 +290,47 @@ This was a targeted scan of relevant SQL setup files and all three Edge Function
 - GitHub Actions for head commit `84f38213936ba65bcd4272dea055803b1dca25f3` returned two completed successful checks: MEEi Dependency Security Audit and MEEi TypeScript Check.
 - PR #40 remains open, draft, and unmerged. These two checks do not establish SQL/RLS/Storage security, disposable-database test success, Expo export, or Android build success.
 - No production database, Auth setting, Storage object, app source, or UI change was made by this audit.
+
+
+### Read-only follow-up: profile RPC source drift and SECURITY DEFINER execution review (2026-12-06)
+
+This pass compared exact feature-branch SQL setup files with the currently deployed function definitions and ACLs. It made no database or application changes.
+
+#### Live function inventory summary
+
+- Live catalog counts: 48 SECURITY DEFINER functions in `public` and 8 in `private`.
+- All 56 inspected SECURITY DEFINER functions have an explicit function-level `search_path` setting in the live catalog.
+- Effective privilege inspection returned zero SECURITY DEFINER functions executable by `anon` in either schema.
+- 38 public SECURITY DEFINER functions are executable by `authenticated`; this is not by itself a finding of vulnerability. Each exposed RPC still needs its own caller authorization, row/target validation, and output-scope review.
+- The 11 targeted live profile/Live/messaging RPCs inspected had explicit fixed search paths and no `anon` EXECUTE privilege. Their ACLs explicitly listed postgres, authenticated, and service_role as applicable; no PUBLIC/anon execute grant was observed in the returned ACLs.
+
+#### Profile RPC authorization confirmed in live definitions
+
+- `get_profile_follow_counts` and `get_profile_likes_count` require a signed-in caller, reject/null-return for blocked targets, require self/public/accepted-follower visibility, and count only accepted follow relationships where applicable.
+- `get_profile_post_engagement` requires `auth.uid()` to be non-null, applies block checks, and restricts rows to owner, public non-private posts, or accepted-follower posts.
+- `search_discover_profiles` requires authentication, applies per-user rate limiting, excludes blocked targets, and masks non-public details for private profiles.
+- `get_public_search_posts` applies rate limiting, public visibility, non-private owner, and block checks.
+- `record_public_post_view` requires authentication and records only public video views for non-private, non-blocked creators.
+- Targeted Live RPC checks confirmed explicit authentication and current-session/membership or creator-ownership checks in the inspected live definitions. This is not a complete audit of every RPC.
+
+#### Important repository SQL source-drift / replay risk
+
+The following exact-branch setup files contain earlier definitions that are weaker or less complete than the currently deployed function definitions and later hardening scripts:
+
+- `supabase_profile_counts_setup.sql`: its follow-count function does not include the live accepted-follow status filter or the live block-target check.
+- `supabase_profile_likes_setup.sql`: its likes-count function does not include the live block-target check and uses a less explicit follower-approval condition.
+- `supabase_profile_post_engagement_setup.sql`: its function does not include the live block check.
+- `supabase_username_search_setup.sql`: its profile-search function lacks the later rate-limit and global-block filters present in the current live function.
+- `supabase_search_discovery_setup.sql`: its original search/view functions predate later rate-limit and global-block hardening. Later scripts such as `supabase_meei_profile_video_search_rate_limits.sql` and `supabase_global_blocking_integration_hardening.sql` provide stronger definitions.
+
+The currently inspected live function definitions include the later protections; this is a **repository replay/order risk**, not evidence that the live database currently lacks those protections. Re-running an older setup file after its hardening counterpart could replace a stronger function body with an older definition. Do not re-run these legacy setup scripts in production as standalone files. A future cleanup should identify one canonical ordered migration history or clearly label superseded SQL files, then test the full bootstrap sequence in a disposable project.
+
+#### Next review gates
+
+1. Compare every remaining exact-branch root SQL setup file that defines or replaces profile, Live, follow, report, or storage authorization functions against the live deployed definitions.
+2. Build a canonical dependency/order map so a stale setup file cannot silently undo a later security hardening.
+3. Review the remaining authenticated SECURITY DEFINER RPCs in focused batches, prioritizing functions accepting caller-supplied actor IDs, target IDs, admin claims, or storage paths.
+4. Keep the profile table privilege proposal separate; no grant, policy, function, trigger, or source change is authorized by this audit.
+5. No disposable database was available/confirmed for destructive negative tests; no such tests were run.
+
+No production DDL/DML, grants, policies, triggers, Auth settings, Storage objects, app source, Profile UI, Creator Center kit, PR merge, or deployment occurred in this pass.
