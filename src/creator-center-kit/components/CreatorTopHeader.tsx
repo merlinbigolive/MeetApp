@@ -9,6 +9,7 @@ interface CreatorTopHeaderProps {
   subtitle?: string;
   onBack?: () => void;
   showReadOnlyBadge?: boolean;
+  isHome?: boolean;
 }
 
 export const CreatorTopHeader: React.FC<CreatorTopHeaderProps> = ({
@@ -54,13 +55,9 @@ export const CreatorTopHeader: React.FC<CreatorTopHeaderProps> = ({
         )}
 
         <View style={styles.titleBlock}>
-          <Text numberOfLines={1} style={styles.title}>
-            {title}
-          </Text>
+          <Text numberOfLines={1} style={styles.title}>{title}</Text>
           {subtitle ? (
-            <Text numberOfLines={1} style={styles.subtitle}>
-              {subtitle}
-            </Text>
+            <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text>
           ) : null}
         </View>
       </View>
@@ -91,64 +88,37 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  leftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
+  leftRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 34, height: 34, borderRadius: 17,
     backgroundColor: EspressoGoldTheme.colors.glassPill,
-    borderWidth: 1,
-    borderColor: EspressoGoldTheme.colors.glassPillBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1, borderColor: EspressoGoldTheme.colors.glassPillBorder,
+    alignItems: 'center', justifyContent: 'center',
   },
   brandIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 34, height: 34, borderRadius: 17,
     backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated,
-    borderWidth: 1,
-    borderColor: 'rgba(230, 184, 76, 0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1, borderColor: 'rgba(230, 184, 76, 0.35)',
+    alignItems: 'center', justifyContent: 'center',
   },
-  pressed: {
-    opacity: 0.82,
-  },
-  titleBlock: {
-    flex: 1,
-  },
+  pressed: { opacity: 0.82 },
+  titleBlock: { flex: 1 },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: EspressoGoldTheme.colors.creamPrimary,
-    letterSpacing: 0.2,
+    fontSize: 17, fontWeight: '700',
+    color: EspressoGoldTheme.colors.creamPrimary, letterSpacing: 0.2,
   },
   subtitle: {
-    fontSize: 11,
-    color: EspressoGoldTheme.colors.creamMuted,
-    marginTop: 1,
+    fontSize: 11, color: EspressoGoldTheme.colors.creamMuted, marginTop: 1,
   },
   readOnlyPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 9, paddingVertical: 5,
     borderRadius: EspressoGoldTheme.radii.pill,
     backgroundColor: EspressoGoldTheme.colors.glassPill,
-    borderWidth: 1,
-    borderColor: EspressoGoldTheme.colors.glassPillBorder,
+    borderWidth: 1, borderColor: EspressoGoldTheme.colors.glassPillBorder,
   },
   readOnlyText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6,
     color: EspressoGoldTheme.colors.creamSecondary,
   },
 });
