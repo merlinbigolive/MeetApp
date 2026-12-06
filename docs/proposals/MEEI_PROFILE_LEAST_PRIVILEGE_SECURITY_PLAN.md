@@ -203,3 +203,26 @@ Read-only inspection returned:
 - [ ] Test actual anonymous REST requests for SELECT/INSERT/UPDATE/DELETE; do not infer row visibility from table grants alone.
 - [ ] Repository-wide search covers Edge Functions, account deletion, moderation/admin tools, signup triggers, and SQL functions before DELETE or INSERT grants are changed.
 
+
+
+### Read-only follow-up: lifecycle, trigger, and database-function pass (2026-12-06)
+
+This pass adds evidence but does not claim the full account-deletion/admin inventory is complete.
+
+- Exact feature-branch `AuthGate.tsx` confirms client-side own-profile bootstrap: it checks by `session.user.id` and inserts only `id`, `username`, and `display_name` when absent. Keep authenticated INSERT and the own-row RLS condition until that workflow is deliberately migrated and regression-tested.
+- Exact feature-branch `App.tsx` confirms two `profiles` UPDATE callsites: startup country fallback (`country_code`, `country_name`, `updated_at`) and Profile save (the candidate editable fields plus `updated_at`). Both currently rely on client-supplied `updated_at`.
+- The active `App.tsx` source also contains multiple profile SELECT paths for current profile, discover/feed/comment authors, and public profile display. Follow/unfollow/block operations target their own relationship tables, not `profiles`.
+- The inspected `supabase/functions/livekit-control/index.ts` and `meei-contact-discovery/index.ts` use service/admin clients for profile reads. These are server-side read paths, not evidence of client profile DELETE or UPDATE needs.
+- Live trigger inspection found one non-internal trigger on `public.profiles`: `profiles_enforce_meei_username_policy` (BEFORE INSERT OR UPDATE OF username), invoking a SECURITY DEFINER function owned by postgres with fixed `search_path=public, pg_temp`. The inspected `auth.users` trigger relates to contact-lookup invalidation on phone changes, not profile creation/deletion.
+- Live `pg_proc` source-pattern inspection across profile-referencing functions found no direct `INSERT INTO public.profiles`, `UPDATE public.profiles`, `DELETE FROM public.profiles`, or `TRUNCATE public.profiles` statements in the inspected public/private function set. Several SECURITY DEFINER functions read profiles for visibility, follow, Live, and engagement checks; their individual authorization logic and EXECUTE grants remain a separate review. This pattern scan is not a substitute for reviewing every function body or indirect/dynamic SQL.
+- Repository tree inspection found the current Edge Function directories `livekit-control`, `meei-contact-discovery`, and `send-message-push`. The two profile-reading functions above were inspected. No account-deletion Edge Function was identified in the tree, but that alone does not rule out deletion via Auth admin tooling, an external workflow, cascade behavior, or an uninspected SQL path.
+- The admin report-queue SQL uses a verified `app_metadata.me ei_role`-style admin claim check (literal implementation is `meei_role`) and references `profiles` for reviewer foreign-key integrity; it does not establish a general profile-edit/delete workflow. Live moderation controls and admin authorization must be inventoried separately before any DELETE grant change.
+
+### Remaining blockers before DELETE or final UPDATE changes
+
+1. Obtain a complete exact-branch source inventory for all `profiles` REST callsites, Auth Admin deletion workflows, admin/moderation actions, SQL migrations/functions, and relevant foreign-key cascades.
+2. Confirm whether account deletion is intentionally absent, handled externally, or handled by Supabase Auth cascade; inspect the live FK graph and any configured Auth hooks before changing DELETE.
+3. Do not change DELETE, INSERT, SELECT, or RLS policies in this phase.
+4. Do not issue the final column UPDATE ACL until `updated_at` is removed from both client update payloads, a trusted timestamp mechanism is designed, and the app save/country fallback paths are regression-tested. No source change has been made.
+5. Treat the Stage B TRUNCATE revoke as a candidate only; no disposable database is currently confirmed available, and no production grant has been changed.
+
