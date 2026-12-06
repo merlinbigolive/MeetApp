@@ -40,3 +40,19 @@ Do not add social fields to the client query/save payload until the schema and c
 - Social URL persistence: blocked pending schema and access-policy approval.
 - Production database: unchanged.
 - PR: keep Draft/Open; do not merge without explicit authorization.
+
+## Additional prototype audit (follow-up)
+
+- The prototype uses `media.slice(0, 3)`, matching the PR #40 frozen three-item gallery cap; retain three unless a later approved spec changes it.
+- Top carousel media is rendered with React Native `Image` regardless of media type. Video autoplay/playback is not implemented.
+- The VIDEOS tab displays static thumbnail images and text metadata, not playable 16:9 video items.
+- Follow changes local component state optimistically and invokes an optional callback; the prototype itself does not verify a successful server follow operation.
+- The prototype has no owner-only Edit Profile or Change ID action. Its `userId` prop is a plain display string, not a verified six-digit Public User ID lookup.
+- Beans and Diamonds default to zero-valued props; no authoritative ledger source is connected. Do not display these as real balances until a trusted backend source exists.
+- Social labels are conditional on non-empty values, but they are plain text and no URL-opening behavior is wired.
+- These gaps mean the standalone screen remains a UI prototype and must not be routed into production as a completed profile.
+
+## Frozen-spec cross-check
+
+The PR #40 body contains a separate PRODUCT v6 social set/order (Instagram, TikTok, YouTube, Facebook, X, Email) and explicitly excludes Snapchat. The user's latest direct instruction for the standard User Profile is Facebook, Instagram, Snapchat, YouTube, TikTok, X, with Email excluded. Keep these scopes separate: do not alter the frozen PRODUCT v6 / Creator Center kit; apply the user's six-link set only to the standard User Profile once its active integration is approved.
+
