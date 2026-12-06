@@ -65,3 +65,22 @@ The active Profile in `App.tsx` is connected to Supabase for core profile fields
 - No production row, RLS policy, storage bucket, or media object was changed.
 - No Profile UI, layout, colour, spacing, typography, button, or animation was changed.
 - No Creator Center or payout logic was changed.
+
+
+## Live Supabase inspection — read-only (2026-12-06)
+
+The linked MEEi Supabase project was inspected using metadata queries and SELECT-only SQL. No writes, DDL, policy changes, or data edits were executed.
+
+- The live `public.profiles` table has RLS enabled and contains the core fields listed above, including account type, business fields, country, and username metadata. It has no Facebook, Instagram, Snapchat, or YouTube columns.
+- The live `public.profile_media` table has RLS enabled. Its `position` constraint is 0–2, confirming the current maximum of three positions; allowed kinds are avatar, cover, and post.
+- Live profile/media read policies include private-profile visibility checks and block checks. Media insert/update policies constrain the row to `auth.uid()` and require the storage path's first folder to match that user. A self-delete policy is present.
+- The live profile table has duplicate/overlapping owner-update policies (`profiles_update_own` and `profiles_update_self`), both limiting the row to `auth.uid() = id`. This protects row ownership but not individual columns.
+- Live grants are broader than least privilege: both `anon` and `authenticated` have table-level `DELETE`, `TRUNCATE`, `INSERT`, `UPDATE`, and other privileges on `public.profiles`; column-level privileges also include broad updates. RLS does not protect against `TRUNCATE`. The absence of an anon RLS policy is not a substitute for revoking unnecessary grants.
+- The live username trigger validates/normalizes username format and checks reserved usernames. Its inspected function does not itself implement a username-change cooldown or set `username_changed_at`.
+- The live profile table contains server-meaningful fields such as `display_font`, `created_at`, and `username_changed_at`; broad owner update grants mean these are not currently protected at the column-privilege layer.
+
+### Required security follow-up before launch
+
+Treat the broad profile grants as a high-priority security-hardening item. In a reviewed migration proposal, revoke unnecessary privileges from `anon` and `authenticated`, then grant only the exact operations/columns needed by the app. In particular, revoke `TRUNCATE` from client roles and restrict profile updates to user-editable columns; preserve owner-row RLS and existing private/block visibility rules. Check all dependent onboarding flows before changing insert grants. Add tests proving clients cannot change server-owned timestamps, display font/role/verification fields, or truncate/delete other users' data.
+
+These findings are live metadata/privilege observations, not a penetration test. No privilege changes were made because production DDL was not authorized.
