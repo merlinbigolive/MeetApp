@@ -64,7 +64,7 @@ export class DemoCreatorCenterAdapter implements ICreatorCenterService {
         ...DEMO_CREATOR_CENTER_SNAPSHOT.subscriptionBenefits,
         benefits:
           DEMO_CREATOR_CENTER_SNAPSHOT.subscriptionBenefits.benefits.map(
-            (b) => ({ ...b, iconName: b.icon, requirementLabel: b.requirement })
+            (b) => ({ ...b })
           ),
       },
     });

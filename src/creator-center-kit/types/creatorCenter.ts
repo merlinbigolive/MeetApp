@@ -12,8 +12,6 @@ export type RecordStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
 export type SubscriptionTier = 'FREE' | 'VIP' | 'SVIP';
 
 export interface CreatorAccountSummary {
-  /** Integration identity field; UI presentation remains unchanged. */
-  id?: string;
   publicUserId: string;
   countryCode: string;
   name: string;
@@ -117,9 +115,6 @@ export interface WithdrawalRecordItem {
 }
 
 export interface CreatorBenefitItem {
-  /** Compatibility aliases populated by the integration adapter. */
-  iconName?: any;
-  requirementLabel?: string;
   id: string;
   title: string;
   description: string;
@@ -155,19 +150,5 @@ export interface PremiumApplicationRequest {
 export interface PremiumApplicationSubmissionResult {
   queued: boolean;
   ticketReference: string;
-  message: string;
-}
-
-/** Compatibility contract for the unchanged PremiumEligibilityScreen. */
-export interface PremiumApplicationPayload {
-  creatorId?: string;
-  publicUserId: string;
-  preferredCategory: string;
-  contactNote?: string;
-}
-
-export interface PremiumApplicationResult {
-  acceptedForReview: boolean;
-  referenceTicketId: string;
   message: string;
 }
