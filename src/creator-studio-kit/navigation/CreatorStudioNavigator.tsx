@@ -1,131 +1,60 @@
 import React, { useState } from "react";
-import { SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { studioTheme } from "../theme/creatorStudioTheme";
-import { CameraFacing, StudioModeId, UIStateMode, VideoFilterId } from "../types/creatorStudio";
+import { StudioModeId, UIStateMode } from "../types/creatorStudio";
 import { StudioHomeAndSetupsScreen } from "../screens/StudioHomeAndSetupsScreen";
-import { FullScreenLiveAndPunishmentScreen } from "../screens/FullScreenLiveAndPunishmentScreen";
 
-const UI_STATES: UIStateMode[] = [
-  "default",
-  "loading",
-  "empty",
-  "error",
-  "permission",
-  "reconnecting",
-];
+interface Props {
+  onExit: () => void;
+}
 
-export const CreatorStudioNavigator: React.FC = () => {
+export const CreatorStudioNavigator: React.FC<Props> = ({ onExit }) => {
   const [activeMode, setActiveMode] = useState<StudioModeId>("live");
-  const [isFullScreenLive, setIsFullScreenLive] = useState(false);
-  const [punishmentModalOpen, setPunishmentModalOpen] = useState(false);
-  const [uiState, setUiState] = useState<UIStateMode>("default");
+  const [uiState] = useState<UIStateMode>("default");
 
-  const [liveConfig, setLiveConfig] = useState<{
-    title: string;
-    category: string;
-    cameraFacing: CameraFacing;
-    filterId: VideoFilterId;
-    camOn: boolean;
-    micOn: boolean;
-  }>({
-    title: "Evening Acoustic & Lounge Session",
-    category: "Music & Acoustic",
-    cameraFacing: "front",
-    filterId: "espresso_glow",
-    camOn: true,
-    micOn: true,
-  });
+  const explainUnavailable = () => Alert.alert(
+    "Live setup preview",
+    "Creator Studio ka original UI ab app mein connected hai. Real Live, PK, Audio Room, viewer moderation aur gifts abhi server-authorized backend se connected nahi hain. Safety ke liye real session start nahi kiya gaya."
+  );
 
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={studioTheme.colors.bgCanvas} />
-
-      {/* Preview State Simulator Bar (for testing Loading / Empty / Error / Permission / Reconnecting) */}
-      <View style={styles.stateBar}>
-        <Text style={styles.stateBarLabel}>UI State:</Text>
-        {UI_STATES.map((st) => {
-          const active = uiState === st;
-          return (
-            <TouchableOpacity
-              key={st}
-              onPress={() => setUiState(st)}
-              style={[styles.stateChip, active && styles.stateChipActive]}
-            >
-              <Text style={[styles.stateChipText, active && styles.stateChipTextActive]}>
-                {st}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      <View style={styles.header}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to Profile" onPress={onExit} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={21} color={studioTheme.colors.goldPrimary} />
+        </TouchableOpacity>
+        <View style={styles.headerCopy}>
+          <Text style={styles.headerTitle}>CREATOR STUDIO</Text>
+          <Text style={styles.headerSubtitle}>UI preview · Live services not connected</Text>
+        </View>
       </View>
-
-      {isFullScreenLive ? (
-        <FullScreenLiveAndPunishmentScreen
-          liveConfig={liveConfig}
-          punishmentModalOpen={punishmentModalOpen}
-          onSetPunishmentModalOpen={setPunishmentModalOpen}
-          onExitLive={() => setIsFullScreenLive(false)}
-          uiState={uiState}
-          onResetState={() => setUiState("default")}
-        />
-      ) : (
-        <StudioHomeAndSetupsScreen
-          activeMode={activeMode}
-          onSelectMode={(mode) => setActiveMode(mode)}
-          onStartFullScreenLive={(cfg) => {
-            setLiveConfig(cfg);
-            setIsFullScreenLive(true);
-          }}
-          onOpenPunishmentPk={() => {
-            setIsFullScreenLive(true);
-            setPunishmentModalOpen(true);
-          }}
-          uiState={uiState}
-          onResetState={() => setUiState("default")}
-        />
-      )}
+      <StudioHomeAndSetupsScreen
+        activeMode={activeMode}
+        onSelectMode={setActiveMode}
+        onStartFullScreenLive={explainUnavailable}
+        onOpenPunishmentPk={explainUnavailable}
+        uiState={uiState}
+        onResetState={() => undefined}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: studioTheme.colors.bgCanvas,
-  },
-  stateBar: {
+  root: { flex: 1, backgroundColor: studioTheme.colors.bgCanvas },
+  header: {
+    minHeight: 54,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
     backgroundColor: studioTheme.colors.bgSurface,
     borderBottomWidth: 1,
     borderBottomColor: studioTheme.colors.borderSubtle,
   },
-  stateBarLabel: {
-    color: studioTheme.colors.textSecondary,
-    fontSize: 10,
-    fontWeight: "700",
-    marginRight: 2,
-  },
-  stateChip: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: studioTheme.radii.sm,
-    backgroundColor: studioTheme.colors.bgElevated,
-  },
-  stateChipActive: {
-    backgroundColor: studioTheme.colors.goldPrimary,
-  },
-  stateChipText: {
-    color: studioTheme.colors.textSecondary,
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  stateChipTextActive: {
-    color: "#160E09",
-    fontWeight: "700",
-  },
+  backButton: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
+  headerCopy: { flex: 1, marginLeft: 8 },
+  headerTitle: { color: studioTheme.colors.goldPrimary, fontSize: 13, fontWeight: "800", letterSpacing: 1.2 },
+  headerSubtitle: { color: studioTheme.colors.textMuted, fontSize: 10, marginTop: 2 },
 });
