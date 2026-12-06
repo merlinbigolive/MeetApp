@@ -134,6 +134,36 @@ Read-only searches and source inspection of the active MeetApp integration branc
 
 **Decision:** Do not invent an eligibility rule from `account_type`, an old `admin` claim, a UI flag, or a client-supplied creator ID. Before enabling Creator Studio Live, identify or approve the canonical server-side source of creator approval and account standing. If no suitable source exists, design a dedicated approval/entitlement record and RLS/RPC/Edge Function contract for review first. That proposal must define who can grant/revoke creator status, audit actor/reason/timestamps, suspension/revocation behavior, and safe handling of an already-active Live when eligibility is revoked. No schema, policy, function or production data change is authorized or made by this audit.
 
+## Live Supabase Admin/RBAC and deployed LiveKit verification — 2026-12-07
+
+Read-only checks were performed against the connected Supabase project and the active `livekit-control` deployment. No schema, policy, function, user metadata, or production data was changed.
+
+### Existing admin authority found
+
+- The live database has `public.is_meei_admin()`. Its current definition returns true only when the verified JWT `app_metadata.meei_role` equals `admin`.
+- The inspected `supabase_post_reports_admin_queue_setup.sql` documents that this claim must be assigned/removed only by a trusted server using the Supabase service-role Admin API; it explicitly provides no client-side admin promotion function.
+- `public.review_post_report(...)` independently checks the same global `meei_role = admin` claim before triaging reports.
+- A catalog search of `public` and `private` found no dedicated Country Admin / Main Admin / employee-role / admin-assignment / creator-eligibility tables or matching role/permission columns. The only creator-named private table found was `private.creator_global_live_boosts`, which records boost state and is not an approval/entitlement source.
+- The relevant admin policy found in the catalog is the global admin read policy for `public.post_reports`; no country-scoped Creator approval policy or workflow was found in the searched schemas.
+- The only matching auth.users trigger in the catalog search was unrelated phone-change contact-lookup invalidation. No database trigger was found that provisions admin metadata.
+- The GitHub SQL setup says trusted service-role assignment is the provisioning route, but the current audit did not identify a controlled Main Admin/Country Admin assignment registry or an auditable operator workflow. A global claim alone cannot prove which human granted it or what country scope it should carry.
+
+**Conclusion:** the existing global MEEi admin claim is a useful authentication/authorization primitive for the existing post-report workflow, but it is not a Country Admin / India Main Admin RBAC system and must not be reused as if it were one. Any current manually assigned `meei_role=admin` must not be treated as India Main Admin by default.
+
+### Deployed LiveKit Edge Function — verified source
+
+- Supabase reports `livekit-control` as `ACTIVE`, deployment version **14**, with `verify_jwt=false`.
+- Despite gateway JWT verification being disabled, the deployed function manually requires a Bearer token and validates it with `authClient.auth.getUser(jwt)` before processing actions. Preserve this explicit authentication if the gateway setting is ever reviewed; do not mistake `verify_jwt=false` for anonymous access being safe by itself.
+- The deployed `start` action validates title/country input, rate-limits the action, prevents a duplicate active Live session, creates a LiveKit room, and issues a creator publish token. **It does not check a creator application, creator approval, creator standing, creator country authorization, or an admin-granted creator entitlement before room creation/token issuance.**
+- The deployed `activate` action verifies room ownership prefix and that the authenticated creator is publishing video, then creates/returns the `live_sessions` row. **It also does not re-check creator approval or standing.**
+- The active deployment source was retrieved read-only and inspected. The corresponding branch file `supabase/functions/livekit-control/index.ts` has the same missing creator-approval checks in its `start` and `activate` paths.
+- Therefore the previously identified creator-approval gap is confirmed in both the currently active deployment and the audited branch source, not merely inferred from an incomplete source search.
+- The deployed function also supports separate viewer `join`, creator `heartbeat`, `end`, and `cancel` actions. Any future Studio adapter must preserve these trusted lifecycle boundaries and add approval checks before publish credentials and again before activation.
+
+### Release consequence
+
+**Production Creator Studio Go Live must remain blocked** until an authoritative creator eligibility source and a separately scoped, auditable admin assignment/decision workflow are implemented and verified. The existing global admin claim is insufficient. Do not change the deployed function, its JWT gateway setting, the database, or existing Live UI as part of this audit.
+
 ## Proposed Creator Approval and authorization design — review draft only
 
 This is an architecture proposal, **not** a deployed schema or an approved production change. It intentionally does not assume that a creator approval table or role source already exists.
