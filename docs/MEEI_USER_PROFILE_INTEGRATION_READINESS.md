@@ -91,3 +91,12 @@ The PR #40 body contains a separate PRODUCT v6 social set/order (Instagram, TikT
 - It makes no Supabase calls and is not connected to either active Profile route. Existing Profile UI, Creator Center, opening screen, Google Login, and logout behavior are unchanged.
 - The repository currently has no configured unit-test runner in `package.json`; the available project check is `npm run typecheck`. No GitHub Actions run was returned for this adapter commit, so its TypeScript compilation is not yet CI-verified.
 - Next gate: verify the adapter against the exact active `App.tsx` state types and existing route props, then add/run the appropriate regression checks before any UI wiring. Do not merge or deploy based on this adapter alone.
+
+## CI validation update — 2026-12-07
+
+The latest branch head at the time of verification was `169f5448fe70faef3c6ec47d40632b6bd6140fbb`, which includes the typed adapter commit and the preceding profile audit documentation.
+
+- GitHub Actions TypeScript Check: **passed** on push (run #507) and pull request (run #508).
+- GitHub Actions Dependency Security Audit: **passed** on pull request (run #39).
+- These checks establish successful repository TypeScript compilation and the configured npm dependency audit for that branch head. They do not establish Android APK build success, device behavior, Supabase production policy correctness, or full profile integration.
+- No profile UI routing or production database change was included in this validation.
