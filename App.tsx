@@ -3035,7 +3035,7 @@ export default function App() {
             <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toLowerCase())} placeholder="Enter 4–6 letters or numbers" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} maxLength={6} autoFocus style={s.input}/>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
             </View>
           </View>
         </View>
