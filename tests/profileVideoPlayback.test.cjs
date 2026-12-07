@@ -17,6 +17,7 @@ test('claiming a second profile video pauses the previously active player', () =
   claimProfileVideoPlayback(second);
   assert.equal(first.pauseCount, 1);
   assert.equal(second.pauseCount, 0);
+  releaseProfileVideoPlayback(second);
 });
 
 test('a stale player stop cannot clear the newer active player claim', () => {
@@ -28,6 +29,7 @@ test('a stale player stop cannot clear the newer active player claim', () => {
   const third = makePlayer();
   claimProfileVideoPlayback(third);
   assert.equal(second.pauseCount, 1);
+  releaseProfileVideoPlayback(third);
 });
 
 test('releasing the active player pauses it and permits a later claim', () => {
@@ -38,6 +40,7 @@ test('releasing the active player pauses it and permits a later claim', () => {
   const second = makePlayer();
   claimProfileVideoPlayback(second);
   assert.equal(second.pauseCount, 0);
+  releaseProfileVideoPlayback(second);
 });
 
 test('reclaiming the same player does not pause itself', () => {
@@ -45,4 +48,5 @@ test('reclaiming the same player does not pause itself', () => {
   claimProfileVideoPlayback(player);
   claimProfileVideoPlayback(player);
   assert.equal(player.pauseCount, 0);
+  releaseProfileVideoPlayback(player);
 });
