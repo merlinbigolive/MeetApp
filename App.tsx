@@ -1181,7 +1181,7 @@ export default function App() {
       const socialIdentityResult = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url').eq('id', selectedProfile.id).maybeSingle();
       let identityRow: any = socialIdentityResult.data;
       let identityError: any = socialIdentityResult.error;
-      if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url/i.test(identityError.message || '')) {
+      if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url|tiktok_url|x_url|twitch_url/i.test(identityError.message || '')) {
         const legacyIdentityResult = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
         identityRow = legacyIdentityResult.data;
         identityError = legacyIdentityResult.error;
