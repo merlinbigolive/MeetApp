@@ -2822,16 +2822,6 @@ export default function App() {
                 { text: 'Light', onPress: () => setAppearanceMode('light') },
                 { text: 'Dark', onPress: () => setAppearanceMode('dark') },
               ]) },
-              { text: 'Creator Center', onPress: () => {
-                if (!currentUserId) { Alert.alert('Sign in required', 'Please sign in to open Creator Center.'); return; }
-                setCreatorStudioVisible(false);
-                setCreatorCenterVisible(true);
-              } },
-              { text: 'Creator Studio', onPress: () => {
-                if (!currentUserId) { Alert.alert('Sign in required', 'Please sign in to open Creator Studio.'); return; }
-                setCreatorCenterVisible(false);
-                setCreatorStudioVisible(true);
-              } },
               { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
               { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
               { text: 'Sign out', style: 'destructive', onPress: () => {
@@ -3369,7 +3359,7 @@ export default function App() {
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
-          tab === 'Live' ? <LiveScreen/> :
+          tab === 'Live' ? <SimpleScreen title="MEEi Live" subtitle="Coming Soon"/> :
           tab === 'Create' ? <CreateScreen/> :
           tab === 'Games' ? <GamesScreen/> :
           <InboxScreen/>}
@@ -3377,9 +3367,16 @@ export default function App() {
       {!creatorCenterVisible && !creatorStudioVisible && <View style={s.nav}>
         {(['Home','Search','Live'] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
-          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
+          return <Pressable key={item} style={s.navItem} accessibilityHint={item === 'Live' ? 'Live is coming in a later release' : undefined} onPress={() => {
+            if (item === 'Live') {
+              Alert.alert('MEEi Live', 'Live streaming and the Live page will be available in a later MEEi release.');
+              return;
+            }
+            setSelectedProfile(null);
+            setTab(item);
+          }}>
+            <Ionicons name={icons[item]} size={21} color={item !== 'Live' && tab === item ? C.pink : C.muted}/>
+            <Text style={[s.navLabel, item !== 'Live' && tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
@@ -3528,9 +3525,9 @@ export default function App() {
               <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Reel</Text><Text style={s.createMenuSubtitle}>Make and publish a short video</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setSelectedProfile(null); setCreatorCenterVisible(false); setCreatorStudioVisible(true); }}>
+            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); Alert.alert('MEEi Live', 'Live streaming will be available in a later MEEi release.'); }}>
               <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Coming soon after launch</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
             <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('videos'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
