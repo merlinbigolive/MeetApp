@@ -55,7 +55,7 @@ export const ReferralCommissionSection: React.FC<ReferralCommissionSectionProps>
           <Text style={styles.emptyText}>No personally invited creators yet.</Text>
         ) : (
           directCreators.map((creator) => {
-            const widthPct = `${Math.min(100, Math.max(0, creator.commissionProgressPct))}%`;
+            const widthPct = `${Math.min(100, Math.max(0, creator.commissionProgressPct))}%` as `${number}%`;
             const statusLabel =
               creator.payoutStatus === 'PAYABLE_READY'
                 ? 'Payable'
