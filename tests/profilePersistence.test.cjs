@@ -79,7 +79,7 @@ test('preserves business fields only for business accounts', () => {
 
 test('stores empty optional profile fields as null', () => {
   const payload = buildProfileUpdate({
-    ...base, website: ' ', occupation: '', businessDescription: '',
+    ...base, website: ' ', facebook: '', instagram: '', snapchat: '', youtube: '', occupation: '', businessDescription: '',
   }, 'timestamp');
   assert.equal(payload.website_url, null);
   assert.equal(payload.facebook_url, null);
