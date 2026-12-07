@@ -11,6 +11,7 @@ import {
 } from '../services/creatorCenterAdapter';
 import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
 import { QuickNavTabs } from '../components';
+import { ReferralCommissionScreen } from '../referralCommission/ReferralCommissionScreen';
 import {
   BeansEarningsHistoryScreen,
   CreatorCenterHomeScreen,
@@ -68,6 +69,20 @@ export const CreatorCenterNavigator: React.FC<
         if (data.isDemoPreview) {
           throw new Error(
             'Demo preview data is blocked in the authenticated Creator Center.'
+          );
+        }
+        const referral = data.referralCommission;
+        if (referral && (
+          referral.summary.serverAuthoritative !== true ||
+          referral.summary.userEditable !== false ||
+          referral.directCreators.some((creator) =>
+            creator.referralOrigin !== 'DIRECT_INVITE' ||
+            creator.isServerCalculated !== true ||
+            creator.allowManualEdit !== false
+          )
+        )) {
+          throw new Error(
+            'Referral data must contain only server-calculated direct invites. Indirect or editable commission records are blocked.'
           );
         }
         setSnapshot(data);
@@ -180,6 +195,13 @@ export const CreatorCenterNavigator: React.FC<
           <SubscriptionBenefitsScreen
             account={snapshot.account}
             info={snapshot.subscriptionBenefits}
+            onBack={goHome}
+          />
+        );
+      case 'REFERRAL_COMMISSION':
+        return (
+          <ReferralCommissionScreen
+            data={snapshot.referralCommission}
             onBack={goHome}
           />
         );
