@@ -1055,6 +1055,7 @@ export default function App() {
     const refreshProfileMediaUrls = async () => {
       try {
         const client = supabase;
+        if (!client) return;
         const { data: sessionData, error: sessionError } = await client.auth.getSession();
         if (sessionError) throw sessionError;
         if (!active || sessionData.session?.user.id !== currentUserId) return;
