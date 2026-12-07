@@ -39,7 +39,7 @@ test('free Public User ID changes accept only six numeric digits', () => {
     assert.equal(validFreeChangeId.test(value), false, value);
   }
   assert.ok(sql.includes('p_new_id := lower(btrim(p_new_id))'));
-  assert.ok(sql.includes("p_new_id !~ '^[0-9]{6}"));
+  assert.ok(sql.includes(["p_new_id !~ '", "^[0-9]{6}", "$'"].join("")));
   assert.ok(sql.includes('Premium custom IDs require an active server-verified annual entitlement'));
   assert.ok(app.includes('Premium custom IDs (4–6 letters or numbers) remain unavailable until an active annual entitlement is verified.'));
 });
