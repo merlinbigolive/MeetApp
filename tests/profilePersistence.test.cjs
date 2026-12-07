@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileCountry } = require('../profilePersistence');
+const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileCountry, getAcceptedFollowedUserIds } = require('../profilePersistence');
 
 test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
@@ -253,4 +253,18 @@ test('hides all profile social links from non-followers of private accounts', ()
   assert.equal(canViewProfileSocialLinks(true, true), true);
   assert.equal(canViewProfileSocialLinks(false, false), true);
   assert.equal(canViewProfileSocialLinks(false, true), true);
+});
+
+
+test('only accepted follow rows grant private-profile social-link visibility IDs', () => {
+  assert.deepEqual(getAcceptedFollowedUserIds([
+    { followed_id: 'accepted-user', status: 'accepted' },
+    { followed_id: 'pending-user', status: 'pending' },
+    { followed_id: 'rejected-user', status: 'rejected' },
+    { followed_id: 'accepted-user', status: 'accepted' },
+    { followed_id: null, status: 'accepted' },
+    null,
+  ]), ['accepted-user']);
+  assert.deepEqual(getAcceptedFollowedUserIds(null), []);
+  assert.deepEqual(getAcceptedFollowedUserIds({}), []);
 });
