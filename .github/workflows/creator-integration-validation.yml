@@ -41,10 +41,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
+      - name: Generate dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Preserve generated lockfile for dependency-chain diagnosis
+        uses: actions/upload-artifact@v4
+        with:
+          name: meei-generated-npm-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install dependencies from generated lockfile
+        run: npm ci --no-audit --no-fund
       - name: Expo Doctor
         run: npx expo-doctor
       - name: TypeScript strict check
