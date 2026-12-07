@@ -60,6 +60,9 @@ function validateProfile(input) {
     ['Instagram', input.instagram, ['instagram.com']],
     ['Snapchat', input.snapchat, ['snapchat.com']],
     ['YouTube', input.youtube, ['youtube.com', 'youtu.be']],
+    ['TikTok', input.tiktok, ['tiktok.com']],
+    ['X', input.x, ['x.com', 'twitter.com']],
+    ['Twitch', input.twitch, ['twitch.tv']],
   ];
   for (const [label, value, domains] of socialPlatforms) {
     if (String(value || '').trim().length > 300 || !isAllowedSocialUrl(value, domains)) {
