@@ -1393,11 +1393,19 @@ export default function App() {
       mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 0.85,
-      videoMaxDuration: 60,
+      // Reels stay short; the Videos category supports the requested 15-minute maximum.
+      videoMaxDuration: createCategory === 'videos' ? 15 * 60 : 60,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
     const type = asset.type === 'video' ? 'video' : 'image';
+    const maxDurationMs = createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000;
+    if (type === 'video' && typeof asset.duration === 'number' && asset.duration > maxDurationMs) {
+      Alert.alert('Video too long', createCategory === 'videos'
+        ? 'Videos can be up to 15 minutes long.'
+        : 'Reels can be up to 60 seconds long.');
+      return;
+    }
     if (typeof asset.fileSize === 'number' && asset.fileSize > 50 * 1024 * 1024) {
       Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
       return;
