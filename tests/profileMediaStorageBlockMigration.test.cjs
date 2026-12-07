@@ -28,3 +28,8 @@ test('the restrictive policy is scoped to reads and preserves unrelated Storage 
   assert.doesNotMatch(body, /for insert|for update|for delete/i);
   assert.match(body, /bucket_id\s*<>\s*'usay-media'\s+or exists/i);
 });
+
+test('Storage block migration is transactional and safe to re-apply', () => {
+  assert.match(migration, /^--[\\s\\S]*?begin;[\\s\\S]*?commit;\\s*$/i);
+  assert.match(migration, /drop policy if exists "global_block_usay_media_select"/i);
+});
