@@ -74,9 +74,9 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       /cannot be supplied by clients/i,
     );
 
-    const targetA = 'Ab12';
+    const targetA = await nextAvailableId(db);
     const changed = await psql(asUser(A, `select public.change_public_user_id('${targetA}')`), { db });
-    assert.equal(changed.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), 'ab12');
+    assert.equal(changed.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), targetA);
 
     await assert.rejects(
       psql(asUser(A, `select public.change_public_user_id('zz99')`), { db }),
@@ -88,11 +88,11 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     );
     await assert.rejects(
       psql(asUser(A, `select public.change_public_user_id('abc')`), { db }),
-      /4 to 6 letters or numbers/i,
+      /exactly six digits/i,
     );
     await assert.rejects(
       psql(asUser(A, `select public.change_public_user_id('ab-cd')`), { db }),
-      /4 to 6 letters or numbers/i,
+      /exactly six digits/i,
     );
     // Check collisions while B is still eligible for its first free change,
     // so the registry's "unavailable" result is not masked by the cooldown.
@@ -104,8 +104,17 @@ test('Public User ID assignment and free changes are enforced atomically by Post
       psql(asUser(B, `select public.change_public_user_id('${originalA}')`), { db }),
       /unavailable/i,
     );
-    const numericPremium = await psql(asUser(B, `select public.change_public_user_id('12345')`), { db });
-    assert.equal(numericPremium.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), '12345');
+    await assert.rejects(
+      psql(asUser(B, `select public.change_public_user_id('12345')`), { db }),
+      /exactly six digits/i,
+    );
+    await assert.rejects(
+      psql(asUser(B, `select public.change_public_user_id('ab12')`), { db }),
+      /exactly six digits/i,
+    );
+    const numericFreeChange = await nextAvailableId(db);
+    const changedB = await psql(asUser(B, `select public.change_public_user_id('${numericFreeChange}')`), { db });
+    assert.equal(changedB.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), numericFreeChange);
 
     await assert.rejects(
       psql(asUser(A, `update public.profiles set public_user_id = '123456' where id = '${A}'`), { db }),
@@ -140,7 +149,7 @@ test('Public User ID assignment and free changes are enforced atomically by Post
 
     await createProfile(db, C, 'public_id_c');
     await createProfile(db, D, 'public_id_d');
-    const sharedTarget = 'c9d8';
+    const sharedTarget = await nextAvailableId(db);
     const race = await Promise.allSettled([
       psql(asUser(C, `select public.change_public_user_id('${sharedTarget}')`), { db }),
       psql(asUser(D, `select public.change_public_user_id('${sharedTarget}')`), { db }),
