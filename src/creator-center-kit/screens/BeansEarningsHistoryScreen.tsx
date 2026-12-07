@@ -44,7 +44,7 @@ export const BeansEarningsHistoryScreen: React.FC<
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <SectionCard elevated tag="BEANS WALLET SUMMARY (DEMO)">
+        <SectionCard elevated tag="BEANS WALLET SUMMARY">
           <Text style={styles.bigBeansValue}>{beans.availableBeans} Beans</Text>
 
           <View style={styles.subStatsRow}>
