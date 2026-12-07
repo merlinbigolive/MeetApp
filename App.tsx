@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { File } from 'expo-file-system';
+import { PROFILE_MEDIA_TUS_CHUNK_SIZE, uploadProfileMediaResumable } from './profileMediaUpload';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -53,6 +55,54 @@ Notifications.setNotificationHandler({
 });
 
 let C = LIGHT_C;
+
+async function uploadMediaObject(
+  client: any,
+  uri: string,
+  storagePath: string,
+  contentType: string,
+  accessToken: string,
+) {
+  const file = new File(uri);
+  const fileSize = file.size;
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0) {
+    throw new Error('The selected media file could not be read.');
+  }
+  if (fileSize > 50 * 1024 * 1024) {
+    throw new Error('Photo or video must be 50 MB or smaller.');
+  }
+
+  if (fileSize > PROFILE_MEDIA_TUS_CHUNK_SIZE) {
+    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey || !accessToken) {
+      throw new Error('Secure resumable upload authentication is unavailable. Please sign in again.');
+    }
+    await uploadProfileMediaResumable({
+      uri,
+      supabaseUrl,
+      anonKey,
+      accessToken,
+      bucketName: 'usay-media',
+      objectName: storagePath,
+      contentType,
+      fileFactory: path => new File(path),
+    });
+    return;
+  }
+
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error('Could not read the selected media from this device.');
+  const fileData = await response.arrayBuffer();
+  if (fileData.byteLength > 50 * 1024 * 1024) {
+    throw new Error('Photo or video must be 50 MB or smaller.');
+  }
+  const { error } = await client.storage.from('usay-media').upload(storagePath, fileData, {
+    contentType,
+    upsert: false,
+  });
+  if (error) throw error;
+}
 
 function LongVideoPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
@@ -1433,16 +1483,10 @@ export default function App() {
       const mimeType = createMedia.mimeType || (createMedia.type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = createMedia.name?.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
         (createMedia.type === 'video' ? 'mp4' : 'jpg');
-      const response = await fetch(createMedia.uri);
-      if (!response.ok) throw new Error('Could not read the selected media from this device.');
-      const fileData = await response.arrayBuffer();
-      if (fileData.byteLength > 50 * 1024 * 1024) throw new Error('Media must be 50 MB or smaller.');
       storagePath = `${userId}/posts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
-      const { error: uploadError } = await client.storage.from('usay-media').upload(storagePath, fileData, {
-        contentType: mimeType,
-        upsert: false,
-      });
-      if (uploadError) throw uploadError;
+      const accessToken = authData.session?.access_token;
+      if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
+      await uploadMediaObject(client, createMedia.uri, storagePath, mimeType, accessToken);
       const { error: postError } = await client.from('posts').insert({
         user_id: userId,
         post_type: createMedia.type === 'video' ? 'video' : 'photo',
@@ -2228,16 +2272,10 @@ export default function App() {
 
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
-      const fileResponse = await fetch(a.uri);
-      if (!fileResponse.ok) throw new Error('Could not read the selected media from this device.');
-      const fileData = await fileResponse.arrayBuffer();
-      if (fileData.byteLength > 50 * 1024 * 1024) throw new Error('Photo or video must be 50 MB or smaller.');
       const storagePath = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
-      const { error: uploadError } = await client.storage.from('usay-media').upload(storagePath, fileData, {
-        contentType: mimeType,
-        upsert: false,
-      });
-      if (uploadError) throw uploadError;
+      const accessToken = authData.session?.access_token;
+      if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
+      await uploadMediaObject(client, a.uri, storagePath, mimeType, accessToken);
       uploadedStoragePath = storagePath;
 
       const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
