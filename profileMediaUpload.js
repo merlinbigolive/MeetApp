@@ -24,6 +24,9 @@ function encodeBase64Utf8(value) {
 
 function getResumableUploadEndpoint(supabaseUrl) {
   const parsed = new URL(supabaseUrl);
+  if (parsed.protocol !== 'https:') {
+    throw new Error('Resumable media uploads require a secure HTTPS Supabase URL.');
+  }
   const projectHost = parsed.hostname.match(/^([a-z0-9-]+)\.supabase\.co$/i);
   if (projectHost) parsed.hostname = projectHost[1] + '.storage.supabase.co';
   parsed.pathname = '/storage/v1/upload/resumable';
@@ -106,7 +109,11 @@ async function uploadProfileMediaResumable({
     }
     const location = created.headers?.get?.('Location');
     if (!location) throw new Error('Storage did not return a resumable upload URL.');
-    uploadUrl = new URL(location, endpoint).toString();
+    const resolvedUploadUrl = new URL(location, endpoint);
+    if (resolvedUploadUrl.origin !== new URL(endpoint).origin || resolvedUploadUrl.protocol !== 'https:') {
+      throw new Error('Storage returned an unsafe resumable upload URL.');
+    }
+    uploadUrl = resolvedUploadUrl.toString();
 
     // A TUS creation response is required to return Location, but not
     // Upload-Offset. A newly created upload always starts at byte zero. 
