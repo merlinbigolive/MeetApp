@@ -126,7 +126,15 @@ test('fails closed when the file cannot be read exactly and always closes its ha
     bucketName: 'usay-media',
     objectName: 'user-id/posts/broken.mp4',
     contentType: 'video/mp4',
-    fileFactory: () => fakeFile(new Uint8Array([1, 2]), state),
+    fileFactory: () => ({
+      size: 4,
+      open: () => ({
+        get offset() { return state.offset; },
+        set offset(value) { state.offset = value; },
+        readBytes: () => new Uint8Array([1, 2]),
+        close: () => { state.closed = true; },
+      }),
+    }),
     chunkSize: 4,
     retryDelaysMs: [0],
     fetchImpl: async (_url, options) => options.method === 'POST'
