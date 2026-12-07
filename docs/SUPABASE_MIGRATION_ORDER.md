@@ -71,3 +71,17 @@ After `schema.sql` and `supabase_profile_access_privilege_hardening.sql` have be
 Do not apply this script to production without explicit owner approval. It has not been applied to any Supabase project. Before enabling the feature, verify automatic assignment for new accounts, safe backfill for existing accounts, collision handling, cross-account reservation denial, permanent retention after account deletion, direct-column write denial, RLS/private-schema isolation, and concurrent change attempts.
 
 The current script deliberately does not deduct SVIP Points or implement SVIP reset. Those actions remain blocked until the authoritative SVIP Points ledger and active-entitlement source exist; do not infer a balance from the client. The approved 50-point SVIP ID-change/reset behavior must be integrated atomically with that ledger before the complete feature is exposed.
+
+## Profile social links
+
+The optional Facebook, Instagram, Snapchat, and YouTube profile fields are proposed in
+`supabase_profile_social_links_migration.sql`. This migration only adds nullable URL
+columns and length checks to `public.profiles`; it does not change existing profile
+values or public/private profile RLS rules.
+
+- Apply only after the base `profiles` table exists.
+- Test in a disposable/staging Supabase project first.
+- The mobile app has a compatibility fallback: until these columns exist, it loads
+  the legacy profile fields and omits social-link writes rather than failing profile
+  loading or saving.
+- Do not apply to production without separate explicit owner approval.
