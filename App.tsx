@@ -19,6 +19,8 @@ import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
+import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
+import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -534,6 +536,8 @@ export default function App() {
   const [visibleTranslations, setVisibleTranslations] = useState<string[]>([]);
   const [translatingMessageIds, setTranslatingMessageIds] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState('');
+  const [creatorCenterVisible, setCreatorCenterVisible] = useState(false);
+  const [creatorStudioVisible, setCreatorStudioVisible] = useState(false);
   const [messageSoundEnabled, setMessageSoundEnabled] = useState(true);
 
   useEffect(() => {
@@ -2500,6 +2504,16 @@ export default function App() {
                 { text: 'Light', onPress: () => setAppearanceMode('light') },
                 { text: 'Dark', onPress: () => setAppearanceMode('dark') },
               ]) },
+              { text: 'Creator Center', onPress: () => {
+                if (!currentUserId) { Alert.alert('Sign in required', 'Please sign in to open Creator Center.'); return; }
+                setCreatorStudioVisible(false);
+                setCreatorCenterVisible(true);
+              } },
+              { text: 'Creator Studio', onPress: () => {
+                if (!currentUserId) { Alert.alert('Sign in required', 'Please sign in to open Creator Studio.'); return; }
+                setCreatorCenterVisible(false);
+                setCreatorStudioVisible(true);
+              } },
               { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
               { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
               { text: 'Sign out', style: 'destructive', onPress: () => {
@@ -3027,7 +3041,7 @@ export default function App() {
         </View>
       </Modal>
       <View style={{flex:1}}>
-        {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
+        {creatorCenterVisible ? <CreatorCenterNavigator authenticatedCreatorId={currentUserId} onExitCreatorCenter={() => setCreatorCenterVisible(false)} /> : creatorStudioVisible ? <CreatorStudioNavigator onExit={() => setCreatorStudioVisible(false)} /> : selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
@@ -3035,7 +3049,7 @@ export default function App() {
           tab === 'Create' ? <CreateScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
+      {!creatorCenterVisible && !creatorStudioVisible && <View style={s.nav}>
         {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
           const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
@@ -3051,7 +3065,7 @@ export default function App() {
           <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
           <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
         </Pressable>)}
-      </View>
+      </View>}
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
@@ -3185,7 +3199,7 @@ export default function App() {
               <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Reel</Text><Text style={s.createMenuSubtitle}>Make and publish a short video</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveStudioVisible(true); }}>
+            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setSelectedProfile(null); setCreatorCenterVisible(false); setCreatorStudioVisible(true); }}>
               <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
               <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
