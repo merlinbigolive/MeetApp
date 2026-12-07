@@ -1,4 +1,6 @@
--- MEEi alphanumeric Public User ID allocation and free-change foundation.
+-- MEEi Public User ID registry, numeric free-change foundation, and Premium custom-ID reservation foundation.
+-- Free self-service changes are six-digit numeric only. Custom 4–6 character IDs are blocked
+-- until a separate server-verified annual Premium entitlement workflow is implemented.
 -- Run after schema.sql and supabase_profile_access_privilege_hardening.sql.
 -- Test in a disposable Supabase project first. Do NOT run in production without
 -- explicit owner approval. This script does not enable SVIP billing or point spending.
@@ -293,8 +295,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
@@ -664,8 +666,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
@@ -803,8 +805,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
@@ -942,8 +944,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
@@ -1313,8 +1315,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
@@ -1452,8 +1454,8 @@ begin
   end if;
 
   p_new_id := lower(btrim(p_new_id));
-  if p_new_id is null or p_new_id !~ '^[a-z0-9]{4,6}$' then
-    raise exception 'Public User ID must contain 4 to 6 letters or numbers.';
+  if p_new_id is null or p_new_id !~ '^[0-9]{6}$' then
+    raise exception 'Free Public User ID changes must contain exactly six digits. Premium custom IDs require an active server-verified annual entitlement.';
   end if;
 
   if p_new_id = '123456' then
