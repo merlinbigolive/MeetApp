@@ -1,0 +1,39 @@
+-- MEEi Profile social links.
+-- Repository migration only. Test in a disposable Supabase project first.
+-- Do NOT apply to production without explicit founder approval.
+
+begin;
+
+alter table public.profiles
+  add column if not exists facebook_url text,
+  add column if not exists instagram_url text,
+  add column if not exists snapchat_url text,
+  add column if not exists youtube_url text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_facebook_url_length_check') then
+    alter table public.profiles add constraint profiles_facebook_url_length_check
+      check (facebook_url is null or char_length(facebook_url) <= 300);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_instagram_url_length_check') then
+    alter table public.profiles add constraint profiles_instagram_url_length_check
+      check (instagram_url is null or char_length(instagram_url) <= 300);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_snapchat_url_length_check') then
+    alter table public.profiles add constraint profiles_snapchat_url_length_check
+      check (snapchat_url is null or char_length(snapchat_url) <= 300);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_youtube_url_length_check') then
+    alter table public.profiles add constraint profiles_youtube_url_length_check
+      check (youtube_url is null or char_length(youtube_url) <= 300);
+  end if;
+end;
+$$;
+
+comment on column public.profiles.facebook_url is 'Optional owner-managed Facebook profile URL.';
+comment on column public.profiles.instagram_url is 'Optional owner-managed Instagram profile URL.';
+comment on column public.profiles.snapchat_url is 'Optional owner-managed Snapchat profile URL.';
+comment on column public.profiles.youtube_url is 'Optional owner-managed YouTube channel URL.';
+
+commit;
