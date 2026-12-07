@@ -1047,6 +1047,49 @@ export default function App() {
     return () => { active = false; };
   }, [profileLoadAttempt]);
 
+  // Refresh only signed profile-media URLs on foreground/interval refresh.
+  // Do not rerun the full profile loader: that could overwrite an in-progress edit form.
+  useEffect(() => {
+    if (mediaRefreshKey === 0 || !currentUserId || !supabase) return;
+    let active = true;
+    const refreshProfileMediaUrls = async () => {
+      try {
+        const client = supabase;
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active || sessionData.session?.user.id !== currentUserId) return;
+
+        const { data: mediaRows, error: mediaError } = await client
+          .from('profile_media')
+          .select('id, kind, position, storage_path, media_type, original_name')
+          .eq('user_id', currentUserId)
+          .order('position', { ascending: true });
+        if (mediaError) throw mediaError;
+
+        const hydrated = await Promise.all(((mediaRows || []) as CloudMediaRow[]).map(async row => {
+          const { media, errorMessage } = await resolveProfileMediaPreview(row, storagePath =>
+            client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
+          if (media.unavailable) {
+            console.warn('[MEEi] Refreshed profile media URL unavailable:', row.storage_path, errorMessage || 'Missing signed URL');
+          }
+          return { row, media: media as Media };
+        }));
+
+        const { data: latestSession, error: latestSessionError } = await client.auth.getSession();
+        if (latestSessionError) throw latestSessionError;
+        if (!active || latestSession.session?.user.id !== currentUserId) return;
+
+        setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
+        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
+        setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
+      } catch (error: any) {
+        if (active) console.warn('[MEEi] Profile media signed URL refresh failed; keeping existing previews:', error?.message || error);
+      }
+    };
+    void refreshProfileMediaUrls();
+    return () => { active = false; };
+  }, [mediaRefreshKey, currentUserId]);
+
   useEffect(() => {
     if (!supabase) return;
     let active = true;
