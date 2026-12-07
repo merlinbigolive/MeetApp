@@ -15,7 +15,6 @@ const TABS: { id: CreatorScreenId; label: string }[] = [
   { id: 'PREMIUM_ELIGIBILITY', label: 'Premium' },
   { id: 'SALARY_REPORT', label: 'Salary' },
   { id: 'WITHDRAWAL_HISTORY', label: 'Withdrawals' },
-  { id: 'REFERRAL_COMMISSION', label: 'Referrals' },
   { id: 'SUBSCRIPTION_BENEFITS', label: 'Benefits' },
 ];
 
