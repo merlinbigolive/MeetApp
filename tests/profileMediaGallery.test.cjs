@@ -32,3 +32,12 @@ test('gallery returns full when all four positions are occupied', () => {
 test('invalid and duplicate positions do not consume gallery slots', () => {
   assert.equal(getNextProfileMediaPosition([0, 0, -1, 9, '2']), 1);
 });
+
+test('repository migration expands the database slot check to four items', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase_profile_media_four_slot_gallery_migration.sql'), 'utf8');
+  assert.match(sql, /drop constraint if exists profile_media_position_check/i);
+  assert.match(sql, /check\s*\(position between 0 and 3\)/i);
+  assert.match(sql, /do NOT apply to production without explicit approval/i);
+});
