@@ -1,33 +1,31 @@
-# MEEi Profile and Creator Studio Entry Integration
+# MEEi Phase 1 Navigation and Deferred Creator Modules
 
-**Branch:** `feature/meei-profile-studio-entry`  
-**Status:** integration preview; draft review only. Not merged or released.
+**Branch:** `feature/meei-profile-creator-center-studio-20261207`  
+**Status:** Draft integration only. Not merged or released.
 
-## Profile
+## Phase 1 navigation
 
-- The existing MEEi Profile remains the signed-in user's initial tab and retains its current profile/media editing and Supabase-backed data flow.
-- Profile Settings provides separate Creator Center and Creator Studio entries.
-- Both entries require an authenticated MEEi user and return to Profile on exit.
-- The existing Creator Center kit is reused without changing its original screen, component, theme or layout source.
+The seven-position navigation remains exactly:
 
-## Creator Studio
+**Feed | Search | Live | + | Games | IM | Profile**
 
-- The original Studio kit source is copied into `src/creator-studio-kit/`; the original `merlinbigolive/STUDIO` repository remains untouched.
-- Profile Settings → Creator Studio and main navigation + → Go Live open the same Creator Studio route.
-- Creator Studio's original Dark Espresso + Gold screens are retained.
-- A small outer navigation header identifies the Studio as a UI preview and provides a return-to-Profile action.
-- The setup UI is not a production Live implementation. The Start Live and Punishment PK entry actions fail closed with an explanatory message. No demo creator, fake viewer count, local moderation action, gift balance, PK result, or private-room code is represented as a real MEEi server action.
-- PK, Multi PK, Audio Room, Private Audio Room, moderation and gifts remain preview-only until each has an approved server-authoritative backend contract.
+- The Live position remains visible to preserve the approved navigation layout.
+- Live is gated with a Coming Soon message and does not open the Live discovery page or Creator Studio.
+- The Create (+) menu keeps the Go Live entry, but it is gated with a Coming Soon message.
+- Creator Center and Creator Studio entries are not exposed in Profile Settings during Phase 1.
+- Profile, Feed, Search, Games, Inbox (IM), and Create remain the Phase 1 implementation scope.
 
-## Existing Live lifecycle
+## Deferred Phase 2 modules
 
-- `LiveBroadcastModal.tsx` and the deployed `livekit-control` lifecycle are not changed by this branch.
-- This branch does not bypass or replace LiveKit start/activate/heartbeat/end/cancel behavior.
-- Real Creator Studio Live remains blocked until the server-side creator approval/standing check and scoped admin authorization workflow are implemented and verified at both start and activate.
+- Creator Center and Creator Studio source folders may remain isolated in this draft branch for later review, but they are not part of the Phase 1 user journey.
+- The original `merlinbigolive/LIVE` and `merlinbigolive/STUDIO` repositories remain untouched.
+- No live-stream start, join, PK, Audio Room, moderation, gift, wallet, payout, or creator-earnings action is enabled by this Phase 1 gate.
+- Re-enable Phase 2 entry points only after their server-authoritative contracts, permissions, tests, and product approval are complete.
 
 ## Data and release boundaries
 
-- No Supabase production schema, table, row, storage object, RLS policy, grant, RPC, Edge Function or secret is changed.
-- No payment, payout, withdrawal, Beans, Diamonds, or creator entitlement is implemented.
-- No Android APK build or device test is claimed by this document.
-- Do not merge or release until CI, Android build, route/device smoke tests, and security gates pass and the product owner explicitly approves the merge.
+- No Supabase production schema, table, row, storage object, RLS policy, grant, RPC, Edge Function, or secret was changed.
+- No payment, payout, withdrawal, Beans, Diamonds, or creator entitlement is implemented by this change.
+- This navigation gate does not certify the rest of Phase 1 as complete.
+- CI validation is required after this commit. An Android APK build, physical-device smoke test, and Play Store readiness review are still required before release.
+- Do not merge or release until all Phase 1 features and security gates pass and the product owner explicitly approves the merge.
