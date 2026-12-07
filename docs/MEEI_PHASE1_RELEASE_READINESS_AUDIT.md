@@ -1,0 +1,69 @@
+# MEEi Phase 1 Release Readiness Audit
+
+**Branch:** `feature/meei-profile-creator-center-studio-20261207`  
+**PR:** #42 (Draft; do not merge without explicit approval)  
+**Audit date:** 8 December 2026  
+**Status:** In progress. This document is a blocker register, not a completion certificate.
+
+## Approved Phase 1 navigation
+
+**Feed | Search | Live | + | Games | IM | Profile**
+
+The seven-position navigation is preserved. Live remains visible but is gated as Coming Soon. The Create menu's Go Live action is also gated. Creator Center and Creator Studio entries are hidden from Profile Settings until Phase 2.
+
+## Verified code observations
+
+### Profile
+- Supabase-backed profile load/edit and social-link mapping are present.
+- Public-profile follow/request and Message actions are wired to backend operations.
+- Profile content separates long-form video posts from photo/Reel content.
+- Current visible profile statistics show Fans and Following only.
+- Beans and Diamonds are not displayed from an authoritative wallet/ledger source in the reviewed profile component.
+- Subscription CTA and creator subscription entitlement are not verified in the reviewed profile path.
+- Media upload implementation currently enforces a 50 MB cap. Android device upload/playback tests are still required.
+- Do not claim the Profile is complete until the remaining profile requirements and device tests pass.
+
+### Feed
+- Feed currently queries public rows from `posts` and renders photos/videos with likes, comments, reactions, save, report, and follow actions.
+- Landscape and portrait ad placements are not present in the reviewed feed component.
+- Ad inventory, targeting, consent, frequency limits, reporting, and delivery contracts remain undefined/unverified.
+
+### Search
+- People/creator discovery and public video/Reel search code are present.
+- A dedicated Shorts experience and its required portrait-ad placement are not verified in the reviewed app route.
+
+### Games
+- Ludo and Chess currently render Coming Soon cards only.
+- No server-authoritative matchmaking, Ludo dice/move validation, Chess legal-move validation, game-state persistence, or in-game text chat was found in the reviewed app implementation.
+- Games are not release-ready.
+
+### Inbox (IM)
+- Text messaging, conversation list, unread counts, read receipts, realtime updates, and voice-message UI/backend calls are present in the reviewed app code.
+- Messaging depends on the correct ordered SQL migrations, RLS policies, voice-storage policies, push Edge Function/webhook configuration, and Android notification/audio testing.
+- End-to-end two-account and blocked-user tests remain required.
+
+### Create (+)
+- Photo and video publishing code is present.
+- Current picker supports long-form Videos up to 15 minutes and Reels up to 60 seconds.
+- Current app and `usay-media` bucket setup both enforce 50 MB; the approved higher upload targets (720p up to 100 MB / 1080p up to 200 MB) are not implemented.
+- Normal photo post creation is present; text-only post creation is not verified.
+- Go Live is gated for Phase 2.
+
+## Release blockers
+
+1. Complete Profile audit: gallery/edit/delete/privacy/social links, profile counts, subscription visibility, wallet-backed Beans/Diamonds, and account/session race cases.
+2. Resolve the media policy and implementation mismatch: 100 MB / 200 MB resolution-based limits require tested resumable uploads and an approved Storage bucket configuration. Do not apply any production SQL/configuration without separate explicit approval.
+3. Implement and test Feed ad placements for landscape and portrait formats using an approved, secure ad-delivery contract.
+4. Verify Search and the dedicated Shorts experience, including portrait-ad placement and exact content-category rules.
+5. Implement real server-authoritative Ludo and Chess, including matchmaking, game rules, state validation, reconnects, and text chat.
+6. Complete Inbox migration-order review, RLS/security tests, two-account Android testing, voice-message cleanup/retry behavior, and push notification verification.
+7. Complete Create flow tests for photo, Reel, long-form video, visibility, upload interruption/retry, and post metadata consistency.
+8. Run full Android APK build and physical-device smoke tests for the Phase 1 flows.
+9. Complete account deletion/retention, privacy, safety/reporting, legal policy, and Play Store readiness checks.
+
+## Safety and change boundaries
+
+- No production Supabase schema, policy, grant, storage bucket, data, RPC, Edge Function, or secret was changed by this audit.
+- No APK build or physical Android device test is claimed here.
+- The Live/Creator Center/Creator Studio modules remain deferred to Phase 2.
+- Do not merge PR #42 or publish until every Phase 1 blocker is resolved, the required checks pass, and the product owner explicitly approves.
