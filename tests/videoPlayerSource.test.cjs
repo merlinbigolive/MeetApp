@@ -89,3 +89,19 @@ test('rejects invalid players and empty sources', async () => {
   await assert.rejects(replaceVideoPlayerSource({}, 'https://signed.example/new'), TypeError);
   await assert.rejects(replaceVideoPlayerSource(makePlayer(), '  '), TypeError);
 });
+
+test('allows retrying the same URL after a failed replacement', async () => {
+  let attempts = 0;
+  const player = makePlayer({
+    replaceAsync: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('temporary network failure');
+    },
+  });
+  await assert.rejects(replaceVideoPlayerSource(player, 'https://signed.example/retry'));
+  assert.deepEqual(
+    await replaceVideoPlayerSource(player, 'https://signed.example/retry'),
+    { status: 'replaced' },
+  );
+  assert.equal(attempts, 2);
+});
