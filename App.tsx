@@ -2350,7 +2350,7 @@ export default function App() {
       Alert.alert(label, `This ${label} link is invalid.`);
       return;
     }
-    const url = /^https?:\\/\\//i.test(value) ? value : `https://${value}`;
+    const url = value.toLowerCase().startsWith('http://') || value.toLowerCase().startsWith('https://') ? value : `https://${value}`;
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert(label, `This ${label} link could not be opened.`)));
   };
 
