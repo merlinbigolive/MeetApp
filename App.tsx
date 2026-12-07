@@ -120,8 +120,30 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
 
+let activePublishedProfileVideoPlayer: { pause: () => void } | null = null;
+
 function PublishedVideoPlayer({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
+  useEffect(() => {
+    const subscription = player.addListener('playingChange', ({ isPlaying }) => {
+      if (isPlaying) {
+        const previousPlayer = activePublishedProfileVideoPlayer;
+        activePublishedProfileVideoPlayer = player;
+        if (previousPlayer && previousPlayer !== player) previousPlayer.pause();
+      } else if (activePublishedProfileVideoPlayer === player) {
+        activePublishedProfileVideoPlayer = null;
+      }
+    });
+
+    return () => {
+      subscription.remove();
+      player.pause();
+      if (activePublishedProfileVideoPlayer === player) {
+        activePublishedProfileVideoPlayer = null;
+      }
+    };
+  }, [player]);
+
   return (
     <VideoView
       player={player}
