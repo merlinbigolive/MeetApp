@@ -162,3 +162,19 @@ not restricted by this policy.
 - Regression coverage lives in `tests/profileMediaStorageBlockMigration.test.cjs`.
 - This migration is repository-only and requires separate explicit approval
   before production application.
+
+## Legacy profile-media ownership migration warning
+
+The repository also contains the older
+`supabase_profile_media_ownership_hardening.sql` script. It checks that the
+Storage path starts with the authenticated owner's UUID, but it does **not**
+enforce that the second path segment matches the `profile_media.kind`.
+
+Use `supabase_profile_media_owner_path_hardening.sql` as the canonical,
+stricter owner-path policy for a fresh staging setup. Do not apply the older
+`supabase_profile_media_ownership_hardening.sql` after it: the older script
+replaces the INSERT/UPDATE policies and would weaken the kind-folder check.
+If the older script was already applied in a test project, apply the canonical
+owner-path migration afterward and verify avatar, cover, and post paths plus
+cross-owner and wrong-kind rejection. Neither script has been applied to
+production by this audit.
