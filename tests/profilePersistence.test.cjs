@@ -245,3 +245,12 @@ test('profile writes require the same signed-in account whose profile was loaded
   assert.equal(isProfileSessionOwner('user-a', null), false);
   assert.equal(isProfileSessionOwner('', 'user-a'), false);
 });
+
+
+test('hides all profile social links from non-followers of private accounts', () => {
+  const { canViewProfileSocialLinks } = require('../profilePersistence');
+  assert.equal(canViewProfileSocialLinks(true, false), false);
+  assert.equal(canViewProfileSocialLinks(true, true), true);
+  assert.equal(canViewProfileSocialLinks(false, false), true);
+  assert.equal(canViewProfileSocialLinks(false, true), true);
+});
