@@ -7,7 +7,7 @@ const root = join(__dirname, '..');
 const migration = readFileSync(join(root, 'supabase_profile_media_storage_blocking_hardening.sql'), 'utf8');
 
 function policyBody(sql, policyName) {
-  const escaped = policyName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = policyName.replace(/[.*+?^${}()|[]\\]/g, '\\$&');
   const match = sql.match(new RegExp('create policy "' + escaped + '"[\\s\\S]*?;','i'));
   assert.ok(match, 'expected policy ' + policyName + ' to exist');
   return match[0];
@@ -30,6 +30,6 @@ test('the restrictive policy is scoped to reads and preserves unrelated Storage 
 });
 
 test('Storage block migration is transactional and safe to re-apply', () => {
-  assert.match(migration, /^--[\\s\\S]*?begin;[\\s\\S]*?commit;\\s*$/i);
+  assert.match(migration, /^--[\s\S]*?begin;[\s\S]*?commit;\s*$/i);
   assert.match(migration, /drop policy if exists "global_block_usay_media_select"/i);
 });
