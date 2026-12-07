@@ -2601,7 +2601,13 @@ export default function App() {
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
-    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
+    <ScrollView
+      contentContainerStyle={s.profileScroll}
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onLayout={event => setProfileScrollMetrics(old => ({ ...old, viewportHeight: event.nativeEvent.layout.height }))}
+      onScroll={onScroll}
+    >
       <ProfileEdgeGallery media={media} onOpen={setViewer} />
       <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
@@ -2627,7 +2633,7 @@ export default function App() {
       </View>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts postsCount={postsCount} videosCount={videosCount} selectedTab={selectedTab} onSelectTab={onSelectTab} postsContent={postsContent} videosContent={videosContent}/>}
+      {showPosts && <SharedProfilePosts postsCount={postsCount} videosCount={videosCount} selectedTab={selectedTab} onSelectTab={onSelectTab} postsContent={postsContent} videosContent={videosContent} onLayout={event => setProfileScrollMetrics(old => ({ ...old, sectionTop: event.nativeEvent.layout.y }))}/>}
       {children}
     </ScrollView>
   );
@@ -2639,8 +2645,8 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent }: { postsCount: number; videosCount: number; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void; postsContent: React.ReactNode; videosContent: React.ReactNode }) => (
-    <View style={s.section}>
+  const SharedProfilePosts = ({ postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, onLayout }: { postsCount: number; videosCount: number; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void; postsContent: React.ReactNode; videosContent: React.ReactNode; onLayout: (event: any) => void }) => (
+    <View onLayout={onLayout} style={s.section}>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{postsCount + videosCount}</Text></View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24, borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 12 }}>
         <Pressable onPress={() => onSelectTab('posts')} style={{ paddingVertical: 10, borderBottomWidth: selectedTab === 'posts' ? 2 : 0, borderBottomColor: C.cyan }}><Text style={{ color: selectedTab === 'posts' ? C.cyan : C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>POSTS ({postsCount})</Text></Pressable>
