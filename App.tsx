@@ -2660,6 +2660,9 @@ export default function App() {
     const y = event.nativeEvent.contentOffset.y;
     if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
     lastProfileScrollY.current = y;
+    setProfileScrollMetrics(old => Math.abs(old.scrollY - y) >= 20
+      ? { ...old, scrollY: y }
+      : old);
   };
 
 
@@ -2740,7 +2743,7 @@ export default function App() {
       selectedTab={profileContentTab}
       onSelectTab={setProfileContentTab}
       postsContent={ownProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
-      videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
+      videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2828,7 +2831,7 @@ export default function App() {
         onSelectTab={setProfileContentTab}
         showPosts={!selectedProfile.is_private || following}
         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
-        videosContent={loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
+        videosContent={loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
