@@ -2361,19 +2361,26 @@ export default function App() {
     const client = supabase;
     const media = viewer;
     const refreshOpenViewer = async () => {
-      const { media: refreshed, errorMessage } = await resolveProfileMediaPreview({
-        storage_path: media.storagePath!,
-        media_type: media.type,
-        original_name: media.name || null,
-      }, storagePath => client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-      if (!active || viewer !== media) return;
-      if (refreshed.unavailable) {
-        console.warn('Open media viewer URL could not be refreshed:', media.storagePath, errorMessage || 'Missing signed URL');
+      const result = await resolveProfileMediaPreviewForSession({
+        client,
+        record: {
+          storage_path: media.storagePath!,
+          media_type: media.type,
+          original_name: media.name || null,
+        },
+        isActive: () => active && viewer === media,
+      });
+      if (result.status !== 'resolved' || !active || viewer !== media) return;
+      if (result.media.unavailable) {
+        console.warn('Open media viewer URL could not be refreshed:', media.storagePath, result.errorMessage || 'Missing signed URL');
       }
-      setViewer(refreshed as Media);
+      setViewer(result.media as Media);
     };
-    void refreshOpenViewer();
+    void refreshOpenViewer().catch(error => {
+      if (active) console.warn('Open media viewer refresh failed:', error);
+    });
     return () => { active = false; };
+
   }, [mediaRefreshKey]);
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset) => {
