@@ -139,3 +139,26 @@ in `tests/profileMediaPrivacyPolicy.test.cjs`.
 
 Do not apply any of these proposed migrations to production without separate
 explicit owner approval.
+
+## Global-block enforcement for profile Storage objects
+
+The global-block setup adds a restrictive policy to `public.profile_media`,
+but that does not automatically constrain reads from `storage.objects`.
+Because Storage read policies can independently authorize an object, apply
+`supabase_profile_media_storage_blocking_hardening.sql` after
+`supabase_global_account_blocking_setup.sql` and after the private
+`usay-media` bucket exists.
+
+This additional restrictive SELECT policy checks the owner UUID in the
+Storage object's first folder segment against `public.profiles`. It permits
+the owner to read their own objects and denies reads when either account has
+blocked the other. It is scoped to `usay-media`; other Storage buckets are
+not restricted by this policy.
+
+- Validate in staging with two accounts: unblocked public-profile access,
+  accepted-follower access, owner access, and both directions of block.
+- Confirm pending follow requests still cannot read private-profile media.
+- Confirm unrelated Storage buckets continue to work.
+- Regression coverage lives in `tests/profileMediaStorageBlockMigration.test.cjs`.
+- This migration is repository-only and requires separate explicit approval
+  before production application.
