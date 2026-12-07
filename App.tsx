@@ -2082,12 +2082,13 @@ export default function App() {
     }
     savingProfileLock.current = true;
     setSavingProfile(true);
+    let profileUpdateCommitted = false;
     try {
       const { data: authData, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       const userId = authData.session?.user.id;
       if (!userId) throw new Error('Please sign in again before saving your profile.');
-      if (!isProfileSessionOwner(userId, loadedProfileUserId) || profileLoadStatus !== 'ready') {
+      if (!isProfileSessionOwner(userId, loadedProfileUserId) || currentUserId !== userId || profileLoadStatus !== 'ready') {
         if (userId !== loadedProfileUserId) setProfileLoadAttempt(value => value + 1);
         throw new Error('Your signed-in account or profile changed. We are refreshing your profile; please review it before saving again.');
       }
@@ -2120,12 +2121,24 @@ export default function App() {
         .update(updatePayload).eq('id', userId).select('id').maybeSingle();
       if (error) throw error;
       if (!updatedProfile) throw new Error('Your profile could not be found or updated. Please sign in again and retry.');
+      profileUpdateCommitted = true;
+      const { data: afterSaveAuth, error: afterSaveAuthError } = await client.auth.getSession();
+      if (afterSaveAuthError) throw afterSaveAuthError;
+      if (afterSaveAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, loadedProfileUserId) ||
+          currentUserId !== userId || profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        throw new Error('Your profile was saved, but the active account changed before confirmation. Reload your profile to verify the saved details.');
+      }
       setUsername(cleanUsername);
       setHomeCountrySearch('');
       setEditing(false);
       showGoldToast('SAVED');
     } catch (error: any) {
-      Alert.alert('Profile not saved', error?.message || 'Please check your connection and try again.');
+      Alert.alert(profileUpdateCommitted ? 'Profile status needs refresh' : 'Profile not saved',
+        error?.message || (profileUpdateCommitted
+          ? 'Your profile was saved, but the latest account state could not be confirmed. Reload your profile.'
+          : 'Please check your connection and try again.'));
     } finally {
       savingProfileLock.current = false;
       setSavingProfile(false);
