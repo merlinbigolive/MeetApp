@@ -116,9 +116,17 @@ function LongVideoPreview({ uri }: { uri: string }) {
 function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
   useEffect(() => {
+    const subscription = player.addListener('playingChange', ({ isPlaying }) => {
+      if (isPlaying && active) claimProfileVideoPlayback(player);
+      else if (isPlaying) player.pause();
+      else clearProfileVideoPlaybackClaim(player);
+    });
     if (active) player.play();
     else player.pause();
-    return () => player.pause();
+    return () => {
+      subscription.remove();
+      releaseProfileVideoPlayback(player);
+    };
   }, [active, player]);
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
@@ -172,16 +180,20 @@ function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: n
   );
 }
 
-function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+function ProfileEdgeGallery({ media, onOpen, scrollY, viewportHeight }: {
+  media: Media[]; onOpen: (item: Media) => void; scrollY: number; viewportHeight: number;
+}) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [galleryHeight, setGalleryHeight] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable);
+  const galleryVisibility = getVerticalVisibilityRatio(0, galleryHeight, scrollY, viewportHeight);
   useEffect(() => {
     setActiveIndex(current => clampProfileGalleryActiveIndex(current, available.length));
   }, [available.length]);
   if (!available.length) return null;
   return (
-    <View style={{ width }}>
+    <View onLayout={event => setGalleryHeight(event.nativeEvent.layout.height)} style={{ width }}>
       <ScrollView
         horizontal
         pagingEnabled
@@ -196,7 +208,7 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
             {item.type === 'image'
               ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
               : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex && galleryVisibility >= 0.25} />
                 </Pressable>}
           </View>
         ))}
@@ -2624,7 +2636,7 @@ export default function App() {
       onLayout={event => setProfileScrollMetrics(old => ({ ...old, viewportHeight: event.nativeEvent.layout.height }))}
       onScroll={onScroll}
     >
-      <ProfileEdgeGallery media={media} onOpen={setViewer} />
+      <ProfileEdgeGallery media={media} onOpen={setViewer} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} />
       <View style={[s.identity, { paddingTop: 16 }]}>
         <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
         {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
