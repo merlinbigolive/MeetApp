@@ -123,8 +123,15 @@ async function resolveProfileMediaPreview(record, createSignedUrl) {
   }
 }
 
+function getAcceptedFollowedUserIds(rows) {
+  if (!Array.isArray(rows)) return [];
+  return [...new Set(rows
+    .filter(row => row && row.status === 'accepted' && typeof row.followed_id === 'string' && row.followed_id.length > 0)
+    .map(row => row.followed_id))];
+}
+
 function canViewProfileSocialLinks(isPrivateAccount, isFollowing) {
   return !isPrivateAccount || isFollowing;
 }
 
-module.exports = { canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
+module.exports = { getAcceptedFollowedUserIds, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
