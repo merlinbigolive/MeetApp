@@ -1,3 +1,4 @@
+export function canViewProfileSocialLinks(isPrivateAccount: boolean, isFollowing: boolean): boolean;
 export type ProfileRecord = {
   display_name?: string | null; username?: string | null; public_user_id?: string | null; bio?: string | null;
   website_url?: string | null; facebook_url?: string | null; instagram_url?: string | null; snapchat_url?: string | null; youtube_url?: string | null; tiktok_url?: string | null; x_url?: string | null; twitch_url?: string | null; profession_category?: string | null;
