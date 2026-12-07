@@ -19,6 +19,7 @@ import { supabase } from './supabase';
 import { isAllowedSocialUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
 import { selectActiveVideo } from './videoPlayback';
+import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
@@ -120,27 +121,17 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
 
-let activePublishedProfileVideoPlayer: { pause: () => void } | null = null;
-
 function PublishedVideoPlayer({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
-      if (isPlaying) {
-        const previousPlayer = activePublishedProfileVideoPlayer;
-        activePublishedProfileVideoPlayer = player;
-        if (previousPlayer && previousPlayer !== player) previousPlayer.pause();
-      } else if (activePublishedProfileVideoPlayer === player) {
-        activePublishedProfileVideoPlayer = null;
-      }
+      if (isPlaying) claimProfileVideoPlayback(player);
+      else clearProfileVideoPlaybackClaim(player);
     });
 
     return () => {
       subscription.remove();
-      player.pause();
-      if (activePublishedProfileVideoPlayer === player) {
-        activePublishedProfileVideoPlayer = null;
-      }
+      releaseProfileVideoPlayback(player);
     };
   }, [player]);
 
