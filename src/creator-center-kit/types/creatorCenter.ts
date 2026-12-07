@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { ReferralCommissionPayload } from '../referralCommission/referralCommission.types';
 
 export type CreatorScreenId =
   | 'HOME'
@@ -7,7 +8,8 @@ export type CreatorScreenId =
   | 'PREMIUM_ELIGIBILITY'
   | 'SALARY_REPORT'
   | 'WITHDRAWAL_HISTORY'
-  | 'SUBSCRIPTION_BENEFITS';
+  | 'SUBSCRIPTION_BENEFITS'
+  | 'REFERRAL_COMMISSION';
 
 export type RecordStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
 
@@ -146,6 +148,8 @@ export interface CreatorCenterSnapshot {
   salaryReports: MonthlySalaryReportItem[];
   withdrawals: WithdrawalRecordItem[];
   subscriptionBenefits: SubscriptionAndBenefitsInfo;
+  /** Optional server-authoritative direct-referral ledger; never populated by demo defaults. */
+  referralCommission?: ReferralCommissionPayload | null;
 }
 
 export interface PremiumApplicationRequest {
