@@ -17,7 +17,7 @@ import { supabase } from './supabase';
 import { isAllowedSocialUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
 import { selectActiveVideo } from './videoPlayback';
-import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
@@ -1178,7 +1178,11 @@ export default function App() {
     const loadOtherProfile = async () => {
       setOtherPublicUserId(null);
       setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
-      const socialIdentityResult = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url').eq('id', selectedProfile.id).maybeSingle();
+      const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
+      const identityColumns = canViewProfileSocialLinks(!!selectedProfile.is_private, !isPrivateLocked)
+        ? 'public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url'
+        : 'public_user_id';
+      const socialIdentityResult = await supabase!.from('profiles').select(identityColumns).eq('id', selectedProfile.id).maybeSingle();
       let identityRow: any = socialIdentityResult.data;
       let identityError: any = socialIdentityResult.error;
       if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url|tiktok_url|x_url|twitch_url/i.test(identityError.message || '')) {
@@ -1190,9 +1194,10 @@ export default function App() {
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
       else {
         setOtherPublicUserId(identityRow?.public_user_id || null);
-        setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '', tiktok: identityRow?.tiktok_url || '', x: identityRow?.x_url || '', twitch: identityRow?.twitch_url || '' });
+        if (canViewProfileSocialLinks(!!selectedProfile.is_private, !isPrivateLocked)) {
+          setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '', tiktok: identityRow?.tiktok_url || '', x: identityRow?.x_url || '', twitch: identityRow?.twitch_url || '' });
+        }
       }
-      const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
         setOtherProfileMedia({ avatar: null, covers: [], posts: [] });
         setOtherPublishedPosts([]);
