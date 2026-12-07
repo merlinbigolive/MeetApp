@@ -75,6 +75,7 @@ export const CreatorCenterNavigator: React.FC<
         if (referral && (
           referral.summary.serverAuthoritative !== true ||
           referral.summary.userEditable !== false ||
+          referral.summary.directReferredCount !== referral.directCreators.length ||
           referral.directCreators.some((creator) =>
             creator.referralOrigin !== 'DIRECT_INVITE' ||
             creator.isServerCalculated !== true ||
