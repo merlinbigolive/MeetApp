@@ -184,3 +184,23 @@ test('does not retry permanent storage rejections', async () => {
   assert.deepEqual(methods, ['POST', 'PATCH']);
   assert.equal(state.closed, true);
 });
+
+test('rejects insecure Supabase URLs and cross-origin TUS session URLs', async () => {
+  assert.throws(
+    () => getResumableUploadEndpoint('http://project-ref.supabase.co'),
+    /secure HTTPS/,
+  );
+  const state = { offset: 0, closed: false };
+  await assert.rejects(() => uploadProfileMediaResumable({
+    uri: 'file:///cache/video.mp4',
+    supabaseUrl: 'https://project-ref.supabase.co',
+    anonKey: 'anon',
+    accessToken: 'access-token',
+    bucketName: 'usay-media',
+    objectName: 'user-id/posts/video.mp4',
+    contentType: 'video/mp4',
+    fileFactory: () => fakeFile(new Uint8Array([1]), state),
+    fetchImpl: async () => response(201, { Location: 'https://attacker.example/session' }),
+  }), /unsafe resumable upload URL/);
+  assert.equal(state.closed, true);
+});
