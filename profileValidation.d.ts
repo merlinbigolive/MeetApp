@@ -11,6 +11,9 @@ export interface ProfileValidationInput {
   instagram: string;
   snapchat: string;
   youtube: string;
+  tiktok: string;
+  x: string;
+  twitch: string;
 }
 
 export interface ProfileValidationError {
