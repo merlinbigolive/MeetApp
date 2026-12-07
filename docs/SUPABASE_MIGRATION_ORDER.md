@@ -74,7 +74,7 @@ The current script deliberately does not deduct SVIP Points or implement SVIP re
 
 ## Profile social links
 
-The optional Facebook, Instagram, Snapchat, and YouTube profile fields are proposed in
+The optional Facebook, Instagram, Snapchat, YouTube, TikTok, X, and Twitch profile fields are proposed in
 `supabase_profile_social_links_migration.sql`. This migration only adds nullable URL
 columns and length checks to `public.profiles`; it does not change existing profile
 values or public/private profile RLS rules.
