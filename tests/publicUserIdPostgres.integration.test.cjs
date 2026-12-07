@@ -78,8 +78,9 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     const changed = await psql(asUser(A, `select public.change_public_user_id('${targetA}')`), { db });
     assert.equal(changed.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1), targetA);
 
+    const secondFreeChangeId = await nextAvailableId(db);
     await assert.rejects(
-      psql(asUser(A, `select public.change_public_user_id('zz99')`), { db }),
+      psql(asUser(A, `select public.change_public_user_id('${secondFreeChangeId}')`), { db }),
       /once every six months/i,
     );
     await assert.rejects(
