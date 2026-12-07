@@ -3,7 +3,6 @@ export interface VideoPlayerSourceTarget {
   playing?: boolean;
   pause(): void;
   replaceAsync(source: string): Promise<void>;
-  seekTo(seconds: number): Promise<void> | void;
   play(): void;
 }
 
