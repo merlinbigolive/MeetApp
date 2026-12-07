@@ -22,7 +22,7 @@ import { selectActiveVideo } from './videoPlayback';
 import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
-import { getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
+import { clampProfileGalleryActiveIndex, getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
 import { getVerticalVisibilityRatio } from './profileVideoVisibility';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
@@ -176,6 +176,9 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable);
+  useEffect(() => {
+    setActiveIndex(current => clampProfileGalleryActiveIndex(current, available.length));
+  }, [available.length]);
   if (!available.length) return null;
   return (
     <View style={{ width }}>
