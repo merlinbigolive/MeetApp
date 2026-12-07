@@ -123,4 +123,8 @@ async function resolveProfileMediaPreview(record, createSignedUrl) {
   }
 }
 
-module.exports = { isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
+function canViewProfileSocialLinks(isPrivateAccount, isFollowing) {
+  return !isPrivateAccount || isFollowing;
+}
+
+module.exports = { canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
