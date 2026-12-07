@@ -4,16 +4,17 @@ const { replaceVideoPlayerSource } = require('../videoPlayerSource');
 
 function makePlayer({ currentTime = 0, playing = false, replaceAsync } = {}) {
   const calls = [];
+  let time = currentTime;
   return {
     calls,
-    currentTime,
+    get currentTime() { return time; },
+    set currentTime(seconds) { calls.push(['currentTime', seconds]); time = seconds; },
     playing,
     pause() { calls.push('pause'); this.playing = false; },
     async replaceAsync(source) {
       calls.push(['replaceAsync', source]);
       if (replaceAsync) await replaceAsync(source);
     },
-    async seekTo(seconds) { calls.push(['seekTo', seconds]); this.currentTime = seconds; },
     play() { calls.push('play'); this.playing = true; },
   };
 }
@@ -25,7 +26,7 @@ test('replaces a refreshed URL and restores active playback position', async () 
   assert.deepEqual(player.calls, [
     'pause',
     ['replaceAsync', 'https://signed.example/new'],
-    ['seekTo', 42.5],
+    ['currentTime', 42.5],
     'play',
   ]);
   assert.equal(player.playing, true);
@@ -38,7 +39,7 @@ test('keeps a paused player paused after source replacement', async () => {
   assert.deepEqual(player.calls, [
     'pause',
     ['replaceAsync', 'https://signed.example/new'],
-    ['seekTo', 13],
+    ['currentTime', 13],
   ]);
   assert.equal(player.playing, false);
 });
@@ -72,7 +73,7 @@ test('serializes rapid refreshes and applies only the latest URL', async () => {
     ['replaceAsync', 'https://signed.example/first'],
     ['replaceAsync', 'https://signed.example/second'],
   ]);
-  assert.deepEqual(player.calls.slice(-2), [['seekTo', 27], 'play']);
+  assert.deepEqual(player.calls.slice(-2), [['currentTime', 27], 'play']);
   assert.equal(player.playing, true);
 });
 
