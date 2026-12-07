@@ -26,7 +26,7 @@ export function uploadProfileMediaResumable(options: {
   fileFactory: (uri: string) => {
     size: number;
     open: () => {
-      offset: number;
+      offset: number | null;
       readBytes: (length: number) => Uint8Array;
       close: () => void;
     };
