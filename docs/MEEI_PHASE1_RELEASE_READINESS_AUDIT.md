@@ -17,9 +17,11 @@ The seven-position navigation is preserved. Live remains visible but is gated as
 - Supabase-backed profile load/edit and social-link mapping are present.
 - Public-profile follow/request and Message actions are wired to backend operations.
 - Profile content separates long-form video posts from photo/Reel content.
-- Current visible profile statistics show Fans and Following only.
-- Beans and Diamonds are not displayed from an authoritative wallet/ledger source in the reviewed profile component.
-- Subscription CTA and creator subscription entitlement are not verified in the reviewed profile path.
+- The shared profile presentation component currently accepts only `statsFans` and `statsFollowing` and renders exactly those two metrics. The `likesCount` value is loaded elsewhere but is not part of this shared stats row.
+- Beans and Diamonds are not displayed from an authoritative wallet/ledger source in the reviewed profile component; do not substitute client-side or placeholder balances.
+- The reviewed shared profile component has no subscription CTA or entitlement prop, and the app-level profile code search found no wired subscription presentation. Creator subscription entitlement therefore remains unimplemented/unverified in this path; do not show a purchase action without an approved server-authoritative entitlement and purchase flow.
+- Profile follow/follower counts are fetched from the `follows` table using exact-count queries. Public-profile counts also use the `get_profile_follow_counts` RPC; its SQL definition, grants, and RLS behavior still need separate migration/security review.
+- Profile media is loaded from `profile_media` and signed URLs are created from the `usay-media` bucket. Verify that storage policies prevent cross-user writes/deletes and that signed URLs are only issued after the app's privacy/follow checks; Android tests are still required.
 - Media upload implementation currently enforces a 50 MB cap. Android device upload/playback tests are still required.
 - Do not claim the Profile is complete until the remaining profile requirements and device tests pass.
 
