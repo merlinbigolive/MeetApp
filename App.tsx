@@ -14,7 +14,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
-import { validateProfile } from './profileValidation';
+import { isAllowedSocialUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
@@ -2340,7 +2340,17 @@ export default function App() {
   };
 
   const openSocialLink = (value: string, label: string) => {
-    const url = value.startsWith('http') ? value : `https://${value}`;
+    const domains: Record<string, string[]> = {
+      Facebook: ['facebook.com', 'fb.com'],
+      Instagram: ['instagram.com'],
+      Snapchat: ['snapchat.com'],
+      YouTube: ['youtube.com', 'youtu.be'],
+    };
+    if (!isAllowedSocialUrl(value, domains[label] || [])) {
+      Alert.alert(label, `This ${label} link is invalid.`);
+      return;
+    }
+    const url = /^https?:\\/\\//i.test(value) ? value : `https://${value}`;
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert(label, `This ${label} link could not be opened.`)));
   };
 
