@@ -109,7 +109,12 @@ async function uploadMediaObject(
 }
 
 
-function useRefreshableVideoSource(player: ReturnType<typeof useVideoPlayer>, uri: string | null | undefined) {
+function useRefreshableVideoSource(
+  player: ReturnType<typeof useVideoPlayer>,
+  uri: string | null | undefined,
+  storagePath?: string,
+  shouldResumeAfterRecovery = false,
+) {
   const lastSource = useRef(uri);
   useEffect(() => {
     if (!uri || lastSource.current === uri) return;
@@ -120,6 +125,42 @@ function useRefreshableVideoSource(player: ReturnType<typeof useVideoPlayer>, ur
       console.warn('[MEEi] Video source refresh failed; playback may need retry.', error);
     });
   }, [player, uri]);
+
+  // A player error may mean its signed URL expired before the next scheduled
+  // refresh. Request a new URL through Storage so current access policies are
+  // checked again. Retry only once for this source to avoid error loops.
+  useEffect(() => {
+    if (!uri || !storagePath || !supabase) return;
+    let active = true;
+    let refreshing = false;
+    let attemptedSource: string | null = null;
+    const client = supabase;
+    const subscription = player.addListener('statusChange', ({ status, error }) => {
+      if (status !== 'error' || refreshing || attemptedSource === uri) return;
+      attemptedSource = uri;
+      refreshing = true;
+      void (async () => {
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active) return;
+        const { data, error: signedUrlError } = await client.storage
+          .from('usay-media')
+          .createSignedUrl(storagePath, 60 * 60);
+        if (signedUrlError) throw signedUrlError;
+        if (!active || !data?.signedUrl || data.signedUrl === uri) return;
+        await replaceVideoPlayerSource(player, data.signedUrl);
+        if (active && shouldResumeAfterRecovery) player.play();
+      })().catch(recoveryError => {
+        if (active) console.warn('[MEEi] Video playback recovery failed; no access policy was bypassed.', error || recoveryError);
+      }).finally(() => {
+        refreshing = false;
+      });
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [player, uri, storagePath, shouldResumeAfterRecovery]);
 }
 
 function LongVideoPreview({ uri }: { uri: string }) {
@@ -129,9 +170,9 @@ function LongVideoPreview({ uri }: { uri: string }) {
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, storagePath, active, width }: { uri: string; storagePath?: string; active: boolean; width: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
-  useRefreshableVideoSource(player, uri);
+  useRefreshableVideoSource(player, uri, storagePath, active);
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
       if (isPlaying && active) claimProfileVideoPlayback(player);
@@ -148,9 +189,9 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
 
-function PublishedVideoPlayer({ uri, active }: { uri: string; active: boolean }) {
+function PublishedVideoPlayer({ uri, storagePath, active }: { uri: string; storagePath?: string; active: boolean }) {
   const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
-  useRefreshableVideoSource(player, uri);
+  useRefreshableVideoSource(player, uri, storagePath, active);
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
       if (isPlaying && active) claimProfileVideoPlayback(player);
@@ -226,7 +267,7 @@ function ProfileEdgeGallery({ media, onOpen, scrollY, viewportHeight }: {
             {item.type === 'image'
               ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
               : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex && galleryVisibility >= 0.25} />
+                  <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} width={width} active={index === activeIndex && galleryVisibility >= 0.25} />
                 </Pressable>}
           </View>
         ))}
@@ -2667,7 +2708,7 @@ export default function App() {
         <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
           {post.media.unavailable || !post.media.uri
             ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
-            : <PublishedVideoPlayer uri={post.media.uri} active={visibilityRatio >= 0.25}/>}
+            : <PublishedVideoPlayer uri={post.media.uri} storagePath={post.media.storagePath} active={visibilityRatio >= 0.25}/>}
         </View>
         {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
