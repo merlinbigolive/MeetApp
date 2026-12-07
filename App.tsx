@@ -3607,7 +3607,7 @@ export default function App() {
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}>
+            {covers.map((m, i) => <View key={m.storagePath || m.uri} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}>
               <CoverMediaSlide media={m} />
             </View>)}
           </ScrollView>
@@ -3617,7 +3617,7 @@ export default function App() {
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setOtherCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {otherProfileMedia.covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
+            {otherProfileMedia.covers.map((m, i) => <View key={m.storagePath || m.uri} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
           </ScrollView>
         </View>
       </Modal>
@@ -3660,7 +3660,7 @@ export default function App() {
               </Pressable>
             </View>
             <View style={{ width: '100%', height: 360, maxHeight: '62%', backgroundColor: '#05080D', borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-              {pendingProfileMedia ? <ProfileMediaSelectionPreview media={{
+              {pendingProfileMedia ? <ProfileMediaSelectionPreview key={pendingProfileMedia.asset.uri} media={{
                 uri: pendingProfileMedia.asset.uri,
                 type: pendingProfileMedia.asset.type === 'video' ? 'video' : 'image',
                 name: pendingProfileMedia.asset.fileName || undefined,
@@ -3705,7 +3705,7 @@ export default function App() {
           </Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
             ? <Image source={{ uri: viewer.uri }} resizeMode="contain" style={{ width: '100%', height: '82%' }} />
-            : viewer ? <CoverMediaSlide media={viewer} /> : null}
+            : viewer ? <CoverMediaSlide key={viewer.storagePath || viewer.uri} media={viewer} /> : null}
         </View>
       </Modal>
     </View>
