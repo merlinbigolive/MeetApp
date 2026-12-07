@@ -38,7 +38,7 @@ test('uses the direct Supabase Storage hostname for project URLs', () => {
 
 test('encodes UTF-8 metadata correctly', () => {
   assert.equal(encodeBase64Utf8('MEEi'), 'TUVFaQ==');
-  assert.equal(encodeBase64Utf8('हाय'), '4KqH4KqH');
+  assert.equal(encodeBase64Utf8('हाय'), '4KS54KS+4KSv');
 });
 
 test('uploads file data in bounded chunks and closes the file handle', async () => {
@@ -151,4 +151,28 @@ test('rejects missing authentication and invalid file size before starting a net
   }), /missing required/);
   assert.equal(networkCalls, 0);
   assert.equal(PROFILE_MEDIA_TUS_CHUNK_SIZE, 6 * 1024 * 1024);
+});
+
+test('does not retry permanent storage rejections', async () => {
+  const state = { offset: 0, closed: false };
+  const methods = [];
+  await assert.rejects(() => uploadProfileMediaResumable({
+    uri: 'file:///cache/video.mp4',
+    supabaseUrl: 'https://project-ref.supabase.co',
+    anonKey: 'anon',
+    accessToken: 'access-token',
+    bucketName: 'usay-media',
+    objectName: 'user-id/posts/video.mp4',
+    contentType: 'video/mp4',
+    fileFactory: () => fakeFile(new Uint8Array([1]), state),
+    chunkSize: 1,
+    retryDelaysMs: [0, 0, 0],
+    fetchImpl: async (_url, options) => {
+      methods.push(options.method);
+      if (options.method === 'POST') return response(201, { Location: '/session-4', 'Upload-Offset': '0' });
+      return response(400);
+    },
+  }), /rejected a media upload chunk/);
+  assert.deepEqual(methods, ['POST', 'PATCH']);
+  assert.equal(state.closed, true);
 });
