@@ -560,6 +560,19 @@ export default function App() {
   const [postReactionSummaries, setPostReactionSummaries] = useState<Record<string, PostReactionSummary>>({});
   const [reactionPostId, setReactionPostId] = useState<string | null>(null);
   const [savedPostBusyIds, setSavedPostBusyIds] = useState<string[]>([]);
+  const [goldToast, setGoldToast] = useState<'UPLOADED' | 'SAVED' | 'DELETED' | null>(null);
+  const goldToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const goldShine = useRef(new Animated.Value(-120)).current;
+  const showGoldToast = useCallback((label: 'UPLOADED' | 'SAVED' | 'DELETED') => {
+    if (goldToastTimer.current) clearTimeout(goldToastTimer.current);
+    setGoldToast(label);
+    goldShine.setValue(-120);
+    Animated.timing(goldShine, { toValue: 260, duration: 850, useNativeDriver: true }).start();
+    goldToastTimer.current = setTimeout(() => setGoldToast(null), 1000);
+  }, [goldShine]);
+  useEffect(() => () => {
+    if (goldToastTimer.current) clearTimeout(goldToastTimer.current);
+  }, []);
   const [reportBusyIds, setReportBusyIds] = useState<string[]>([]);
   const [reportPost, setReportPost] = useState<FeedPost | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(false);
@@ -1501,7 +1514,7 @@ export default function App() {
       setCreateCategory('videos');
       setCreateVisibility('public');
       setPostsRefreshKey(value => value + 1);
-      Alert.alert('Published', 'Your post has been published to MEEi.');
+      showGoldToast('UPLOADED');
     } catch (error: any) {
       if (storagePath) await client.storage.from('usay-media').remove([storagePath]);
       Alert.alert('Could not publish', error?.message || 'Please try again.');
@@ -1642,6 +1655,7 @@ export default function App() {
       return;
     }
     setSavedPostIds(old => isSaved ? old.filter(id => id !== postId) : [...old, postId]);
+    if (!isSaved) showGoldToast('SAVED');
   };
 
   const submitPostReport = async (post: FeedPost, reason: 'spam' | 'harassment' | 'hate' | 'violence' | 'nudity' | 'scam' | 'copyright' | 'other') => {
@@ -2084,7 +2098,7 @@ export default function App() {
       setUsername(cleanUsername);
       setHomeCountrySearch('');
       setEditing(false);
-      Alert.alert('Profile saved', 'Your profile details have been saved.');
+      showGoldToast('SAVED');
     } catch (error: any) {
       Alert.alert('Profile not saved', error?.message || 'Please check your connection and try again.');
     } finally {
@@ -2329,7 +2343,7 @@ export default function App() {
         if (cleanupError) console.warn('Previous profile media cleanup failed:', cleanupError.message);
       }
       await refreshOwnMediaGallery(client, userId, kind);
-      Alert.alert('Uploaded', 'Your media is now saved to your MEEi account.');
+      showGoldToast('UPLOADED');
     } catch (error: any) {
       if (mediaMetadataSaved) {
         Alert.alert('Media saved', 'Your media was saved, but the gallery could not refresh. Reopen your profile to see the latest version.');
@@ -2399,6 +2413,7 @@ export default function App() {
       const next = currentItems.filter((_, i) => i !== index);
       if (kind === 'cover') setCovers(next);
       else setPosts(next);
+      showGoldToast('DELETED');
 
       // Do not compact across an item whose preview failed: its database row
       // still occupies a slot even though the media cannot currently be opened.
@@ -3547,7 +3562,8 @@ export default function App() {
           </View>
         </View>
       </Modal>
-      <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={()=>setViewer(null)}>
+      <Modal visible={!!goldToast} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setGoldToast(null)}>
+        <View pointerEvents="none" style={{ flex: 1, alignItems: 'center', justifyContent: 'center
         <View style={s.viewer}><Pressable style={s.viewerClose} onPress={()=>setViewer(null)}><Ionicons name="close" size={26} color="#fff"/></Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
             ? <Image source={{uri:viewer.uri}} resizeMode="contain" style={{width:'100%',height:'82%'}}/>
@@ -3562,7 +3578,7 @@ let s: any;
 const createStyles = (palette: typeof LIGHT_C) => {
   const C = palette;
   return StyleSheet.create({
-  root:{flex:1,backgroundColor:C.bg}, scroll:{padding:16,paddingBottom:22,gap:14},
+  root:{flex:1,backgroundColor:C.bg}, goldToast:{width:224,height:64,borderRadius:16,borderWidth:1.5,borderColor:'#F6D77A',backgroundColor:'#241B08',alignItems:'center',justifyContent:'center',overflow:'hidden',shadowColor:'#D6A83E',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:0},elevation:14},goldToastText:{color:'#FFE7A0',fontSize:19,fontWeight:'900',letterSpacing:2.2,textShadowColor:'#E5B94F',textShadowRadius:12},goldToastShine:{position:'absolute',top:-18,bottom:-18,width:38,backgroundColor:'#FFF1B8',opacity:0.72}, scroll:{padding:16,paddingBottom:22,gap:14},
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
   feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
