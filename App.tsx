@@ -458,6 +458,11 @@ export default function App() {
   const [changingPublicUserId, setChangingPublicUserId] = useState(false);
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
+  const [facebook, setFacebook] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [snapchat, setSnapchat] = useState('');
+  const [youtube, setYoutube] = useState('');
+  const [otherSocialLinks, setOtherSocialLinks] = useState<{ facebook: string; instagram: string; snapchat: string; youtube: string }>({ facebook: '', instagram: '', snapchat: '', youtube: '' });
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -739,7 +744,7 @@ export default function App() {
         setCurrentUserId(userId);
         const { data, error } = await supabase
           .from('profiles')
-          .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, facebook_url, instagram_url, snapchat_url, youtube_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
         if (!active) return;
@@ -756,6 +761,10 @@ export default function App() {
         setPublicUserId(profileForm.publicUserId || null);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
+        setFacebook(profileForm.facebook);
+        setInstagram(profileForm.instagram);
+        setSnapchat(profileForm.snapchat);
+        setYoutube(profileForm.youtube);
         setOccupation(profileForm.occupation);
         setAccountType(profileForm.accountType);
         setBusinessName(profileForm.businessName);
@@ -1149,10 +1158,13 @@ export default function App() {
     let active = true;
     const loadOtherProfile = async () => {
       setOtherPublicUserId(null);
-      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url').eq('id', selectedProfile.id).maybeSingle();
       if (!active) return;
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
-      else setOtherPublicUserId(identityRow?.public_user_id || null);
+      else {
+        setOtherPublicUserId(identityRow?.public_user_id || null);
+        setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '' });
+      }
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
         setOtherProfileMedia({ avatar: null, covers: [], posts: [] });
@@ -1925,6 +1937,7 @@ export default function App() {
       businessCategory: cleanBusinessCategory,
       businessDescription,
       website: cleanWebsite,
+      facebook: facebook.trim(), instagram: instagram.trim(), snapchat: snapchat.trim(), youtube: youtube.trim(),
     });
     if (validationError) {
       Alert.alert(validationError.title, validationError.message);
@@ -1946,6 +1959,7 @@ export default function App() {
         username: cleanUsername,
         bio,
         website: cleanWebsite,
+        facebook, instagram, snapchat, youtube,
         occupation,
         accountType,
         businessName: cleanBusinessName,
@@ -2322,6 +2336,11 @@ export default function App() {
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
   };
 
+  const openSocialLink = (value: string, label: string) => {
+    const url = value.startsWith('http') ? value : `https://${value}`;
+    import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert(label, `This ${label} link could not be opened.`)));
+  };
+
   const MediaTile = ({ media, onPress, onRemove, label, uploading = false }: {
     media?: Media; onPress: () => void; onRemove?: () => void; label: string; uploading?: boolean;
   }) => (
@@ -2368,7 +2387,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2407,6 +2426,12 @@ export default function App() {
         {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
+      {(!!profileFacebook || !!profileInstagram || !!profileSnapchat || !!profileYoutube) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 10 }}>
+        {!!profileFacebook && <Pressable accessibilityLabel="Facebook profile" onPress={() => onSocialPress?.(profileFacebook, 'Facebook')}><Ionicons name="logo-facebook" size={21} color={C.cyan}/></Pressable>}
+        {!!profileInstagram && <Pressable accessibilityLabel="Instagram profile" onPress={() => onSocialPress?.(profileInstagram, 'Instagram')}><Ionicons name="logo-instagram" size={21} color={C.cyan}/></Pressable>}
+        {!!profileSnapchat && <Pressable accessibilityLabel="Snapchat profile" onPress={() => onSocialPress?.(profileSnapchat, 'Snapchat')}><Ionicons name="logo-snapchat" size={21} color={C.cyan}/></Pressable>}
+        {!!profileYoutube && <Pressable accessibilityLabel="YouTube channel" onPress={() => onSocialPress?.(profileYoutube, 'YouTube')}><Ionicons name="logo-youtube" size={21} color={C.cyan}/></Pressable>}
+      </View>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
       {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
@@ -2483,6 +2508,8 @@ export default function App() {
       onChangePublicUserId={openPublicUserIdChange}
       bio={bio}
       website={website}
+      facebook={facebook} instagram={instagram} snapchat={snapchat} youtube={youtube}
+      onSocialPress={openSocialLink}
       onWebsitePress={openWebsite}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
       businessName={accountType === 'business' ? businessName : undefined}
@@ -3230,6 +3257,9 @@ export default function App() {
             <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
           <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
+          <Text style={s.fieldLabel}>Social links</Text>
+          {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+          <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat and YouTube domains are accepted.</Text>
           <View style={s.field}>
             <Text style={s.fieldLabel}>Home country / registered country</Text>
             <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
