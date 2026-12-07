@@ -67,7 +67,7 @@ export const CreatorCenterHomeScreen: React.FC<
       id: 'PREMIUM_ELIGIBILITY',
       title: 'Premium Eligibility & Application',
       subtitle: premium.canSubmitApplication
-        ? 'Eligible to submit preview application for Admin review'
+        ? 'Eligible to submit application for Admin review'
         : premium.statusNote,
       icon: 'ribbon-outline',
       badge: premium.canSubmitApplication ? 'APPLY' : undefined,
