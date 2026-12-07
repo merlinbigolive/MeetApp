@@ -15,6 +15,7 @@ import * as Localization from 'expo-localization';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { replaceVideoPlayerSource } from './videoPlayerSource';
 import { recoverProfileVideoSourceOnError } from './profileVideoRecovery';
+import { resolveProfileMediaPreviewForSession } from './profileMediaSession';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
