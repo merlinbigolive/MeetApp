@@ -13,6 +13,7 @@ import { PROFILE_MEDIA_TUS_CHUNK_SIZE, uploadProfileMediaResumable } from './pro
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { replaceVideoPlayerSource } from './videoPlayerSource';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
@@ -107,14 +108,26 @@ async function uploadMediaObject(
   if (error) throw error;
 }
 
+
+function useRefreshableVideoSource(player: ReturnType<typeof useVideoPlayer>, uri: string | null | undefined) {
+  useEffect(() => {
+    if (!uri) return;
+    void replaceVideoPlayerSource(player, uri).catch(error => {
+      console.warn('[MEEi] Video source refresh failed; playback may need retry.', error);
+    });
+  }, [player, uri]);
+}
+
 function LongVideoPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri);
   return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
 }
 
 
 function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri);
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
       if (isPlaying && active) claimProfileVideoPlayback(player);
@@ -133,6 +146,7 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
 
 function PublishedVideoPlayer({ uri, active }: { uri: string; active: boolean }) {
   const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
+  useRefreshableVideoSource(player, uri);
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
       if (isPlaying && active) claimProfileVideoPlayback(player);
@@ -222,6 +236,7 @@ function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, ac
   viewportHeight: number; active: boolean; onVisibilityChange: (id: string, ratio: number) => void;
 }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri);
   const [mediaLayout, setMediaLayout] = useState({ y: 0, height: 0 });
   const mediaTop = postTop + mediaLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && postTop >= 0 && mediaLayout.height > 0
@@ -254,6 +269,7 @@ function SearchReelTile({ id, uri, caption, views, onPress, gridTop, scrollY, vi
     p.loop = true;
     p.muted = true;
   });
+  useRefreshableVideoSource(player, uri);
   const [tileLayout, setTileLayout] = useState({ y: 0, height: 0 });
   const tileTop = gridTop + tileLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && tileLayout.height > 0
@@ -285,6 +301,7 @@ function ProfileCoverVideo({ uri }: { uri: string }) {
     p.loop = true;
     p.muted = true;
   });
+  useRefreshableVideoSource(player, uri);
   useEffect(() => {
     player.play();
     return () => player.pause();
@@ -307,6 +324,7 @@ function VoiceMessageBubble({ uri, transcript, mine }: { uri: string; transcript
 
 function ProfileMediaSelectionPreview({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; p.muted = false; });
+  useRefreshableVideoSource(player, media.type === 'video' ? media.uri : null);
   useEffect(() => {
     player.pause();
     return () => player.pause();
@@ -318,6 +336,7 @@ function ProfileMediaSelectionPreview({ media }: { media: Media }) {
 
 function CoverMediaSlide({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' && !media.unavailable ? media.uri : null, p => { p.loop = true; });
+  useRefreshableVideoSource(player, media.type === 'video' && !media.unavailable ? media.uri : null);
   useEffect(() => {
     if (media.type === 'video' && !media.unavailable) player.play();
     else player.pause();
