@@ -2405,7 +2405,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2427,7 +2427,11 @@ export default function App() {
     statsFollowing: number;
     statsFans: number;
     postsCount: number;
+    videosCount: number;
+    selectedTab: 'posts' | 'videos';
+    onSelectTab: (tab: 'posts' | 'videos') => void;
     postsContent: React.ReactNode;
+    videosContent: React.ReactNode;
     showPosts?: boolean;
     children: React.ReactNode;
   }) => (
@@ -2454,7 +2458,7 @@ export default function App() {
       </View>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
+      {showPosts && <SharedProfilePosts postsCount={postsCount} videosCount={videosCount} selectedTab={selectedTab} onSelectTab={onSelectTab} postsContent={postsContent} videosContent={videosContent}/>}
       {children}
     </ScrollView>
   );
