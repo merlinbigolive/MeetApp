@@ -62,7 +62,7 @@ function validateProfile(input) {
     ['YouTube', input.youtube, ['youtube.com', 'youtu.be']],
   ];
   for (const [label, value, domains] of socialPlatforms) {
-    if (!isAllowedSocialUrl(value, domains)) {
+    if (String(value || '').trim().length > 300 || !isAllowedSocialUrl(value, domains)) {
       return { title: `Check ${label} link`, message: `Enter a valid ${label} profile URL.` };
     }
   }
