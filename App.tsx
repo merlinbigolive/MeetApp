@@ -14,6 +14,7 @@ import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { replaceVideoPlayerSource } from './videoPlayerSource';
+import { recoverProfileVideoSourceOnError } from './profileVideoRecovery';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
@@ -126,9 +127,8 @@ function useRefreshableVideoSource(
     });
   }, [player, uri]);
 
-  // A player error may mean its signed URL expired before the next scheduled
-  // refresh. Request a new URL through Storage so current access policies are
-  // checked again. Retry only once for this source to avoid error loops.
+  // Re-sign an expired URL only after confirming the current session still owns
+  // this storage path. A single failed attempt per source prevents retry loops.
   useEffect(() => {
     if (!uri || !storagePath || !supabase) return;
     let active = true;
@@ -139,18 +139,14 @@ function useRefreshableVideoSource(
       if (status !== 'error' || refreshing || attemptedSource === uri) return;
       attemptedSource = uri;
       refreshing = true;
-      void (async () => {
-        const { data: sessionData, error: sessionError } = await client.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!active) return;
-        const { data, error: signedUrlError } = await client.storage
-          .from('usay-media')
-          .createSignedUrl(storagePath, 60 * 60);
-        if (signedUrlError) throw signedUrlError;
-        if (!active || !data?.signedUrl || data.signedUrl === uri) return;
-        await replaceVideoPlayerSource(player, data.signedUrl);
-        if (active && shouldResumeAfterRecovery) player.play();
-      })().catch(recoveryError => {
+      void recoverProfileVideoSourceOnError({
+        client,
+        player,
+        storagePath,
+        uri,
+        shouldResumeAfterRecovery,
+        isActive: () => active,
+      }).catch(recoveryError => {
         if (active) console.warn('[MEEi] Video playback recovery failed; no access policy was bypassed.', error || recoveryError);
       }).finally(() => {
         refreshing = false;
