@@ -18,6 +18,21 @@ function isReservedUsername(username) {
  * Validate the normalized profile values submitted by the profile editor.
  * Returns the same user-facing validation message used by the app, or null.
  */
+function isAllowedSocialUrl(value, domains) {
+  const raw = String(value || '').trim();
+  if (!raw) return true;
+  try {
+    const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+      && !parsed.username && !parsed.password
+      && domains.some(domain => host === domain || host.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
 function validateProfile(input) {
   if (!input.name || input.name.length > 40) {
     return { title: 'Check display name', message: 'Enter a display name between 1 and 40 characters.' };
@@ -40,7 +55,18 @@ function validateProfile(input) {
   if (input.website && !/^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/[^\s]*)?$/i.test(input.website)) {
     return { title: 'Check website', message: 'Enter a valid website address.' };
   }
+  const socialPlatforms = [
+    ['Facebook', input.facebook, ['facebook.com', 'fb.com']],
+    ['Instagram', input.instagram, ['instagram.com']],
+    ['Snapchat', input.snapchat, ['snapchat.com']],
+    ['YouTube', input.youtube, ['youtube.com', 'youtu.be']],
+  ];
+  for (const [label, value, domains] of socialPlatforms) {
+    if (!isAllowedSocialUrl(value, domains)) {
+      return { title: `Check ${label} link`, message: `Enter a valid ${label} profile URL.` };
+    }
+  }
   return null;
 }
 
-module.exports = { validateProfile, isReservedUsername };
+module.exports = { validateProfile, isReservedUsername, isAllowedSocialUrl };
