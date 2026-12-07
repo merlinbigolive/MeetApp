@@ -19,17 +19,20 @@ async function recoverProfileVideoSourceOnError({
   if (!isActive()) return { status: 'inactive' };
 
   const userId = sessionData?.session?.user?.id;
-  const storageOwnerId = String(storagePath).split('/')[0];
   if (!userId) return { status: 'no-session' };
-  if (!storageOwnerId || storageOwnerId !== userId) {
-    return { status: 'owner-mismatch' };
-  }
 
+  // Public-profile media may belong to another account. Storage RLS is the
+  // authorization boundary; this helper must not assume the path owner is
+  // the viewer. Re-check the session after signing before applying the URL.
   const { data, error: signedUrlError } = await client.storage
     .from('usay-media')
     .createSignedUrl(storagePath, 60 * 60);
   if (signedUrlError) throw signedUrlError;
   if (!isActive()) return { status: 'inactive' };
+  const { data: afterData, error: afterError } = await client.auth.getSession();
+  if (afterError) throw afterError;
+  if (!isActive()) return { status: 'inactive' };
+  if (afterData?.session?.user?.id !== userId) return { status: 'session-changed' };
   if (!data?.signedUrl || data.signedUrl === uri) return { status: 'unchanged' };
 
   await replaceSource(player, data.signedUrl);
