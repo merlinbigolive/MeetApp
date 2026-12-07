@@ -2633,14 +2633,25 @@ export default function App() {
       Alert.alert('No change', 'This is already your current Public User ID.');
       return;
     }
-    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId) {
+    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId || profileLoadStatus !== 'ready') {
       Alert.alert('Sign in required', 'Please reload your own profile and try again.');
       return;
     }
+    if (changingPublicUserId) return;
     setChangingPublicUserId(true);
     try {
+      const { data: beforeAuth, error: beforeAuthError } = await supabase.auth.getSession();
+      if (beforeAuthError) throw beforeAuthError;
+      if (beforeAuth.session?.user.id !== currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+        throw new Error('Your signed-in account changed. Reload your own profile before changing its ID.');
+      }
       const { data, error } = await supabase.rpc('change_public_user_id', { p_new_id: nextId });
       if (error) throw error;
+      const { data: afterAuth, error: afterAuthError } = await supabase.auth.getSession();
+      if (afterAuthError) throw afterAuthError;
+      if (afterAuth.session?.user.id !== currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+        throw new Error('The ID change was submitted, but your active account changed before the result could be displayed. Reload your profile to confirm its current ID.');
+      }
       const confirmedId = typeof data === 'string' ? data.trim() : nextId;
       setPublicUserId(confirmedId);
       setPublicUserIdChangeVisible(false);
