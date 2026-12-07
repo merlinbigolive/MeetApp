@@ -1,3 +1,4 @@
+export function getAcceptedFollowedUserIds(rows: unknown): string[];
 export function canViewProfileSocialLinks(isPrivateAccount: boolean, isFollowing: boolean): boolean;
 export type ProfileRecord = {
   display_name?: string | null; username?: string | null; public_user_id?: string | null; bio?: string | null;
