@@ -60,7 +60,7 @@ test('uploads file data in bounded chunks and closes the file handle', async () 
     onProgress: value => progress.push(value),
     fetchImpl: async (url, options) => {
       requests.push({ url, options });
-      if (options.method === 'POST') return response(201, { Location: '/storage/v1/upload/resumable/session-1', 'Upload-Offset': '0' });
+      if (options.method === 'POST') return response(201, { Location: '/storage/v1/upload/resumable/session-1' });
       if (options.method === 'PATCH') {
         const next = Number(options.headers['Upload-Offset']) + options.body.byteLength;
         return response(204, { 'Upload-Offset': String(next) });
@@ -102,7 +102,7 @@ test('reconciles a lost PATCH response with HEAD before retrying', async () => {
     sleep: async () => {},
     fetchImpl: async (_url, options) => {
       methods.push(options.method);
-      if (options.method === 'POST') return response(201, { Location: '/session-2', 'Upload-Offset': '0' });
+      if (options.method === 'POST') return response(201, { Location: '/session-2' });
       if (options.method === 'PATCH') {
         // Simulate server acceptance followed by a lost response.
         return response(500);
@@ -130,7 +130,7 @@ test('fails closed when the file cannot be read exactly and always closes its ha
     chunkSize: 4,
     retryDelaysMs: [0],
     fetchImpl: async (_url, options) => options.method === 'POST'
-      ? response(201, { Location: '/session-3', 'Upload-Offset': '0' })
+      ? response(201, { Location: '/session-3' })
       : response(204, { 'Upload-Offset': '4' }),
   }), /could not be read completely/);
   assert.equal(state.closed, true);
@@ -169,7 +169,7 @@ test('does not retry permanent storage rejections', async () => {
     retryDelaysMs: [0, 0, 0],
     fetchImpl: async (_url, options) => {
       methods.push(options.method);
-      if (options.method === 'POST') return response(201, { Location: '/session-4', 'Upload-Offset': '0' });
+      if (options.method === 'POST') return response(201, { Location: '/session-4' });
       return response(400);
     },
   }), /rejected a media upload chunk/);
