@@ -21,16 +21,14 @@ This document records the approved product rules for usernames, numeric User IDs
 ## Public User ID
 
 - Assign every new account a unique six-digit numeric Public User ID in the range 100000–999999 (exactly six decimal digits; no leading zero).
-- When a user changes their ID, accept 4–6 characters consisting only of letters (`a-z`) and/or numbers (`0-9`). Mixed alphanumeric IDs are valid; spaces and symbols are not. Normalize changed IDs to lowercase before reservation and display.
+- A free self-service ID change must remain exactly six decimal digits. Four- or five-digit IDs and alphabetic/mixed 4–6 character IDs are Premium custom IDs, not free changes. They may be assigned only through a separate server workflow after verifying an active annual Premium ID entitlement. The ordinary free-change RPC must reject all non-six-digit values.
 - The value `123456` is permanently reserved by MEEi and must never be assigned, claimed, selected, or restored as any user's public User ID. Enforce this reservation server-side/database-side, not only in the client.
 - A user may request one free ID change every six months.
-- A user may instead use SVIP Points for unlimited ID resets/changes, at a cost of 50 SVIP Points per successful SVIP action.
-- SVIP actions are not subject to the six-month waiting period.
-- An SVIP reset restores the exact original six-digit numeric ID assigned when the account was first created; it does not generate an arbitrary replacement ID.
+- Any future SVIP Points reset/change path remains disabled until an authoritative server-managed points ledger and an explicitly approved entitlement contract exist. It must not bypass the Premium custom-ID entitlement requirement.
 - The original ID must remain permanently reserved to that same account and must never be assigned to another user.
-- Any newly selected ID must be 4–6 alphanumeric characters, must not equal the permanently reserved value `123456`, and must be unique and reserved atomically on the server.
+- A free change must be exactly six numeric digits and must not equal `123456`. A Premium custom ID must be 4–6 alphanumeric characters, must not equal `123456`, and must be unique and reserved atomically on the server after entitlement verification.
 - Keep an auditable server-side history of ID changes, including method, timestamp, and SVIP deduction where applicable.
-- Validate the 4–6 character alphanumeric format for custom changes, reserved values, uniqueness, ownership, cooldowns, and SVIP balance on the server for every assignment/change/reset path. Initial account assignment remains six numeric digits. Never rely on client-side validation alone.
+- Validate six-digit numeric free changes, Premium custom-ID entitlement, reserved values, uniqueness, ownership, cooldowns, and any future points balance on the server for every assignment/change/reset path. Initial account assignment remains six numeric digits. Never rely on client-side validation alone.
 
 ## Premium Public User IDs
 
@@ -46,7 +44,7 @@ This document records the approved product rules for usernames, numeric User IDs
 - A repository-only SQL setup script now defines automatic six-digit numeric initial ID assignment, permanent ID reservation, a protected original-ID record, free-change cooldown enforcement, and a private audit history.
 - The profile data mapper reads the numeric `public_user_id` field, and the shared owner/visitor profile layout displays it separately from the username.
 - Only the signed-in owner profile receives the `Change ID` action, rendered immediately beside that owner's ID. Visitor profiles show the public ID only; they never receive the change callback or button. The ID text itself is not interactive.
-- The owner change dialog accepts 4–6 letters and/or numbers (normalized to lowercase) and calls the authenticated `change_public_user_id` RPC. The database remains authoritative for format, ownership, uniqueness, permanent reservations, and the six-month free-change cooldown.
+- The owner free-change dialog accepts exactly six numeric digits and calls the authenticated `change_public_user_id` RPC. The database rejects custom alphanumeric or 4–5 digit IDs through this free path. Premium custom-ID assignment remains unavailable until an active annual entitlement and dedicated server-authorized workflow are implemented.
 - SVIP reset/50-point actions are not wired.
 - SVIP point spending remains intentionally disabled until MEEi has an authoritative, server-managed points ledger and active-entitlement source. No client balance is trusted and no billing is enabled.
 - The SQL script has not been applied to any Supabase project. It must first be tested in a disposable project with real Auth roles and database constraints.
