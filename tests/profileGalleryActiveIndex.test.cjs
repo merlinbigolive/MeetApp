@@ -19,3 +19,22 @@ test('rejects invalid dimensions and item counts', () => {
   assert.equal(getProfileGalleryActiveIndex(0, 400, 0), -1);
   assert.equal(getProfileGalleryActiveIndex(0, 400, 2.5), -1);
 });
+
+
+const { clampProfileGalleryActiveIndex } = require('../profileGalleryActiveIndex');
+
+test('clamps the active gallery page after an item is removed', () => {
+  assert.equal(clampProfileGalleryActiveIndex(3, 3), 2);
+  assert.equal(clampProfileGalleryActiveIndex(2, 3), 2);
+  assert.equal(clampProfileGalleryActiveIndex(0, 0), -1);
+});
+
+test('preserves the swipe-in-progress sentinel while gallery size changes', () => {
+  assert.equal(clampProfileGalleryActiveIndex(-1, 4), -1);
+  assert.equal(clampProfileGalleryActiveIndex(-1, 2), -1);
+});
+
+test('normalizes invalid active indexes safely', () => {
+  assert.equal(clampProfileGalleryActiveIndex(NaN, 3), 0);
+  assert.equal(clampProfileGalleryActiveIndex(1, -1), -1);
+});
