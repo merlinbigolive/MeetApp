@@ -70,6 +70,20 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
 
+function PublishedVideoPlayer({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
+  return (
+    <VideoView
+      player={player}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="contain"
+      nativeControls
+      allowsFullscreen
+      allowsPictureInPicture={false}
+    />
+  );
+}
+
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
   const [ratio, setRatio] = useState(1);
   const height = width / ratio;
@@ -2416,11 +2430,11 @@ export default function App() {
 
   const PublishedVideoRow = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
     <View style={{ width: '100%', marginBottom: 14 }}>
-      <Pressable disabled={!!post.media.unavailable} onPress={onPress} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
-        {post.media.unavailable
+      <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
+        {post.media.unavailable || !post.media.uri
           ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
-          : <><Ionicons name="play-circle" size={46} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></>}
-      </Pressable>
+          : <PublishedVideoPlayer uri={post.media.uri}/>}
+      </View>
       {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text></Pressable>
