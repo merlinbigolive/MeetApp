@@ -5,7 +5,7 @@ const { mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfil
 test('maps a complete personal profile record to editable fields', () => {
   const result = mapProfileRecord({
     display_name: 'Creator', username: 'king', bio: 'Hello',
-    website_url: 'https://example.com', facebook_url: 'https://facebook.com/creator', instagram_url: 'https://instagram.com/creator', snapchat_url: null, youtube_url: 'https://youtube.com/@creator', tiktok_url: 'https://www.tiktok.com/@creator', x_url: 'https://x.com/creator', twitch_url: 'https://www.twitch.tv/creator', tiktok_url: 'https://www.tiktok.com/@creator', x_url: 'https://x.com/creator', twitch_url: 'https://www.twitch.tv/creator', profession_category: 'Artist',
+    website_url: 'https://example.com', facebook_url: 'https://facebook.com/creator', instagram_url: 'https://instagram.com/creator', snapchat_url: null, youtube_url: 'https://youtube.com/@creator', tiktok_url: 'https://www.tiktok.com/@creator', x_url: 'https://x.com/creator', twitch_url: 'https://www.twitch.tv/creator', profession_category: 'Artist',
     account_type: 'personal', is_private: true, activity_status: 'AVAILABLE', public_user_id: '654321',
     country_code: 'in', country_name: 'India',
   });
@@ -53,7 +53,7 @@ test('builds a normalized personal profile update and clears business-only field
   const payload = buildProfileUpdate(base, '2026-11-27T00:00:00.000Z');
   assert.deepEqual(payload, {
     display_name: 'Creator', username: 'king', bio: 'Hello',
-    website_url: 'https://example.com', facebook_url: 'https://facebook.com/creator', instagram_url: 'https://instagram.com/creator', snapchat_url: null, youtube_url: 'https://youtube.com/@creator', profession_category: 'Artist',
+    website_url: 'https://example.com', facebook_url: 'https://facebook.com/creator', instagram_url: 'https://instagram.com/creator', snapchat_url: null, youtube_url: 'https://youtube.com/@creator', tiktok_url: 'https://www.tiktok.com/@creator', x_url: 'https://x.com/creator', twitch_url: 'https://www.twitch.tv/creator', profession_category: 'Artist',
     account_type: 'personal', business_name: null, business_category: null,
     business_description: null, is_private: true, country_code: 'IN',
     country_name: 'India', activity_status: 'available',
