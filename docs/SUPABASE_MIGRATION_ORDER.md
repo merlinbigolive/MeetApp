@@ -85,3 +85,16 @@ values or public/private profile RLS rules.
   the legacy profile fields and omits social-link writes rather than failing profile
   loading or saving.
 - Do not apply to production without separate explicit owner approval.
+
+## Profile media four-slot gallery
+
+The original `supabase_media_setup.sql` defines `profile_media.position` as 0–2,
+while the approved Profile UI and client gallery logic support four items at
+positions 0–3. The repository-only
+`supabase_profile_media_four_slot_gallery_migration.sql` replaces that check
+constraint with the 0–3 range. Apply it only after `supabase_media_setup.sql`
+in a disposable/staging project, verify all four slots can be inserted and
+removed under owner RLS, and obtain separate explicit approval before any
+production application. This migration does not increase Storage upload
+limits; the `usay-media` bucket remains capped at 50 MB until a separately
+tested upload/storage design is approved.
