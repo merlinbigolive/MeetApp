@@ -15,6 +15,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
 import { validateProfile } from './profileValidation';
+import { getProfileContentByTab } from './profileContent';
 import { selectActiveVideo } from './videoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
@@ -668,6 +669,7 @@ export default function App() {
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -2361,6 +2363,21 @@ export default function App() {
     </Pressable>
   );
 
+  const PublishedVideoRow = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
+    <View style={{ width: '100%', marginBottom: 14 }}>
+      <Pressable disabled={!!post.media.unavailable} onPress={onPress} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
+        {post.media.unavailable
+          ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
+          : <><Ionicons name="play-circle" size={46} color="#FFFFFF"/><Text style={s.videoText}>VIDEO</Text></>}
+      </Pressable>
+      {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text></Pressable>
+        <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name="chatbubble-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text></Pressable>
+      </View>
+    </View>
+  );
+
   const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
     <View style={s.publishedTile}>
       <Pressable disabled={!!post.media.unavailable} onPress={onPress}>
@@ -2449,10 +2466,14 @@ export default function App() {
     </View>
   );
 
-  const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
+  const SharedProfilePosts = ({ postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent }: { postsCount: number; videosCount: number; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void; postsContent: React.ReactNode; videosContent: React.ReactNode }) => (
     <View style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
-      {children}
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{postsCount + videosCount}</Text></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24, borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 12 }}>
+        <Pressable onPress={() => onSelectTab('posts')} style={{ paddingVertical: 10, borderBottomWidth: selectedTab === 'posts' ? 2 : 0, borderBottomColor: C.cyan }}><Text style={{ color: selectedTab === 'posts' ? C.cyan : C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>POSTS ({postsCount})</Text></Pressable>
+        <Pressable onPress={() => onSelectTab('videos')} style={{ paddingVertical: 10, borderBottomWidth: selectedTab === 'videos' ? 2 : 0, borderBottomColor: C.cyan }}><Text style={{ color: selectedTab === 'videos' ? C.cyan : C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>VIDEOS ({videosCount})</Text></Pressable>
+      </View>
+      {selectedTab === 'posts' ? postsContent : videosContent}
     </View>
   );
 
@@ -2502,6 +2523,9 @@ export default function App() {
     }
   };
 
+  const ownProfileContent = getProfileContentByTab(ownPublishedPosts);
+  const otherProfileContent = getProfileContentByTab(otherPublishedPosts);
+
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
@@ -2521,8 +2545,12 @@ export default function App() {
       onScroll={handleProfileScroll}
       statsFollowing={followingCount}
       statsFans={followerCount}
-      postsCount={ownPublishedPosts.length}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      postsCount={ownProfileContent.posts.length}
+      videosCount={ownProfileContent.videos.length}
+      selectedTab={profileContentTab}
+      onSelectTab={setProfileContentTab}
+      postsContent={ownProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
             <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
@@ -2604,9 +2632,13 @@ export default function App() {
         onScroll={handleProfileScroll}
         statsFollowing={otherFollowingCount}
         statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
+        postsCount={otherProfileContent.posts.length}
+        videosCount={otherProfileContent.videos.length}
+        selectedTab={profileContentTab}
+        onSelectTab={setProfileContentTab}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        videosContent={loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
