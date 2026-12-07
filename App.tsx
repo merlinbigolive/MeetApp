@@ -463,8 +463,11 @@ export default function App() {
   const [instagram, setInstagram] = useState('');
   const [snapchat, setSnapchat] = useState('');
   const [youtube, setYoutube] = useState('');
+  const [tiktok, setTiktok] = useState('');
+  const [x, setX] = useState('');
+  const [twitch, setTwitch] = useState('');
   const [socialLinksSchemaAvailable, setSocialLinksSchemaAvailable] = useState(false);
-  const [otherSocialLinks, setOtherSocialLinks] = useState<{ facebook: string; instagram: string; snapchat: string; youtube: string }>({ facebook: '', instagram: '', snapchat: '', youtube: '' });
+  const [otherSocialLinks, setOtherSocialLinks] = useState<{ facebook: string; instagram: string; snapchat: string; youtube: string; tiktok: string; x: string; twitch: string }>({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -747,12 +750,12 @@ export default function App() {
         setCurrentUserId(userId);
         const socialProfileResult = await supabase
           .from('profiles')
-          .select('username, display_name, public_user_id, bio, website_url, facebook_url, instagram_url, snapchat_url, youtube_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
         let data: any = socialProfileResult.data;
         let error: any = socialProfileResult.error;
-        if (error && /facebook_url|instagram_url|snapchat_url|youtube_url/i.test(error.message || '')) {
+        if (error && /facebook_url|instagram_url|snapchat_url|youtube_url|tiktok_url|x_url|twitch_url/i.test(error.message || '')) {
           setSocialLinksSchemaAvailable(false);
           const legacyProfileResult = await supabase.from('profiles')
             .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
@@ -778,6 +781,9 @@ export default function App() {
         setInstagram(profileForm.instagram);
         setSnapchat(profileForm.snapchat);
         setYoutube(profileForm.youtube);
+        setTiktok(profileForm.tiktok);
+        setX(profileForm.x);
+        setTwitch(profileForm.twitch);
         setOccupation(profileForm.occupation);
         setAccountType(profileForm.accountType);
         setBusinessName(profileForm.businessName);
@@ -1171,8 +1177,8 @@ export default function App() {
     let active = true;
     const loadOtherProfile = async () => {
       setOtherPublicUserId(null);
-      setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '' });
-      const socialIdentityResult = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url').eq('id', selectedProfile.id).maybeSingle();
+      setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
+      const socialIdentityResult = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url').eq('id', selectedProfile.id).maybeSingle();
       let identityRow: any = socialIdentityResult.data;
       let identityError: any = socialIdentityResult.error;
       if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url/i.test(identityError.message || '')) {
@@ -1184,7 +1190,7 @@ export default function App() {
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
       else {
         setOtherPublicUserId(identityRow?.public_user_id || null);
-        setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '' });
+        setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '', tiktok: identityRow?.tiktok_url || '', x: identityRow?.x_url || '', twitch: identityRow?.twitch_url || '' });
       }
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
       if (isPrivateLocked) {
@@ -1958,7 +1964,7 @@ export default function App() {
       businessCategory: cleanBusinessCategory,
       businessDescription,
       website: cleanWebsite,
-      facebook: facebook.trim(), instagram: instagram.trim(), snapchat: snapchat.trim(), youtube: youtube.trim(),
+      facebook: facebook.trim(), instagram: instagram.trim(), snapchat: snapchat.trim(), youtube: youtube.trim(), tiktok: tiktok.trim(), x: x.trim(), twitch: twitch.trim(),
     });
     if (validationError) {
       Alert.alert(validationError.title, validationError.message);
@@ -1980,7 +1986,7 @@ export default function App() {
         username: cleanUsername,
         bio,
         website: cleanWebsite,
-        facebook, instagram, snapchat, youtube,
+        facebook, instagram, snapchat, youtube, tiktok, x, twitch,
         occupation,
         accountType,
         businessName: cleanBusinessName,
@@ -1996,6 +2002,9 @@ export default function App() {
         delete updatePayload.instagram_url;
         delete updatePayload.snapchat_url;
         delete updatePayload.youtube_url;
+        delete updatePayload.tiktok_url;
+        delete updatePayload.x_url;
+        delete updatePayload.twitch_url;
       }
       const { data: updatedProfile, error } = await client.from('profiles')
         .update(updatePayload).eq('id', userId).select('id').maybeSingle();
@@ -2369,6 +2378,9 @@ export default function App() {
       Instagram: ['instagram.com'],
       Snapchat: ['snapchat.com'],
       YouTube: ['youtube.com', 'youtu.be'],
+      TikTok: ['tiktok.com'],
+      X: ['x.com', 'twitter.com'],
+      Twitch: ['twitch.tv'],
     };
     if (!isAllowedSocialUrl(value, domains[label] || [])) {
       Alert.alert(label, `This ${label} link is invalid.`);
@@ -2439,7 +2451,7 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, tiktok: profileTikTok, x: profileX, twitch: profileTwitch, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, showPosts = true, children }: {
     media: Media[];
     displayName: string;
     username: string;
@@ -2447,7 +2459,7 @@ export default function App() {
     profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
     website?: string | null;
-    facebook?: string | null; instagram?: string | null; snapchat?: string | null; youtube?: string | null;
+    facebook?: string | null; instagram?: string | null; snapchat?: string | null; youtube?: string | null; tiktok?: string | null; x?: string | null; twitch?: string | null;
     onSocialPress?: (url: string, label: string) => void;
     onWebsitePress?: () => void;
     onChangePublicUserId?: () => void;
@@ -2484,11 +2496,14 @@ export default function App() {
         {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
         {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
         {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
-      {(!!profileFacebook || !!profileInstagram || !!profileSnapchat || !!profileYoutube) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 10 }}>
+      {(!!profileFacebook || !!profileInstagram || !!profileSnapchat || !!profileYoutube || !!profileTikTok || !!profileX || !!profileTwitch) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 10 }}>
         {!!profileFacebook && <Pressable accessibilityLabel="Facebook profile" onPress={() => onSocialPress?.(profileFacebook, 'Facebook')}><Ionicons name="logo-facebook" size={21} color={C.cyan}/></Pressable>}
         {!!profileInstagram && <Pressable accessibilityLabel="Instagram profile" onPress={() => onSocialPress?.(profileInstagram, 'Instagram')}><Ionicons name="logo-instagram" size={21} color={C.cyan}/></Pressable>}
         {!!profileSnapchat && <Pressable accessibilityLabel="Snapchat profile" onPress={() => onSocialPress?.(profileSnapchat, 'Snapchat')}><Ionicons name="logo-snapchat" size={21} color={C.cyan}/></Pressable>}
         {!!profileYoutube && <Pressable accessibilityLabel="YouTube channel" onPress={() => onSocialPress?.(profileYoutube, 'YouTube')}><Ionicons name="logo-youtube" size={21} color={C.cyan}/></Pressable>}
+        {!!profileTikTok && <Pressable accessibilityLabel="TikTok profile" onPress={() => onSocialPress?.(profileTikTok, 'TikTok')}><Ionicons name="logo-tiktok" size={21} color={C.cyan}/></Pressable>}
+        {!!profileX && <Pressable accessibilityLabel="X profile" onPress={() => onSocialPress?.(profileX, 'X')}><Text style={{ color: C.cyan, fontSize: 20, fontWeight: '900' }}>𝕏</Text></Pressable>}
+        {!!profileTwitch && <Pressable accessibilityLabel="Twitch channel" onPress={() => onSocialPress?.(profileTwitch, 'Twitch')}><Ionicons name="logo-twitch" size={21} color={C.cyan}/></Pressable>}
       </View>}
       </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
@@ -2573,7 +2588,7 @@ export default function App() {
       onChangePublicUserId={openPublicUserIdChange}
       bio={bio}
       website={website}
-      facebook={facebook} instagram={instagram} snapchat={snapchat} youtube={youtube}
+      facebook={facebook} instagram={instagram} snapchat={snapchat} youtube={youtube} tiktok={tiktok} x={x} twitch={twitch}
       onSocialPress={openSocialLink}
       onWebsitePress={openWebsite}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
@@ -2659,7 +2674,7 @@ export default function App() {
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
-        facebook={otherSocialLinks.facebook} instagram={otherSocialLinks.instagram} snapchat={otherSocialLinks.snapchat} youtube={otherSocialLinks.youtube}
+        facebook={otherSocialLinks.facebook} instagram={otherSocialLinks.instagram} snapchat={otherSocialLinks.snapchat} youtube={otherSocialLinks.youtube} tiktok={otherSocialLinks.tiktok} x={otherSocialLinks.x} twitch={otherSocialLinks.twitch}
         onSocialPress={openSocialLink}
         onWebsitePress={openOtherWebsite}
         accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
@@ -3334,8 +3349,8 @@ export default function App() {
           <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
           {socialLinksSchemaAvailable ? <>
             <Text style={s.fieldLabel}>Social links</Text>
-            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
-            <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat and YouTube domains are accepted.</Text>
+            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+            <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat, YouTube, TikTok, X and Twitch domains are accepted.</Text>
           </> : <Text style={s.hint}>Social links will be available after the profile database migration is approved and installed.</Text>}
           <View style={s.field}>
             <Text style={s.fieldLabel}>Home country / registered country</Text>
