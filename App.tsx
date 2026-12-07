@@ -22,6 +22,7 @@ import { selectActiveVideo } from './videoPlayback';
 import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
+import { getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
@@ -178,8 +179,8 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         onScrollBeginDrag={() => setActiveIndex(-1)}
-        onScrollEndDrag={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}
-        onMomentumScrollEnd={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}
+        onScrollEndDrag={event => setActiveIndex(getProfileGalleryActiveIndex(event.nativeEvent.contentOffset.x, width, available.length))}
+        onMomentumScrollEnd={event => setActiveIndex(getProfileGalleryActiveIndex(event.nativeEvent.contentOffset.x, width, available.length))}
       >
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
