@@ -146,10 +146,13 @@ async function uploadProfileMediaResumable({
             break;
           }
           if (patched.status !== 409 && patched.status !== 429 && patched.status < 500) {
-            throw new Error('Storage rejected a media upload chunk (HTTP ' + patched.status + ').');
+            const fatalError = new Error('Storage rejected a media upload chunk (HTTP ' + patched.status + ').');
+            fatalError.nonRetryable = true;
+            throw fatalError;
           }
           lastError = new Error('Storage temporarily rejected a media upload chunk (HTTP ' + patched.status + ').');
         } catch (error) {
+          if (error?.nonRetryable) throw error;
           lastError = error instanceof Error ? error : new Error(String(error));
         }
 
