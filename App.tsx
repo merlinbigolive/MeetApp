@@ -463,6 +463,7 @@ export default function App() {
   const [instagram, setInstagram] = useState('');
   const [snapchat, setSnapchat] = useState('');
   const [youtube, setYoutube] = useState('');
+  const [socialLinksSchemaAvailable, setSocialLinksSchemaAvailable] = useState(false);
   const [otherSocialLinks, setOtherSocialLinks] = useState<{ facebook: string; instagram: string; snapchat: string; youtube: string }>({ facebook: '', instagram: '', snapchat: '', youtube: '' });
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
@@ -744,11 +745,21 @@ export default function App() {
           return;
         }
         setCurrentUserId(userId);
-        const { data, error } = await supabase
+        const socialProfileResult = await supabase
           .from('profiles')
           .select('username, display_name, public_user_id, bio, website_url, facebook_url, instagram_url, snapchat_url, youtube_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
+        let data: any = socialProfileResult.data;
+        let error: any = socialProfileResult.error;
+        if (error && /facebook_url|instagram_url|snapchat_url|youtube_url/i.test(error.message || '')) {
+          setSocialLinksSchemaAvailable(false);
+          const legacyProfileResult = await supabase.from('profiles')
+            .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+            .eq('id', userId).maybeSingle();
+          data = legacyProfileResult.data;
+          error = legacyProfileResult.error;
+        } else if (!error) setSocialLinksSchemaAvailable(true);
         if (!active) return;
         if (error || !data) {
           console.warn('Profile details could not be loaded:', error?.message || 'No profile row found.');
@@ -1161,7 +1172,14 @@ export default function App() {
     const loadOtherProfile = async () => {
       setOtherPublicUserId(null);
       setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '' });
-      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url').eq('id', selectedProfile.id).maybeSingle();
+      const socialIdentityResult = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url').eq('id', selectedProfile.id).maybeSingle();
+      let identityRow: any = socialIdentityResult.data;
+      let identityError: any = socialIdentityResult.error;
+      if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url/i.test(identityError.message || '')) {
+        const legacyIdentityResult = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+        identityRow = legacyIdentityResult.data;
+        identityError = legacyIdentityResult.error;
+      }
       if (!active) return;
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
       else {
@@ -1973,6 +1991,12 @@ export default function App() {
         countryName: homeCountryName,
         activity,
       }, new Date().toISOString());
+      if (!socialLinksSchemaAvailable) {
+        delete updatePayload.facebook_url;
+        delete updatePayload.instagram_url;
+        delete updatePayload.snapchat_url;
+        delete updatePayload.youtube_url;
+      }
       const { data: updatedProfile, error } = await client.from('profiles')
         .update(updatePayload).eq('id', userId).select('id').maybeSingle();
       if (error) throw error;
@@ -3308,9 +3332,11 @@ export default function App() {
             <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
           <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
-          <Text style={s.fieldLabel}>Social links</Text>
-          {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
-          <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat and YouTube domains are accepted.</Text>
+          {socialLinksSchemaAvailable ? <>
+            <Text style={s.fieldLabel}>Social links</Text>
+            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+            <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat and YouTube domains are accepted.</Text>
+          </> : <Text style={s.hint}>Social links will be available after the profile database migration is approved and installed.</Text>}
           <View style={s.field}>
             <Text style={s.fieldLabel}>Home country / registered country</Text>
             <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
