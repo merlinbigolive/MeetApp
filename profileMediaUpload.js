@@ -108,8 +108,9 @@ async function uploadProfileMediaResumable({
     if (!location) throw new Error('Storage did not return a resumable upload URL.');
     uploadUrl = new URL(location, endpoint).toString();
 
-    let offset = readUploadOffset(created);
-    if (offset !== 0) throw new Error('Storage started the upload at an unexpected offset.');
+    // A TUS creation response is required to return Location, but not
+    // Upload-Offset. A newly created upload always starts at byte zero. 
+    let offset = 0;
     if (typeof onProgress === 'function') onProgress({ bytesUploaded: 0, bytesTotal: totalBytes });
 
     while (offset < totalBytes) {
