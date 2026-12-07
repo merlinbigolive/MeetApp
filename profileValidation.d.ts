@@ -7,6 +7,10 @@ export interface ProfileValidationInput {
   businessCategory: string;
   businessDescription: string;
   website: string;
+  facebook: string;
+  instagram: string;
+  snapchat: string;
+  youtube: string;
 }
 
 export interface ProfileValidationError {
@@ -15,3 +19,5 @@ export interface ProfileValidationError {
 }
 
 export function validateProfile(input: ProfileValidationInput): ProfileValidationError | null;
+
+export function isAllowedSocialUrl(value: string, domains: string[]): boolean;
