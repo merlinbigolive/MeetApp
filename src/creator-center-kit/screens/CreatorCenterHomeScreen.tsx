@@ -119,18 +119,20 @@ export const CreatorCenterHomeScreen: React.FC<
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.demoNoticeBanner}>
-          <Ionicons
-            name="information-circle-outline"
-            size={16}
-            color={EspressoGoldTheme.colors.goldLight}
-          />
-          <Text style={styles.demoNoticeText}>
-            Demo Preview Data: Sample placeholders only. Beans, salary,
-            withdrawal status, VIP/SVIP, and verification are controlled
-            exclusively by MEEi backend.
-          </Text>
-        </View>
+        {snapshot.isDemoPreview && (
+          <View style={styles.demoNoticeBanner}>
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color={EspressoGoldTheme.colors.goldLight}
+            />
+            <Text style={styles.demoNoticeText}>
+              Demo Preview Data: Sample placeholders only. Beans, salary,
+              withdrawal status, VIP/SVIP, and verification are controlled
+              exclusively by MEEi backend.
+            </Text>
+          </View>
+        )}
 
         <SectionCard elevated>
           <View style={styles.profileRow}>
@@ -162,7 +164,7 @@ export const CreatorCenterHomeScreen: React.FC<
                   />
                 ) : (
                   <View style={styles.unverifiedBadge}>
-                    <Text style={styles.unverifiedText}>UNVERIFIED (DEMO)</Text>
+                    <Text style={styles.unverifiedText}>{snapshot.isDemoPreview ? "UNVERIFIED (DEMO)" : "UNVERIFIED"}</Text>
                   </View>
                 )}
               </View>
