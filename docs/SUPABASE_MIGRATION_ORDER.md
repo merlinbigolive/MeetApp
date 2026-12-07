@@ -116,3 +116,26 @@ otherwise owner-scoped profile row.
   kind paths are rejected for both INSERT and UPDATE.
 - This does not change the Profile UI, storage bucket size, or upload limits.
 - It is not applied to production; separate explicit owner approval is required.
+
+## Profile media privacy policy dependency
+
+The profile-media visibility policies in `supabase_media_setup.sql` are only the
+initial table/storage foundation. Do **not** treat that script alone as a
+production-ready private-profile access policy: its initial read predicates
+accept any matching follow row.
+
+After `supabase_media_setup.sql` has created `profile_media` and the
+`usay-media` bucket, apply `supabase_private_follow_requests_setup.sql`.
+That script replaces both `profile_media_read_visible` and
+`usay_media_read_visible` so private-profile media requires
+`f.status = 'accepted'`; a pending request must not grant a signed-media read.
+Then apply `supabase_global_account_blocking_setup.sql` so its restrictive
+profile-media policy also denies access across a block in either direction.
+
+Keep this dependency explicit when preparing a staging migration plan. The
+owner-path hardening migration is an additional INSERT/UPDATE boundary; it
+does not replace the accepted-follower read policy. Regression coverage lives
+in `tests/profileMediaPrivacyPolicy.test.cjs`.
+
+Do not apply any of these proposed migrations to production without separate
+explicit owner approval.
