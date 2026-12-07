@@ -2601,6 +2601,18 @@ export default function App() {
       if (deleteError) throw deleteError;
       if (!deletedRow) throw new Error('This media item was already changed. Refresh your profile and try again.');
 
+      // The metadata deletion is complete. Re-check ownership before any
+      // follow-up Storage or gallery mutation in case the user switched accounts.
+      const { data: afterDeleteAuth, error: afterDeleteSessionError } = await client.auth.getSession();
+      if (afterDeleteSessionError) throw afterDeleteSessionError;
+      if (afterDeleteAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, currentUserId) ||
+          profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        Alert.alert('Account changed', 'The media record was removed, but the account changed before cleanup. Reopen your profile to refresh it; no further changes were made.');
+        return;
+      }
+
       let storageCleanupFailed = false;
       if (media.storagePath) {
         const { error: storageError } = await client.storage.from('usay-media').remove([media.storagePath]);
@@ -2633,6 +2645,15 @@ export default function App() {
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         if (!item.storagePath) continue;
+        const { data: reorderAuth, error: reorderSessionError } = await client.auth.getSession();
+        if (reorderSessionError) throw reorderSessionError;
+        if (reorderAuth.session?.user.id !== userId ||
+            !isProfileSessionOwner(userId, currentUserId) ||
+            profileLoadStatus !== 'ready') {
+          setProfileLoadAttempt(value => value + 1);
+          Alert.alert('Account changed', 'The media was removed, but gallery positions were not updated because the signed-in account changed. Reopen your profile to refresh it.');
+          break;
+        }
         const { error: reorderError } = await client.from('profile_media')
           .update({ position, updated_at: new Date().toISOString() })
           .eq('user_id', userId).eq('kind', kind).eq('storage_path', item.storagePath);
