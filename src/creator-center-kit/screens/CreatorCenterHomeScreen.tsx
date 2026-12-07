@@ -87,6 +87,15 @@ export const CreatorCenterHomeScreen: React.FC<
       badge: latestWithdrawal?.status,
     },
     {
+      id: 'REFERRAL_COMMISSION',
+      title: 'Referral Commission (Direct Invites Only)',
+      subtitle: 'Server-calculated commission from personally invited creators only',
+      icon: 'people-outline',
+      badge: snapshot.referralCommission
+        ? `${snapshot.referralCommission.summary.directReferredCount} Direct`
+        : 'SERVER',
+    },
+    {
       id: 'SUBSCRIPTION_BENEFITS',
       title: 'Subscription & Creator Benefits',
       subtitle: `${account.subscriptionTier} tier · Separate from gift & salary accounting`,
