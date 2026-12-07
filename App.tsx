@@ -178,7 +178,8 @@ function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: 
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         onScrollBeginDrag={() => setActiveIndex(-1)}
-        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
+        onScrollEndDrag={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}
+        onMomentumScrollEnd={event => setActiveIndex(Math.max(0, Math.min(available.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}
       >
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
