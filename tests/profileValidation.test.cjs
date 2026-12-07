@@ -13,6 +13,7 @@ const validProfile = {
   website: 'https://example.com',
   facebook: 'https://facebook.com/creator', instagram: 'https://instagram.com/creator',
   snapchat: 'https://snapchat.com/add/creator', youtube: 'https://youtube.com/@creator',
+  tiktok: 'https://www.tiktok.com/@creator', x: 'https://x.com/creator', twitch: 'https://www.twitch.tv/creator',
 };
 
 const validate = (overrides = {}) => validateProfile({ ...validProfile, ...overrides });
@@ -65,6 +66,18 @@ test('accepts official platform URLs for the four supported social links', () =>
   assert.equal(validate(), null);
   assert.equal(validate({ facebook: 'fb.com/creator' }), null);
   assert.equal(validate({ youtube: 'https://youtu.be/creator' }), null);
+});
+
+test('accepts official TikTok, X and Twitch profile URLs', () => {
+  assert.equal(validate({ tiktok: 'tiktok.com/@creator' }), null);
+  assert.equal(validate({ x: 'https://twitter.com/creator' }), null);
+  assert.equal(validate({ twitch: 'https://www.twitch.tv/creator' }), null);
+});
+
+test('rejects malformed or mismatched TikTok, X and Twitch links', () => {
+  assert.equal(validate({ tiktok: 'https://tiktok.com.evil.example/@creator' }).title, 'Check TikTok link');
+  assert.equal(validate({ x: 'javascript:alert(1)' }).title, 'Check X link');
+  assert.equal(validate({ twitch: 'ftp://twitch.tv/creator' }).title, 'Check Twitch link');
 });
 
 test('rejects links that do not belong to the selected social platform', () => {
