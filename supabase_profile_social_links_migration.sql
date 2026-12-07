@@ -1,4 +1,5 @@
 -- MEEi Profile social links.
+-- Apply after supabase_profile_access_privilege_hardening.sql.
 -- Repository migration only. Test in a disposable Supabase project first.
 -- Do NOT apply to production without explicit founder approval.
 
