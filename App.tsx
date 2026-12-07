@@ -1158,6 +1158,7 @@ export default function App() {
     let active = true;
     const loadOtherProfile = async () => {
       setOtherPublicUserId(null);
+      setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '' });
       const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url').eq('id', selectedProfile.id).maybeSingle();
       if (!active) return;
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
@@ -2395,6 +2396,8 @@ export default function App() {
     profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
     website?: string | null;
+    facebook?: string | null; instagram?: string | null; snapchat?: string | null; youtube?: string | null;
+    onSocialPress?: (url: string, label: string) => void;
     onWebsitePress?: () => void;
     onChangePublicUserId?: () => void;
     accountLabel?: string;
@@ -2590,6 +2593,8 @@ export default function App() {
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
+        facebook={otherSocialLinks.facebook} instagram={otherSocialLinks.instagram} snapchat={otherSocialLinks.snapchat} youtube={otherSocialLinks.youtube}
+        onSocialPress={openSocialLink}
         onWebsitePress={openOtherWebsite}
         accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
