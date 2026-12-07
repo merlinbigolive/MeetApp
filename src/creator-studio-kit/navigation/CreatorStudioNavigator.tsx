@@ -1,22 +1,82 @@
-import React, { useState } from "react";
-import { Alert, SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, BackHandler, SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { studioTheme } from "../theme/creatorStudioTheme";
-import { StudioModeId, UIStateMode } from "../types/creatorStudio";
+import { CameraFacing, StudioModeId, UIStateMode, VideoFilterId } from "../types/creatorStudio";
 import { StudioHomeAndSetupsScreen } from "../screens/StudioHomeAndSetupsScreen";
+import { FullScreenLiveAndPunishmentScreen } from "../screens/FullScreenLiveAndPunishmentScreen";
 
 interface Props {
   onExit: () => void;
 }
 
+type LiveConfig = {
+  title: string;
+  category: string;
+  cameraFacing: CameraFacing;
+  filterId: VideoFilterId;
+  camOn: boolean;
+  micOn: boolean;
+};
+
+const INITIAL_LIVE_CONFIG: LiveConfig = {
+  title: "MEEi Live",
+  category: "Creators",
+  cameraFacing: "front",
+  filterId: "espresso_glow",
+  camOn: true,
+  micOn: true,
+};
+
 export const CreatorStudioNavigator: React.FC<Props> = ({ onExit }) => {
   const [activeMode, setActiveMode] = useState<StudioModeId>("live");
   const [uiState] = useState<UIStateMode>("default");
+  const [fullScreenLiveVisible, setFullScreenLiveVisible] = useState(false);
+  const [punishmentModalOpen, setPunishmentModalOpen] = useState(false);
+  const [liveConfig, setLiveConfig] = useState<LiveConfig>(INITIAL_LIVE_CONFIG);
 
   const explainUnavailable = () => Alert.alert(
     "Live setup preview",
-    "Creator Studio ka original UI ab app mein connected hai. Real Live, PK, Audio Room, viewer moderation aur gifts abhi server-authorized backend se connected nahi hain. Safety ke liye real session start nahi kiya gaya."
+    "Creator Studio ka original UI app mein connected hai. Real Live, PK, Audio Room, viewer moderation aur gifts abhi server-authorized backend se connected nahi hain. Safety ke liye real session start nahi kiya gaya."
   );
+
+  const openFullScreenPreview = (config?: LiveConfig, openPunishment = false) => {
+    if (config) setLiveConfig(config);
+    setPunishmentModalOpen(openPunishment);
+    setFullScreenLiveVisible(true);
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (fullScreenLiveVisible) {
+        setFullScreenLiveVisible(false);
+        setPunishmentModalOpen(false);
+        return true;
+      }
+      onExit();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [fullScreenLiveVisible, onExit]);
+
+  if (fullScreenLiveVisible) {
+    return (
+      <FullScreenLiveAndPunishmentScreen
+        liveConfig={liveConfig}
+        punishmentModalOpen={punishmentModalOpen}
+        onSetPunishmentModalOpen={setPunishmentModalOpen}
+        onExitLive={() => {
+          setFullScreenLiveVisible(false);
+          setPunishmentModalOpen(false);
+        }}
+        uiState={uiState}
+        onResetState={() => {
+          setLiveConfig(INITIAL_LIVE_CONFIG);
+          setPunishmentModalOpen(false);
+        }}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.root}>
@@ -33,10 +93,14 @@ export const CreatorStudioNavigator: React.FC<Props> = ({ onExit }) => {
       <StudioHomeAndSetupsScreen
         activeMode={activeMode}
         onSelectMode={setActiveMode}
-        onStartFullScreenLive={explainUnavailable}
-        onOpenPunishmentPk={explainUnavailable}
+        onStartFullScreenLive={(config) => openFullScreenPreview(config)}
+        onOpenPunishmentPk={() => openFullScreenPreview(undefined, true)}
         uiState={uiState}
-        onResetState={() => undefined}
+        onResetState={() => {
+          setActiveMode("live");
+          setFullScreenLiveVisible(false);
+          setPunishmentModalOpen(false);
+        }}
       />
     </SafeAreaView>
   );
