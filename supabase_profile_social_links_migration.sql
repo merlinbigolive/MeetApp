@@ -36,4 +36,10 @@ comment on column public.profiles.instagram_url is 'Optional owner-managed Insta
 comment on column public.profiles.snapchat_url is 'Optional owner-managed Snapchat profile URL.';
 comment on column public.profiles.youtube_url is 'Optional owner-managed YouTube channel URL.';
 
+-- The base profile hardening migration revokes broad table UPDATE and grants
+-- only explicitly approved editable columns. Grant these newly added fields
+-- separately so clients can update social links without broadening other access.
+grant update (facebook_url, instagram_url, snapchat_url, youtube_url)
+  on table public.profiles to authenticated;
+
 commit;
