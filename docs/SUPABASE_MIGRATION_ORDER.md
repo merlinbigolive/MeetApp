@@ -98,3 +98,21 @@ removed under owner RLS, and obtain separate explicit approval before any
 production application. This migration does not increase Storage upload
 limits; the `usay-media` bucket remains capped at 50 MB until a separately
 tested upload/storage design is approved.
+
+
+## Profile media owner-path hardening
+
+The repository-only `supabase_profile_media_owner_path_hardening.sql` migration
+replaces the profile-media INSERT and UPDATE RLS policies so every new or
+updated `profile_media.storage_path` must be inside the authenticated owner's
+folder and its second path segment must match the row's `kind`. This prevents
+a modified client from attaching a different account's Storage object to an
+otherwise owner-scoped profile row.
+
+- Apply only after `supabase_media_setup.sql` and
+  `supabase_profile_access_privilege_hardening.sql` in a disposable/staging
+  project.
+- Verify valid owner paths work for avatar/cover/post and mismatched owner or
+  kind paths are rejected for both INSERT and UPDATE.
+- This does not change the Profile UI, storage bucket size, or upload limits.
+- It is not applied to production; separate explicit owner approval is required.
