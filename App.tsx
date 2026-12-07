@@ -20,7 +20,7 @@ import { isAllowedSocialUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
 import { selectActiveVideo } from './videoPlayback';
 import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
-import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, getAcceptedFollowedUserIds, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import { clampProfileGalleryActiveIndex, getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
 import { getVerticalVisibilityRatio } from './profileVideoVisibility';
@@ -1142,7 +1142,7 @@ export default function App() {
       }
       if (followsResult.error) Alert.alert('Could not load follows', followsResult.error.message);
       else {
-        setFollowedUserIds((followsResult.data || []).filter(row => row.status === 'accepted').map(row => row.followed_id));
+        setFollowedUserIds(getAcceptedFollowedUserIds(followsResult.data));
         setPendingFollowIds((followsResult.data || []).filter(row => row.status === 'pending').map(row => row.followed_id));
       }
       setLoadingProfiles(false);
