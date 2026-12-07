@@ -1,3 +1,5 @@
+import 'react-native-get-random-values';
+import 'react-native-url-polyfill/auto';
 import { registerRootComponent } from 'expo';
 import React from 'react';
 import { registerGlobals } from '@livekit/react-native';
