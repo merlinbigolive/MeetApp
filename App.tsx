@@ -2278,6 +2278,17 @@ export default function App() {
       await uploadMediaObject(client, a.uri, storagePath, mimeType, accessToken);
       uploadedStoragePath = storagePath;
 
+      // The picker and upload are asynchronous. Re-check the active auth session
+      // before signing a URL or writing metadata, so an account switch mid-upload
+      // cannot continue a stale profile mutation.
+      const { data: postUploadAuth, error: postUploadSessionError } = await client.auth.getSession();
+      if (postUploadSessionError) throw postUploadSessionError;
+      if (postUploadAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, loadedProfileUserId) ||
+          currentUserId !== userId || profileLoadStatus !== 'ready') {
+        throw new Error('Your signed-in account or loaded profile changed during upload. The media was not attached to a profile; please reload and try again.');
+      }
+
       const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
       if (signedError || !signed?.signedUrl) throw signedError || new Error('Could not create a media preview URL.');
 
