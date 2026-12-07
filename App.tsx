@@ -110,9 +110,13 @@ async function uploadMediaObject(
 
 
 function useRefreshableVideoSource(player: ReturnType<typeof useVideoPlayer>, uri: string | null | undefined) {
+  const lastSource = useRef(uri);
   useEffect(() => {
-    if (!uri) return;
+    if (!uri || lastSource.current === uri) return;
+    const previousSource = lastSource.current;
+    lastSource.current = uri;
     void replaceVideoPlayerSource(player, uri).catch(error => {
+      if (lastSource.current === uri) lastSource.current = previousSource;
       console.warn('[MEEi] Video source refresh failed; playback may need retry.', error);
     });
   }, [player, uri]);
