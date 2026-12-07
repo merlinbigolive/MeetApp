@@ -65,6 +65,7 @@ function replaceVideoPlayerSource(player, source) {
       return { status: 'replaced' };
     } catch (error) {
       if (sequence !== state.sequence) return { status: 'superseded' };
+      state.requestedSource = null;
       throw error;
     } finally {
       if (sequence === state.sequence) state.snapshot = null;
