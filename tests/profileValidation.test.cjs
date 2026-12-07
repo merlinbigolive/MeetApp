@@ -11,6 +11,8 @@ const validProfile = {
   businessCategory: '',
   businessDescription: '',
   website: 'https://example.com',
+  facebook: 'https://facebook.com/creator', instagram: 'https://instagram.com/creator',
+  snapchat: 'https://snapchat.com/add/creator', youtube: 'https://youtube.com/@creator',
 };
 
 const validate = (overrides = {}) => validateProfile({ ...validProfile, ...overrides });
@@ -57,4 +59,17 @@ test('rejects malformed website addresses', () => {
   for (const website of ['not a url', 'https://', 'ftp://example.com']) {
     assert.equal(validate({ website }).title, 'Check website');
   }
+});
+
+test('accepts official platform URLs for the four supported social links', () => {
+  assert.equal(validate(), null);
+  assert.equal(validate({ facebook: 'fb.com/creator' }), null);
+  assert.equal(validate({ youtube: 'https://youtu.be/creator' }), null);
+});
+
+test('rejects links that do not belong to the selected social platform', () => {
+  assert.equal(validate({ facebook: 'https://fake-facebook.example/creator' }).title, 'Check Facebook link');
+  assert.equal(validate({ instagram: 'javascript:alert(1)' }).title, 'Check Instagram link');
+  assert.equal(validate({ snapchat: 'ftp://snapchat.com/creator' }).title, 'Check Snapchat link');
+  assert.equal(validate({ youtube: 'https://youtube.com.evil.example/@creator' }).title, 'Check YouTube link');
 });
