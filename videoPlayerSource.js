@@ -3,7 +3,6 @@ const playerStates = new WeakMap();
 function isValidPlayer(player) {
   return !!player &&
     typeof player.replaceAsync === 'function' &&
-    typeof player.seekTo === 'function' &&
     typeof player.pause === 'function' &&
     typeof player.play === 'function';
 }
@@ -58,7 +57,7 @@ function replaceVideoPlayerSource(player, source) {
 
       const snapshot = state.snapshot;
       if (snapshot && snapshot.currentTime > 0) {
-        await player.seekTo(snapshot.currentTime);
+        player.currentTime = snapshot.currentTime;
       }
       if (sequence !== state.sequence) return { status: 'superseded' };
       if (snapshot?.wasPlaying) player.play();
