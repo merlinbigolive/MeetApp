@@ -41,9 +41,21 @@ export const CreatorStudioNavigator: React.FC<Props> = ({ onExit }) => {
   );
 
   const openFullScreenPreview = (config?: LiveConfig, openPunishment = false) => {
-    if (config) setLiveConfig(config);
-    setPunishmentModalOpen(openPunishment);
-    setFullScreenLiveVisible(true);
+    Alert.alert(
+      "UI preview only",
+      "No real Live or PK session will start. The full-screen view uses sample preview viewers and chat so you can review the original layout.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Open Preview",
+          onPress: () => {
+            if (config) setLiveConfig(config);
+            setPunishmentModalOpen(openPunishment);
+            setFullScreenLiveVisible(true);
+          },
+        },
+      ]
+    );
   };
 
   useEffect(() => {
