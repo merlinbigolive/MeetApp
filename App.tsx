@@ -31,7 +31,7 @@ import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUse
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
-type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Inbox' | 'Profile';
+type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Games' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
@@ -332,6 +332,45 @@ function CoverMediaSlide({ media }: { media: Media }) {
   return media.type === 'image'
     ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
+}
+
+function GamesScreen() {
+  return (
+    <ScrollView contentContainerStyle={s.simple}>
+      <View style={{ alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 8 }}>
+        <Ionicons name="game-controller-outline" size={38} color={C.pink}/>
+        <Text style={s.pageTitle}>Games</Text>
+        <Text style={[s.hint, { textAlign: 'center' }]}>Play together on MEEi</Text>
+      </View>
+      <View style={[s.card, { gap: 9 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="dice-outline" size={27} color={C.cyan}/>
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.sectionTitle}>Ludo</Text>
+            <Text style={s.mutedSmall}>4 players · Free · Text chat</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>COMING SOON</Text>
+        </View>
+        <Text style={s.hint}>A four-player game with server-validated dice and moves.</Text>
+      </View>
+      <View style={[s.card, { gap: 9 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="grid-outline" size={27} color={C.cyan}/>
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.sectionTitle}>Chess</Text>
+            <Text style={s.mutedSmall}>2 players · Free · Text chat</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>COMING SOON</Text>
+        </View>
+        <Text style={s.hint}>A two-player chess game with server-checked legal moves.</Text>
+      </View>
+      <Text style={[s.hint, { textAlign: 'center' }]}>Games will open when secure matchmaking and live game-state validation are ready.</Text>
+    </ScrollView>
+  );
 }
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
@@ -3332,24 +3371,29 @@ export default function App() {
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
           tab === 'Live' ? <LiveScreen/> :
           tab === 'Create' ? <CreateScreen/> :
+          tab === 'Games' ? <GamesScreen/> :
           <InboxScreen/>}
       </View>
       {!creatorCenterVisible && !creatorStudioVisible && <View style={s.nav}>
-        {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
+        {(['Home','Search','Live'] as const).map((item) => {
+          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
           return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
             <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item === 'Videos' ? 'Videos' : item}</Text>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
           <Text style={s.navLabel}>Create</Text>
         </Pressable>
-        {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-          <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
-          <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
-        </Pressable>)}
+        {(['Games','Inbox','Profile'] as const).map((item) => {
+          const icons = { Games: 'game-controller-outline', Inbox: 'mail-outline', Profile: 'person-outline' } as const;
+          const label = item === 'Inbox' ? 'IM' : item;
+          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
+            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{label}</Text>
+          </Pressable>;
+        })}
       </View>}
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
