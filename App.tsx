@@ -23,6 +23,7 @@ import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfi
 import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
 import { getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
+import { getVerticalVisibilityRatio } from './profileVideoVisibility';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
@@ -122,11 +123,12 @@ function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: bool
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
 }
 
-function PublishedVideoPlayer({ uri }: { uri: string }) {
+function PublishedVideoPlayer({ uri, active }: { uri: string; active: boolean }) {
   const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
   useEffect(() => {
     const subscription = player.addListener('playingChange', ({ isPlaying }) => {
-      if (isPlaying) claimProfileVideoPlayback(player);
+      if (isPlaying && active) claimProfileVideoPlayback(player);
+      else if (isPlaying) player.pause();
       else clearProfileVideoPlaybackClaim(player);
     });
 
@@ -134,7 +136,11 @@ function PublishedVideoPlayer({ uri }: { uri: string }) {
       subscription.remove();
       releaseProfileVideoPlayback(player);
     };
-  }, [player]);
+  }, [player, active]);
+
+  useEffect(() => {
+    if (!active) player.pause();
+  }, [active, player]);
 
   return (
     <VideoView
@@ -766,6 +772,7 @@ export default function App() {
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
+  const [profileScrollMetrics, setProfileScrollMetrics] = useState({ scrollY: 0, viewportHeight: 0, sectionTop: 0 });
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -2515,20 +2522,27 @@ export default function App() {
     </Pressable>
   );
 
-  const PublishedVideoRow = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
-    <View style={{ width: '100%', marginBottom: 14 }}>
-      <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
-        {post.media.unavailable || !post.media.uri
-          ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
-          : <PublishedVideoPlayer uri={post.media.uri}/>}
+  const PublishedVideoRow = ({ post, onPress, onLike, onComments, scrollY, viewportHeight, sectionTop }: {
+    post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void;
+    scrollY: number; viewportHeight: number; sectionTop: number;
+  }) => {
+    const [rowLayout, setRowLayout] = useState({ y: 0, height: 0 });
+    const visibilityRatio = getVerticalVisibilityRatio(sectionTop + rowLayout.y, rowLayout.height, scrollY, viewportHeight);
+    return (
+      <View onLayout={event => setRowLayout({ y: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height })} style={{ width: '100%', marginBottom: 14 }}>
+        <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
+          {post.media.unavailable || !post.media.uri
+            ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
+            : <PublishedVideoPlayer uri={post.media.uri} active={visibilityRatio >= 0.25}/>}
+        </View>
+        {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text></Pressable>
+          <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name="chatbubble-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text></Pressable>
+        </View>
       </View>
-      {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text></Pressable>
-        <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name="chatbubble-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text></Pressable>
-      </View>
-    </View>
-  );
+    );
+  };
 
   const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
     <View style={s.publishedTile}>
