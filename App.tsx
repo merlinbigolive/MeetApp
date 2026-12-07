@@ -381,7 +381,7 @@ function ProfileMediaSelectionPreview({ media }: { media: Media }) {
 
 function CoverMediaSlide({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' && !media.unavailable ? media.uri : null, p => { p.loop = true; });
-  useRefreshableVideoSource(player, media.type === 'video' && !media.unavailable ? media.uri : null);
+  useRefreshableVideoSource(player, media.type === 'video' && !media.unavailable ? media.uri : null, media.storagePath, true);
   useEffect(() => {
     if (media.type === 'video' && !media.unavailable) player.play();
     else player.pause();
