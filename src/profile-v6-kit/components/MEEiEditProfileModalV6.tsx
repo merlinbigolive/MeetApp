@@ -45,7 +45,7 @@ export const MEEiEditProfileModalV6: React.FC<Props> = ({
   onViewMedia,
   children,
 }) => {
-  const visibleCovers = covers.slice(0, 4);
+  const visibleCovers = covers.slice(0, 3);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>

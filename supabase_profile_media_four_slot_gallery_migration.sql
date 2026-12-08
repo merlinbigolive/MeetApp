@@ -1,15 +1,29 @@
--- MEEi Profile: expand the profile media gallery to its approved four slots.
--- Apply after supabase_media_setup.sql in a disposable/staging project first.
+-- MEEi profile media: enforce the approved maximum of three cover items.
+-- Legacy gallery migration filename retained; enforce three slots only.
 -- Repository-only migration. Do NOT apply to production without explicit approval.
--- Existing slot values 0..2 remain unchanged; this enables the fourth slot (3).
+-- Stop safely rather than deleting any existing fourth-slot data.
 
 begin;
 
+do $$
+begin
+  if exists (
+    select 1 from public.profile_media where position > 2
+  ) then
+    raise exception 'Profile media contains a position above 2; review existing rows before applying the three-slot limit.';
+  end if;
+end
+$$;
+
 alter table public.profile_media
   drop constraint if exists profile_media_position_check;
+alter table public.profile_media
+  drop constraint if exists profile_media_position_0_3_check;
+alter table public.profile_media
+  drop constraint if exists profile_media_position_0_2_check;
 
 alter table public.profile_media
   add constraint profile_media_position_check
-  check (position between 0 and 3);
+  check (position between 0 and 2);
 
 commit;

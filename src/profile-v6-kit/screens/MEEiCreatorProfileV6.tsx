@@ -141,7 +141,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
   const scrollRef = useRef<ScrollView | null>(null);
   const postsSectionY = useRef(0);
-  const safeMedia = media.filter(Boolean).slice(0, 4);
+  const safeMedia = media.filter(Boolean).slice(0, 3);
   const links = useMemo<SocialLinkItem[]>(() => {
     const fields = [
       { id: 'facebook', label: 'Facebook', value: facebook, iconName: 'logo-facebook' },

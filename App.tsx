@@ -2438,7 +2438,7 @@ export default function App() {
 
   const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset, expectedOwnerId?: string) => {
     if (kind === 'cover' && !canAddProfileMedia(covers.length) && index === undefined) {
-      Alert.alert('Profile media full', 'You can add up to 4 profile photos/videos.');
+      Alert.alert('Profile media full', 'You can add up to 3 profile photos/videos.');
       return;
     }
     if (kind === 'post' && posts.length >= 3 && index === undefined) {
