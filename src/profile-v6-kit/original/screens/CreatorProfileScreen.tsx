@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -38,11 +38,24 @@ const TWO_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP) / 2;
 const FOUR_COL_CARD_W =
   (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP * 3) / 4;
 
-export const CreatorProfileScreen: React.FC = () => {
+type CreatorProfileScreenProps = {
+  initialProfile?: CreatorProfileData;
+  onProfileSave?: (updated: CreatorProfileData) => void | Promise<void>;
+  canManageSubscriptions?: boolean;
+};
+
+export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
+  initialProfile,
+  onProfileSave,
+  canManageSubscriptions = false,
+}) => {
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<CreatorProfileData>(
-    INITIAL_CREATOR_PROFILE
+    initialProfile || INITIAL_CREATOR_PROFILE
   );
+  useEffect(() => {
+    if (initialProfile) setProfile(initialProfile);
+  }, [initialProfile]);
   const [adminSubState, setAdminSubState] = useState<AdminSubscriptionState>(
     INITIAL_ADMIN_SUBSCRIPTION_STATE
   );
@@ -456,12 +469,12 @@ export const CreatorProfileScreen: React.FC = () => {
         visible={editModalVisible}
         profile={profile}
         masterSubEnabled={adminSubState.masterEnabled}
-        onOpenAdminPanel={() => {
+        onOpenAdminPanel={canManageSubscriptions ? () => {
           setEditModalVisible(false);
           setTimeout(() => setAdminPanelVisible(true), 120);
-        }}
+        } : undefined}
         onClose={() => setEditModalVisible(false)}
-        onSave={(updated) => setProfile(updated)}
+        onSave={(updated) => { setProfile(updated); void onProfileSave?.(updated); }}
       />
 
       <Modal
