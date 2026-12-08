@@ -87,6 +87,7 @@ type Props = {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HORIZONTAL_PAD = 16;
 const GRID_GAP = 10;
+const TWO_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP) / 2;
 const FOUR_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP * 3) / 4;
 
 export const MEEiCreatorProfileV6: React.FC<Props> = ({
@@ -337,6 +338,33 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
         </View>
 
         {showPosts && (
+          <>
+            <View style={styles.sectionPad}>
+              <View style={styles.twoColGrid}>
+                <View style={[styles.highlightEmptyCard, { width: TWO_COL_CARD_W * 2 + GRID_GAP }]}>
+                  <LinearGradient colors={['rgba(45,36,29,0.92)', 'rgba(24,19,16,0.98)']} style={StyleSheet.absoluteFillObject} />
+                  <Ionicons name="sparkles-outline" size={18} color={EspressoGoldTheme.colors.goldMid} />
+                  <Text style={styles.highlightEmptyText}>No highlights yet</Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.sectionPad}>
+              <View style={styles.featuredCard}>
+                <View style={styles.featuredEmptyThumb}>
+                  <Ionicons name="play-circle-outline" size={32} color={EspressoGoldTheme.colors.creamMuted} />
+                </View>
+                <View style={styles.featuredBody}>
+                  <Text style={styles.featuredTag}>FEATURED VIDEO</Text>
+                  <Text style={styles.featuredTitle}>No featured video yet</Text>
+                  <Text style={styles.featuredDesc}> </Text>
+                </View>
+              </View>
+            </View>
+          </>
+        )}
+
+        {showPosts && (
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Latest Posts</Text>
@@ -370,6 +398,21 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             ) : (
               <Text style={styles.emptySectionText}>No posts yet</Text>
             )}
+          </View>
+        )}
+
+        {showPosts && (
+          <View style={styles.sectionPad}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeading}>Shop My Favorites</Text>
+              <View style={styles.viewAllRow}>
+                <Text style={styles.viewAllText}>View Shop</Text>
+                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
+              </View>
+            </View>
+            <View style={styles.fourColRow}>
+              <Text style={styles.emptySectionText}>No favorites yet</Text>
+            </View>
           </View>
         )}
 
@@ -467,6 +510,26 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 9.5, fontWeight: '600', letterSpacing: 0.8, color: EspressoGoldTheme.colors.creamMuted },
   statDivider: { width: 1, height: 27, backgroundColor: EspressoGoldTheme.colors.hairline },
   sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginTop: 18, marginBottom: 2 },
+  twoColGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+  highlightEmptyCard: {
+    height: 112, borderRadius: EspressoGoldTheme.radii.card, overflow: 'hidden',
+    backgroundColor: EspressoGoldTheme.colors.cardSurface, justifyContent: 'center',
+    alignItems: 'center', gap: 7, borderWidth: 1, borderColor: EspressoGoldTheme.colors.hairline,
+  },
+  highlightEmptyText: { fontSize: 10, fontWeight: '600', color: EspressoGoldTheme.colors.creamMuted },
+  featuredCard: {
+    flexDirection: 'row', backgroundColor: EspressoGoldTheme.colors.cardSurface,
+    borderRadius: EspressoGoldTheme.radii.card, borderWidth: 1,
+    borderColor: EspressoGoldTheme.colors.hairline, overflow: 'hidden',
+  },
+  featuredEmptyThumb: {
+    width: '46%', minHeight: 132, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated,
+  },
+  featuredBody: { flex: 1, padding: 12, justifyContent: 'center' },
+  featuredTag: { fontSize: 8.5, fontWeight: '700', letterSpacing: 1.1, color: EspressoGoldTheme.colors.goldLight },
+  featuredTitle: { marginTop: 3, fontSize: 15, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
+  featuredDesc: { marginTop: 5, fontSize: 10.5, lineHeight: 14.5, color: EspressoGoldTheme.colors.creamSecondary },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   sectionHeading: { fontSize: 14, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
   viewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
