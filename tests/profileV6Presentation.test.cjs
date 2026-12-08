@@ -146,6 +146,7 @@ test('only the owner profile exposes the edit entry point and visitor profile ha
   assert.ok(visitorSource.includes('<SharedProfileScreen'));
   assert.ok(!visitorSource.includes('onChangePublicUserId='));
   assert.ok(!visitorSource.includes('isOwner'));
-  assert.ok(screen.includes('onEdit={isOwner ? () => setEditing(true) : undefined}'));
+  assert.ok(screen.includes('{isOwner && ('));
+  assert.ok(screen.includes('onPress={onEdit}'));
   assert.ok(screen.includes('isOwner && onChangePublicUserId && ('));
 });
