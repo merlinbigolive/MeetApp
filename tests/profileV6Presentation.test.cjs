@@ -109,6 +109,8 @@ test('accepted followers hydrate private profile details only after the database
   assert.ok(app.includes("const visitorDetails = otherProfileDetails?.id === selectedProfile.id ? otherProfileDetails : selectedProfile;"));
   assert.ok(app.includes("bio={visitorDetails.bio}"));
   assert.ok(app.includes("website={visitorDetails.website_url}"));
+  assert.ok(app.includes("const raw = (otherProfileReady ? visitorDetails.website_url : null) || '';"));
+  assert.ok(app.includes("tagline={otherProfileReady ? visitorDetails.profession_category : null}"));
   assert.ok(app.includes("businessName={visitorDetails.business_name}"));
   assert.ok(app.includes("setOtherProfileDetails(null);"));
 });
