@@ -2938,6 +2938,7 @@ export default function App() {
       onMediaPress={item => setViewer(item)}
       onSocialPress={onSocialPress}
       onWebsitePress={onWebsitePress}
+      onFooterLegalPress={() => setLegalVisible(true)}
       renderCoverVideo={(item, active, width) => (
         <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} active={active} width={width} />
       )}
