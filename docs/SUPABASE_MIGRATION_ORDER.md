@@ -87,6 +87,27 @@ If the initial counts RPC already exists, step 3 may be skipped; step 4 must sti
 
 This sequence is repository guidance only. No Supabase project was modified by this review; obtain separate explicit approval before production changes.
 
+
+## Profile likes-count privacy hardening
+
+The repository-only `supabase_profile_likes_count_privacy_hardening.sql`
+migration defines the final authenticated likes-count RPC. It must run after
+the base `profiles`, `follows`, `posts`, and `post_likes` tables exist,
+after `supabase_private_follow_requests_setup.sql` establishes accepted
+follow status, and after `supabase_global_account_blocking_setup.sql`
+defines the symmetric block helper.
+
+The RPC suppresses the aggregate across blocks and counts likes only on posts
+the current viewer may read: the owner's own posts, public posts on public
+profiles, and followers-only posts when the viewer has an accepted follow.
+Pending requests and private posts never contribute to a visitor's aggregate.
+
+- Apply and test in a disposable/staging project only.
+- Verify owner, public non-follower, pending requester, accepted follower,
+  private-post, followers-only-post, and both-direction block cases.
+- Regression coverage lives in `tests/profileLikesCountPrivacy.test.cjs`.
+- Do not apply to production without separate explicit owner approval.
+
 ## Profile social links
 
 The optional Facebook, Instagram, Snapchat, YouTube, TikTok, X, and Twitch profile fields are proposed in
