@@ -886,6 +886,7 @@ export default function App() {
   const [otherFollowerCount, setOtherFollowerCount] = useState(0);
   const [otherLikesCount, setOtherLikesCount] = useState(0);
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
+  const [otherProfileLoadedForId, setOtherProfileLoadedForId] = useState<string | null>(null);
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
@@ -1453,6 +1454,8 @@ export default function App() {
     if (!selectedProfile || !supabase) return;
     let active = true;
     const loadOtherProfile = async () => {
+      setOtherProfileLoadedForId(null);
+      setLoadingOtherProfile(true);
       setOtherPublicUserId(null);
       setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
@@ -1481,10 +1484,10 @@ export default function App() {
         setOtherFollowingCount(0);
         setOtherFollowerCount(0);
         setOtherLikesCount(0);
+        setOtherProfileLoadedForId(selectedProfile.id);
         setLoadingOtherProfile(false);
         return;
       }
-      setLoadingOtherProfile(true);
       const [mediaResult, postsResult, countsResult, likesResult] = await Promise.all([
         supabase!.from('profile_media').select('id, kind, position, storage_path, media_type, original_name').eq('user_id', selectedProfile.id).order('position', { ascending: true }),
         supabase!.from('posts').select('id, post_type, caption, media_path, created_at, visibility, content_category').eq('user_id', selectedProfile.id).order('created_at', { ascending: false }).limit(50),
@@ -1563,6 +1566,7 @@ export default function App() {
       setOtherFollowerCount(Number(followCounts?.follower_count || 0));
       if (likesResult.error) Alert.alert('Could not load profile likes', likesResult.error.message);
       setOtherLikesCount(Number(likesResult.data || 0));
+      setOtherProfileLoadedForId(selectedProfile.id);
       setLoadingOtherProfile(false);
     };
     loadOtherProfile();
@@ -3108,6 +3112,7 @@ export default function App() {
     const following = followedUserIds.includes(selectedProfile.id);
     const pending = pendingFollowIds.includes(selectedProfile.id);
     const busy = followBusyIds.includes(selectedProfile.id);
+    const otherProfileReady = otherProfileLoadedForId === selectedProfile.id;
     const openOtherWebsite = () => {
       const raw = selectedProfile.website_url || '';
       if (!raw) return;
@@ -3116,15 +3121,15 @@ export default function App() {
     };
     return (
       <SharedProfileScreen
-        media={otherProfileMedia.covers}
-        avatar={otherProfileMedia.avatar}
+        media={otherProfileReady ? otherProfileMedia.covers : []}
+        avatar={otherProfileReady ? otherProfileMedia.avatar : null}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
-        publicUserId={otherPublicUserId || selectedProfile.public_user_id}
+        publicUserId={otherProfileReady ? (otherPublicUserId || selectedProfile.public_user_id) : selectedProfile.public_user_id}
         tagline={selectedProfile.profession_category}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
-        facebook={otherSocialLinks.facebook} instagram={otherSocialLinks.instagram} snapchat={otherSocialLinks.snapchat} youtube={otherSocialLinks.youtube} tiktok={otherSocialLinks.tiktok} x={otherSocialLinks.x} twitch={otherSocialLinks.twitch}
+        facebook={otherProfileReady ? otherSocialLinks.facebook : ''} instagram={otherProfileReady ? otherSocialLinks.instagram : ''} snapchat={otherProfileReady ? otherSocialLinks.snapchat : ''} youtube={otherProfileReady ? otherSocialLinks.youtube : ''} tiktok={otherProfileReady ? otherSocialLinks.tiktok : ''} x={otherProfileReady ? otherSocialLinks.x : ''} twitch={otherProfileReady ? otherSocialLinks.twitch : ''}
         onSocialPress={openSocialLink}
         onWebsitePress={openOtherWebsite}
         accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
@@ -3133,18 +3138,18 @@ export default function App() {
         businessCategory={selectedProfile.business_category}
         businessDescription={selectedProfile.business_description}
         onScroll={handleProfileScroll}
-        statsFollowing={otherFollowingCount}
-        statsFans={otherFollowerCount}
-        postsCount={otherProfileContent.posts.length}
-        videosCount={otherProfileContent.videos.length}
+        statsFollowing={otherProfileReady ? otherFollowingCount : 0}
+        statsFans={otherProfileReady ? otherFollowerCount : 0}
+        postsCount={otherProfileReady ? otherProfileContent.posts.length : 0}
+        videosCount={otherProfileReady ? otherProfileContent.videos.length : 0}
         selectedTab={profileContentTab}
         onSelectTab={setProfileContentTab}
         showPosts={!selectedProfile.is_private || following}
-        latestPosts={loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}
+        latestPosts={!otherProfileReady || loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}
          onLatestPostPress={item => setViewer(item)}
          onViewAllPosts={() => setProfileContentTab('posts')}
-         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
-        videosContent={loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
+         postsContent={!otherProfileReady || loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        videosContent={!otherProfileReady || loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
