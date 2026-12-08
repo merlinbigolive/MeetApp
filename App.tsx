@@ -3795,7 +3795,7 @@ export default function App() {
       >
           <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account type</Text>
           <View style={[s.activityGrid, v6EditForm.activityGrid]}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
+            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
             <Pressable onPress={() => setAccountType('business')} style={[s.activityChip, v6EditForm.activityChip,accountType==='business'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='business'&&v6EditForm.activeText]}>Professional / Business</Text></Pressable>
           </View>
           {accountType === 'business' && <>
