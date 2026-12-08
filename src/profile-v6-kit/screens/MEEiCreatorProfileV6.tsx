@@ -365,16 +365,20 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Latest Posts</Text>
-              {latestPosts.length > 0 && (
-                <Pressable onPress={() => {
-                onSelectTab?.('posts');
-                onViewAllPosts?.();
-                scrollRef.current?.scrollTo({ y: postsSectionY.current, animated: true });
-              }} style={styles.viewAllRow}>
-                  <Text style={styles.viewAllText}>View All</Text>
-                  <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
-                </Pressable>
-              )}
+              <Pressable
+                disabled={latestPosts.length === 0}
+                onPress={() => {
+                  onSelectTab?.('posts');
+                  onViewAllPosts?.();
+                  scrollRef.current?.scrollTo({ y: postsSectionY.current, animated: true });
+                }}
+                style={styles.viewAllRow}
+                accessibilityRole="button"
+                accessibilityLabel="View all posts"
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
+              </Pressable>
             </View>
             {latestPosts.length > 0 ? (
               <View style={styles.fourColRow}>
@@ -402,6 +406,10 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Shop My Favorites</Text>
+              <Pressable disabled style={styles.viewAllRow} accessibilityRole="button" accessibilityLabel="View shop unavailable">
+                <Text style={styles.viewAllText}>View Shop</Text>
+                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
+              </Pressable>
             </View>
             <View style={styles.fourColRow}>
               <View style={{ flex: 1 }}>
@@ -440,7 +448,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             <Ionicons name="heart" size={12} color={EspressoGoldTheme.colors.creamMuted} />
           </View>
           <Pressable onPress={onFooterLegalPress} disabled={!onFooterLegalPress} accessibilityRole="button" accessibilityLabel="Privacy and terms">
-            <Text style={styles.footerLinksText}>Privacy   |   Terms</Text>
+            <Text style={styles.footerLinksText}>Privacy   |   Terms   |   Contact</Text>
           </Pressable>
         </View>
       </ScrollView>
