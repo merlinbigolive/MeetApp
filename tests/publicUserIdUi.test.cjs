@@ -11,7 +11,7 @@ test('owner and visitor profile layouts render the Public User ID separately fro
   assert.ok(app.includes('publicUserId: profilePublicUserId'));
   assert.ok(profileV6.includes('ID : {publicUserId}'));
   assert.ok(app.includes('publicUserId={publicUserId}'));
-  assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}'));
+  assert.ok(app.includes('publicUserId={otherProfileReady ? (otherPublicUserId || selectedProfile.public_user_id) : selectedProfile.public_user_id}'));
   assert.ok(profileV6.includes("username.replace(/^@+/, '')"));
   assert.ok(!profileV6.includes('ID : {username'));
 });
