@@ -53,9 +53,10 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
   const [profile, setProfile] = useState<CreatorProfileData>(
     initialProfile || INITIAL_CREATOR_PROFILE
   );
+  const initialProfileKey = initialProfile ? JSON.stringify(initialProfile) : '';
   useEffect(() => {
     if (initialProfile) setProfile(initialProfile);
-  }, [initialProfile]);
+  }, [initialProfileKey]);
   const [adminSubState, setAdminSubState] = useState<AdminSubscriptionState>(
     INITIAL_ADMIN_SUBSCRIPTION_STATE
   );
@@ -90,6 +91,10 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
   };
 
   const handleSelectSubscriptionTier = (tier: SubscriptionTier) => {
+    if (!canManageSubscriptions) {
+      Alert.alert('Subscription', 'Subscription activation is controlled by MEEi Admin.');
+      return;
+    }
     if (!adminSubState.masterEnabled) {
       Alert.alert(
         'Subscriptions Disabled',
@@ -474,7 +479,16 @@ export const CreatorProfileScreen: React.FC<CreatorProfileScreenProps> = ({
           setTimeout(() => setAdminPanelVisible(true), 120);
         } : undefined}
         onClose={() => setEditModalVisible(false)}
-        onSave={(updated) => { setProfile(updated); void onProfileSave?.(updated); }}
+        onSave={(updated) => {
+          const safeUpdated = {
+            ...updated,
+            verified: initialProfile?.verified ?? false,
+            subscriptionTier: initialProfile?.subscriptionTier ?? 'FREE',
+            subscriptionExpiryLabel: initialProfile?.subscriptionExpiryLabel ?? 'Standard Access',
+          };
+          setProfile(safeUpdated);
+          void onProfileSave?.(safeUpdated);
+        }}
       />
 
       <Modal
