@@ -85,6 +85,8 @@ type Props = {
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HORIZONTAL_PAD = 16;
+const GRID_GAP = 10;
+const FOUR_COL_CARD_W = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - GRID_GAP * 3) / 4;
 
 export const MEEiCreatorProfileV6: React.FC<Props> = ({
   media,
@@ -435,8 +437,8 @@ const styles = StyleSheet.create({
   sectionHeading: { fontSize: 14, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
   viewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   viewAllText: { fontSize: 11, color: EspressoGoldTheme.colors.creamSecondary },
-  fourColRow: { flexDirection: 'row', gap: 10 },
-  postCard: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: EspressoGoldTheme.colors.cardSurface, borderWidth: 1, borderColor: EspressoGoldTheme.colors.hairline },
+  fourColRow: { flexDirection: 'row', gap: GRID_GAP },
+  postCard: { width: FOUR_COL_CARD_W, borderRadius: 12, overflow: 'hidden', backgroundColor: EspressoGoldTheme.colors.cardSurface, borderWidth: 1, borderColor: EspressoGoldTheme.colors.hairline },
   postImg: { width: '100%', height: 68 },
   postMediaFallback: { width: '100%', height: 68, alignItems: 'center', justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated },
   postFooter: { padding: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 4 },
