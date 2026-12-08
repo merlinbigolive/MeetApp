@@ -2863,6 +2863,9 @@ export default function App() {
     onSelectTab,
     postsContent,
     videosContent,
+    latestPosts,
+    onLatestPostPress,
+    onViewAllPosts,
     showPosts = true,
     isOwner = false,
     children,
@@ -2900,6 +2903,9 @@ export default function App() {
     onSelectTab: (tab: 'posts' | 'videos') => void;
     postsContent: React.ReactNode;
     videosContent: React.ReactNode;
+    latestPosts: PublishedPost[];
+    onLatestPostPress: (media: Media) => void;
+    onViewAllPosts: () => void;
     showPosts?: boolean;
     isOwner?: boolean;
     children: React.ReactNode;
@@ -2949,6 +2955,9 @@ export default function App() {
       onSelectTab={onSelectTab}
       postsContent={postsContent}
       videosContent={videosContent}
+       latestPosts={latestPosts.map(post => ({ id: post.id, title: post.caption, media: post.media }))}
+       onLatestPostPress={item => onLatestPostPress(item)}
+       onViewAllPosts={onViewAllPosts}
       showPosts={showPosts}
       onPostsLayout={event => setProfileScrollMetrics(old => ({
         ...old,
@@ -3048,7 +3057,10 @@ export default function App() {
       videosCount={ownProfileContent.videos.length}
       selectedTab={profileContentTab}
       onSelectTab={setProfileContentTab}
-      postsContent={ownProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
+      latestPosts={ownProfileContent.posts}
+       onLatestPostPress={item => setViewer(item)}
+       onViewAllPosts={() => setProfileContentTab('posts')}
+       postsContent={ownProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
       videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
@@ -3127,7 +3139,10 @@ export default function App() {
         selectedTab={profileContentTab}
         onSelectTab={setProfileContentTab}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        latestPosts={loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}
+         onLatestPostPress={item => setViewer(item)}
+         onViewAllPosts={() => setProfileContentTab('posts')}
+         postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
         videosContent={loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
