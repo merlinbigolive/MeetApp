@@ -88,3 +88,13 @@ This audit records the approved visual source and integration contract. The core
 - These changes do not alter Profile v6 visual styling or dimensions. No production Supabase changes, APK build, or device testing occurred.
 
 - Validation checkpoint: visitor-profile data isolation and landscape-video validation are present and covered by regression tests. Final push CI #529 and PR CI #530 both completed successfully on the latest audit commit. Android bundle export passed; this is not an APK build. The audit remains open for media-cleanup recovery design and remaining source/visual parity checks.
+
+
+### Accepted-follower private profile detail hydration (8 December 2026)
+
+- The discovery RPC intentionally returns only identity basics for private profiles, even after a follow is accepted. The visitor screen previously continued using the discovery result for biography, website, profession, and business details, so an accepted follower could see the media/posts after approval but still see blank profile details.
+- The visitor profile loader now fetches the full detail fields only when the selected profile is not private-locked (public profile or accepted follower). For a locked private profile, the query remains limited to `public_user_id`; private profile details are not fetched.
+- The returned detail object is tagged to the selected profile ID and cleared at the start of each visitor load, preventing details from a previously viewed profile from carrying over.
+- The social-link schema compatibility fallback now fetches the same permitted non-social profile details while omitting unavailable social columns.
+- Regression assertions were added to `tests/profileV6Presentation.test.cjs` for the accepted-follower query boundary, profile-ID binding, and legacy schema fallback.
+- No visual design changes, production database changes, or APK build. Final CI for the latest code commit is still required.
