@@ -79,7 +79,7 @@ export const MEEiEditProfileModalV6: React.FC<Props> = ({
                   </View>
                 </View>
               ))}
-              {visibleCovers.length < 4 && (
+              {visibleCovers.length < 3 && (
                 <Pressable onPress={() => onPickCover()} style={styles.addCoverCard} accessibilityRole="button" accessibilityLabel="Add cover media">
                   <Ionicons name="add-circle-outline" size={23} color={EspressoGoldTheme.colors.goldMid} />
                   <Text style={styles.addCoverText}>Add Cover</Text>
