@@ -53,5 +53,12 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - Android device testing before release APK.
 - Phase 1 release gate remains Profile, Inbox, Feed, Search, Games, Create (+) ready before APK, unless the user separately authorizes a one-off Profile preview exception.
 
-## Current status
+## Current status (2026-12-08)
+- Added the MEEi-to-v6 social-link mapper and regression tests. The mapper uses the seven supported MEEi platforms and keeps Website separate.
+- Added a fail-closed profile view-model adapter and tests. It maps only supplied MEEi profile/media/count data, drops unavailable media, caps cover media at four, hides social links unless access is explicitly granted, and accepts verification/subscription only from server-authoritative entitlement input.
+- CI run 48046475688 passed all 13 workflow steps on commit 84b83a15274a62d6be37cc249b031a9fdb246592: dependency lockfile generation/install, Expo Doctor, TypeScript strict check, unit and PostgreSQL integration tests, Expo config validation, and Android bundle export (no APK).
+- The adapter is not yet connected to the live Profile presentation. App.tsx still renders the existing SharedProfileScreen; the v6 hero/cards/sections and original layout are not yet installed.
+- The original v6 screen itself is not safe to import unchanged: it initializes demo profile/admin state and uses local-only editing and client-side subscription actions. Integration must retain the MEEi save, media, follow/message, privacy, and Public ID handlers while replacing only the presentation.
+- PR #42 remains Draft/open/unmerged. No APK was built, no Android device test was performed, and no production Supabase change was made.
+
 This document records the approved visual source and integration contract. It does not claim that the v6 screen has been integrated or that the Profile is complete.
