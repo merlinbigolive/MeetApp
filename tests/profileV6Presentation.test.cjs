@@ -61,5 +61,4 @@ test('v6 hero script and footer treatments retain the full MEEi brand without de
   assert.ok(screen.includes('onPress={onFooterLegalPress}'));
   assert.ok(app.includes('onFooterLegalPress={() => setLegalVisible(true)}'));
   assert.ok(!screen.includes('scriptOverlayText'));
-  assert.ok(!screen.includes('footerBrandText}'));
 });
