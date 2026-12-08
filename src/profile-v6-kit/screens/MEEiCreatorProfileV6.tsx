@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -136,6 +136,8 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   children,
 }) => {
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const postsSectionY = useRef(0);
   const safeMedia = media.filter(Boolean).slice(0, 4);
   const links = useMemo<SocialLinkItem[]>(() => {
     const fields = [
@@ -180,6 +182,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.scrollContainer,
           { paddingBottom: 32 },
@@ -335,7 +338,11 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Latest Posts</Text>
               {latestPosts.length > 0 && (
-                <Pressable onPress={onViewAllPosts} style={styles.viewAllRow} disabled={!onViewAllPosts}>
+                <Pressable onPress={() => {
+                onSelectTab?.('posts');
+                onViewAllPosts?.();
+                scrollRef.current?.scrollTo({ y: postsSectionY.current, animated: true });
+              }} style={styles.viewAllRow}>
                   <Text style={styles.viewAllText}>View All</Text>
                   <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
                 </Pressable>
@@ -364,7 +371,10 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
         )}
 
         {showPosts && (
-          <View onLayout={onPostsLayout} style={styles.postsSection}>
+          <View onLayout={event => {
+            postsSectionY.current = event.nativeEvent.layout.y;
+            onPostsLayout?.(event);
+          }} style={styles.postsSection}>
             <View style={styles.postsHeadingRow}>
               <Text style={styles.postsHeading}>Posts</Text>
               <Text style={styles.postsCount}>{(postsCount + videosCount).toLocaleString()}</Text>
