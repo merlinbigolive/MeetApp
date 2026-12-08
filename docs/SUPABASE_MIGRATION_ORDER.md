@@ -72,6 +72,21 @@ Do not apply this script to production without explicit owner approval. It has n
 
 The current script deliberately does not deduct SVIP Points or implement SVIP reset. Those actions remain blocked until the authoritative SVIP Points ledger and active-entitlement source exist; do not infer a balance from the client. The approved 50-point SVIP ID-change/reset behavior must be integrated atomically with that ledger before the complete feature is exposed.
 
+## Profile follow-count privacy hardening
+
+The initial `supabase_profile_counts_setup.sql` is a foundation only: its private-profile visibility predicate accepts any matching follow row and its aggregate counts do not filter to accepted relationships. Do not leave that initial function as the final definition.
+
+After the base `profiles` and `follows` tables exist, install the foundations in this order:
+
+1. `supabase_private_follow_requests_setup.sql` — establishes accepted/pending follow status semantics.
+2. `supabase_global_account_blocking_setup.sql` — defines the symmetric block helper.
+3. `supabase_profile_counts_setup.sql` — creates the initial authenticated aggregate RPC if it is not already present.
+4. `supabase_profile_follow_counts_privacy_hardening.sql` — final RPC definition; requires accepted follow status for private profiles, filters both aggregate counts to accepted relationships, suppresses counts across symmetric blocks, and limits EXECUTE to authenticated users.
+
+If the initial counts RPC already exists, step 3 may be skipped; step 4 must still be applied last. Do not rerun the initial counts setup after the privacy hardening migration, because it would replace the stricter function with the weaker definition. The static regression checks in `tests/profileFollowCountsPrivacy.test.cjs` verify these SQL invariants and the documented dependency order; staging tests with two real Supabase accounts are still required.
+
+This sequence is repository guidance only. No Supabase project was modified by this review; obtain separate explicit approval before production changes.
+
 ## Profile social links
 
 The optional Facebook, Instagram, Snapchat, YouTube, TikTok, X, and Twitch profile fields are proposed in
@@ -98,6 +113,8 @@ removed under owner RLS, and obtain separate explicit approval before any
 production application. This migration does not increase Storage upload
 limits; the `usay-media` bucket remains capped at 50 MB until a separately
 tested upload/storage design is approved.
+
+The similarly named `supabase_profile_media_four_slots_migration.sql` is a duplicate variant retained in the repository. Use only the documented and statically tested `supabase_profile_media_four_slot_gallery_migration.sql` in the staging runbook; do not apply both variants as separate rollout steps.
 
 
 ## Profile media owner-path hardening
