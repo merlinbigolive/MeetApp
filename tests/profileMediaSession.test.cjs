@@ -55,3 +55,26 @@ test('discards a result if the viewer becomes inactive during signing', async ()
   const result = await resolveProfileMediaPreviewForSession({ client, record, isActive: () => active });
   assert.deepEqual(result, { status: 'inactive', media: null, errorMessage: null });
 });
+
+test('propagates an auth-session lookup error before requesting a signed URL', async () => {
+  const client = clientWithSessions([{ user: { id: 'viewer-1' } }]);
+  client.auth.getSession = async () => ({ data: { session: null }, error: new Error('session lookup failed') });
+  await assert.rejects(
+    resolveProfileMediaPreviewForSession({ client, record }),
+    /session lookup failed/
+  );
+  assert.equal(client.calls.some(call => Array.isArray(call) && call[0] === 'sign'), false);
+});
+
+test('returns an unavailable preview when Storage cannot create a signed URL', async () => {
+  const session = { user: { id: 'viewer-1' } };
+  const client = clientWithSessions([session, session]);
+  client.storage.from = () => ({
+    createSignedUrl: async () => ({ data: null, error: new Error('storage signing failed') }),
+  });
+  const result = await resolveProfileMediaPreviewForSession({ client, record });
+  assert.equal(result.status, 'resolved');
+  assert.equal(result.media.unavailable, true);
+  assert.equal(result.media.uri, '');
+  assert.equal(result.errorMessage, 'storage signing failed');
+});
