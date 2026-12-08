@@ -2940,22 +2940,20 @@ export default function App() {
         viewportHeight: event.nativeEvent.layout.height,
       }))}
       identityActions={identityActions}
+      statsFollowing={statsFollowing}
+      statsFans={statsFans}
+      postsCount={postsCount}
+      videosCount={videosCount}
+      selectedTab={selectedTab}
+      onSelectTab={onSelectTab}
+      postsContent={postsContent}
+      videosContent={videosContent}
+      showPosts={showPosts}
+      onPostsLayout={event => setProfileScrollMetrics(old => ({
+        ...old,
+        sectionTop: event.nativeEvent.layout.y,
+      }))}
     >
-      <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && (
-        <SharedProfilePosts
-          postsCount={postsCount}
-          videosCount={videosCount}
-          selectedTab={selectedTab}
-          onSelectTab={onSelectTab}
-          postsContent={postsContent}
-          videosContent={videosContent}
-          onLayout={event => setProfileScrollMetrics(old => ({
-            ...old,
-            sectionTop: event.nativeEvent.layout.y,
-          }))}
-        />
-      )}
       {children}
     </MEEiCreatorProfileV6>
   );
