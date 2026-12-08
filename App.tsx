@@ -2331,23 +2331,23 @@ export default function App() {
       .eq('user_id', userId).eq('kind', kind).order('position', { ascending: true });
     if (error) throw error;
     const hydrated = await Promise.all(((rows || []) as CloudMediaRow[]).map(async row => {
-      const { media, errorMessage: signedError } = await resolveProfileMediaPreview(row, storagePath =>
-        client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-      if (media.unavailable) {
-        console.warn('Profile media preview could not be refreshed:', row.storage_path, signedError || 'Missing signed URL');
+      const result = await resolveProfileMediaPreviewForSession({
+        client,
+        record: row,
+        isActive: () => shouldApply() && currentUserId === userId && isProfileSessionOwner(userId, loadedProfileUserId),
+      });
+      if (result.status !== 'resolved' || !result.media) {
+        throw new Error('The signed-in account or active Profile changed while media was refreshing. Please reload your profile and try again.');
       }
-      return { position: row.position, media: media as Media };
+      if (result.media.unavailable) {
+        console.warn('Profile media preview could not be refreshed:', row.storage_path, result.errorMessage || 'Missing signed URL');
+      }
+      return { position: row.position, media: result.media as Media };
     }));
-    // Re-check the authenticated owner after the asynchronous media lookups.
-    // A session switch must never apply one account's gallery to another account.
-    const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (sessionData.session?.user.id !== userId || !isProfileSessionOwner(userId, loadedProfileUserId)) {
-      throw new Error('The signed-in account or loaded profile changed while media was refreshing. Please reload your profile and try again.');
-    }
+    // Each signed URL is now guarded by a session check before and after signing.
     // A refresh may finish after the account or visible tab changes. Callers
     // can invalidate the result so stale signed URLs never overwrite new state.
-    if (shouldApply()) {
+    if (shouldApply() && currentUserId === userId && isProfileSessionOwner(userId, loadedProfileUserId)) {
       if (kind === 'avatar') setAvatar(hydrated[0]?.media || null);
       if (kind === 'cover') setCovers(hydrated.map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
       if (kind === 'post') setPosts(hydrated.map(item => item.media).slice(0, 3));
