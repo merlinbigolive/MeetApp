@@ -2270,7 +2270,7 @@ export default function App() {
       if (!client) Alert.alert('Cloud not configured', 'Connect Supabase before saving profile changes.');
       return;
     }
-    const socialValue = (id: string, fallback: string) => kitProfile?.socialLinks?.find(link => link.id === id)?.url ?? fallback;
+    const socialValue = (id: string, fallback: string) => (kitProfile?.socialLinks?.find(link => link.id === id)?.enabled ? kitProfile.socialLinks.find(link => link.id === id)?.url : '') ?? fallback;
     const cleanName = (kitProfile?.name ?? name).trim();
     const cleanUsername = (kitProfile?.handle ?? username).trim().toLowerCase();
     const cleanWebsite = website.trim();
