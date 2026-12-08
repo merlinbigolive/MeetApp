@@ -3,11 +3,11 @@
 -- NEVER apply to production without separate explicit approval.
 begin;
 
-create schema if not exists private;
+create schema if not exists meei_private;
 revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to service_role;
 
-create table if not exists private.profile_media_upload_intents (
+create table if not exists meei_private.profile_media_upload_intents (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null,
   media_kind text not null check (media_kind in ('avatar','cover','post')),
@@ -25,7 +25,7 @@ create table if not exists private.profile_media_upload_intents (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists private.profile_media_cleanup_jobs (
+create table if not exists meei_private.profile_media_cleanup_jobs (
   id uuid primary key default gen_random_uuid(),
   bucket_id text not null default 'usay-media' check (bucket_id = 'usay-media'),
   storage_path text not null,
@@ -42,12 +42,12 @@ create table if not exists private.profile_media_cleanup_jobs (
   unique (bucket_id, storage_path)
 );
 
-alter table private.profile_media_upload_intents enable row level security;
-alter table private.profile_media_cleanup_jobs enable row level security;
-revoke all on private.profile_media_upload_intents, private.profile_media_cleanup_jobs
+alter table meei_private.profile_media_upload_intents enable row level security;
+alter table meei_private.profile_media_cleanup_jobs enable row level security;
+revoke all on meei_private.profile_media_upload_intents, meei_private.profile_media_cleanup_jobs
   from public, anon, authenticated, service_role;
-grant select, insert, update, delete on private.profile_media_upload_intents,
-  private.profile_media_cleanup_jobs to service_role;
+grant select, insert, update, delete on meei_private.profile_media_upload_intents,
+  meei_private.profile_media_cleanup_jobs to service_role;
 
 create or replace function public.create_profile_media_upload_intent(
   p_kind text,
@@ -63,7 +63,7 @@ declare
   v_path text;
 begin
   if v_owner is null then raise exception 'Authentication required' using errcode = '28000'; end if;
-  if p_kind not in ('avatar','cover','post') then
+  if p_kind is null or p_kind not in ('avatar','cover','post') then
     raise exception 'Unsupported profile media kind' using errcode = '22023';
   end if;
   if p_kind = 'avatar' and p_mime_type not in ('image/jpeg','image/png','image/webp','image/heic') then
@@ -86,7 +86,7 @@ begin
     raise exception 'Avatar cannot be a video' using errcode = '22023';
   end if;
   v_path := v_owner::text || '/' || p_kind || '/' || gen_random_uuid()::text || '.' || v_extension;
-  insert into private.profile_media_upload_intents(owner_id, media_kind, storage_path, content_type)
+  insert into meei_private.profile_media_upload_intents(owner_id, media_kind, storage_path, content_type)
   values (v_owner, p_kind, v_path, p_mime_type);
   return v_path;
 end;
@@ -94,19 +94,19 @@ $$;
 revoke all on function public.create_profile_media_upload_intent(text,text) from public, anon;
 grant execute on function public.create_profile_media_upload_intent(text,text) to authenticated;
 
-create or replace function private.attach_profile_media_upload_intent()
+create or replace function meei_private.attach_profile_media_upload_intent()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_intent private.profile_media_upload_intents%rowtype;
+declare v_intent meei_private.profile_media_upload_intents%rowtype;
 begin
   if tg_op = 'UPDATE' and new.storage_path is not distinct from old.storage_path then
     return new;
   end if;
   select * into v_intent
-  from private.profile_media_upload_intents
+  from meei_private.profile_media_upload_intents
   where storage_path = new.storage_path
   for update;
   if not found
@@ -116,20 +116,20 @@ begin
     or v_intent.state <> 'pending' then
     raise exception 'A valid pending upload intent is required for new profile media' using errcode = '42501';
   end if;
-  update private.profile_media_upload_intents
+  update meei_private.profile_media_upload_intents
   set state = 'attached', attached_at = now(), updated_at = now()
   where id = v_intent.id;
   return new;
 end;
 $$;
-revoke all on function private.attach_profile_media_upload_intent() from public, anon, authenticated;
+revoke all on function meei_private.attach_profile_media_upload_intent() from public, anon, authenticated;
 
 drop trigger if exists profile_media_attach_upload_intent on public.profile_media;
 create trigger profile_media_attach_upload_intent
 before insert or update of storage_path on public.profile_media
-for each row execute function private.attach_profile_media_upload_intent();
+for each row execute function meei_private.attach_profile_media_upload_intent();
 
-create or replace function private.enqueue_profile_media_cleanup()
+create or replace function meei_private.enqueue_profile_media_cleanup()
 returns trigger
 language plpgsql
 security definer
@@ -149,7 +149,7 @@ begin
   if v_path is not null
     and not exists (select 1 from public.profile_media pm where pm.storage_path = v_path)
     and not exists (select 1 from public.posts p where p.media_path = v_path) then
-    insert into private.profile_media_cleanup_jobs(bucket_id, storage_path, owner_id, media_kind)
+    insert into meei_private.profile_media_cleanup_jobs(bucket_id, storage_path, owner_id, media_kind)
     values ('usay-media', v_path, v_owner, v_kind)
     on conflict (bucket_id, storage_path) do nothing;
   end if;
@@ -157,16 +157,16 @@ begin
   return new;
 end;
 $$;
-revoke all on function private.enqueue_profile_media_cleanup() from public, anon, authenticated;
+revoke all on function meei_private.enqueue_profile_media_cleanup() from public, anon, authenticated;
 
 drop trigger if exists profile_media_enqueue_cleanup_update on public.profile_media;
 create trigger profile_media_enqueue_cleanup_update
 after update of storage_path on public.profile_media
-for each row execute function private.enqueue_profile_media_cleanup();
+for each row execute function meei_private.enqueue_profile_media_cleanup();
 drop trigger if exists profile_media_enqueue_cleanup_delete on public.profile_media;
 create trigger profile_media_enqueue_cleanup_delete
 after delete on public.profile_media
-for each row execute function private.enqueue_profile_media_cleanup();
+for each row execute function meei_private.enqueue_profile_media_cleanup();
 
 create or replace function public.profile_media_path_is_referenced(p_storage_path text)
 returns boolean
@@ -198,7 +198,7 @@ begin
   end if;
   for v_item in
     select j.id, j.storage_path, j.owner_id, j.media_kind, j.attempt_count
-    from private.profile_media_cleanup_jobs j
+    from meei_private.profile_media_cleanup_jobs j
     where (j.state='pending' or (j.state='processing' and j.lease_until < now()))
       and j.next_attempt_at <= now()
     order by j.created_at
@@ -207,10 +207,10 @@ begin
   loop
     if exists (select 1 from public.profile_media pm where pm.storage_path=v_item.storage_path)
        or exists (select 1 from public.posts p where p.media_path=v_item.storage_path) then
-      update private.profile_media_cleanup_jobs set state='skipped_referenced', completed_at=now(),
+      update meei_private.profile_media_cleanup_jobs set state='skipped_referenced', completed_at=now(),
         last_error='Path is still referenced; object was not deleted' where id=v_item.id;
     else
-      update private.profile_media_cleanup_jobs set state='processing',
+      update meei_private.profile_media_cleanup_jobs set state='processing',
         attempt_count=attempt_count+1, lease_until=now()+interval '5 minutes' where id=v_item.id;
       v_result := v_result || jsonb_build_array(jsonb_build_object(
         'work_type','cleanup_job','work_id',v_item.id,'storage_path',v_item.storage_path,
@@ -219,7 +219,7 @@ begin
   end loop;
   for v_item in
     select i.id, i.storage_path, i.owner_id, i.media_kind, i.attempt_count
-    from private.profile_media_upload_intents i
+    from meei_private.profile_media_upload_intents i
     where ((i.state='pending' and i.created_at < now()-interval '2 hours' and i.next_attempt_at<=now())
        or (i.state='deleting' and i.lease_until < now()))
     order by i.created_at
@@ -228,10 +228,10 @@ begin
   loop
     if exists (select 1 from public.profile_media pm where pm.storage_path=v_item.storage_path)
        or exists (select 1 from public.posts p where p.media_path=v_item.storage_path) then
-      update private.profile_media_upload_intents set state='dead', last_error='Integrity check found a referenced path; object was not deleted',
+      update meei_private.profile_media_upload_intents set state='dead', last_error='Integrity check found a referenced path; object was not deleted',
         updated_at=now() where id=v_item.id;
     else
-      update private.profile_media_upload_intents set state='deleting',
+      update meei_private.profile_media_upload_intents set state='deleting',
         attempt_count=attempt_count+1, lease_until=now()+interval '5 minutes', updated_at=now()
         where id=v_item.id;
       v_result := v_result || jsonb_build_array(jsonb_build_object(
@@ -258,24 +258,24 @@ begin
     raise exception 'Worker role required' using errcode = '42501';
   end if;
   if p_work_type = 'cleanup_job' then
-    select attempt_count into v_attempt from private.profile_media_cleanup_jobs where id=p_work_id for update;
+    select attempt_count into v_attempt from meei_private.profile_media_cleanup_jobs where id=p_work_id for update;
     if not found then return; end if;
     if p_success then
-      update private.profile_media_cleanup_jobs set state='completed', completed_at=now(), lease_until=null, last_error=null where id=p_work_id;
+      update meei_private.profile_media_cleanup_jobs set state='completed', completed_at=now(), lease_until=null, last_error=null where id=p_work_id;
     else
-      update private.profile_media_cleanup_jobs set
+      update meei_private.profile_media_cleanup_jobs set
         state=case when v_attempt>=8 then 'dead' else 'pending' end,
         next_attempt_at=now()+make_interval(secs => least(3600,30*(2^least(v_attempt,7))::integer)),
         lease_until=null, last_error=left(coalesce(p_error,'Storage deletion failed'),500)
       where id=p_work_id;
     end if;
   elsif p_work_type = 'upload_intent' then
-    select attempt_count into v_attempt from private.profile_media_upload_intents where id=p_work_id for update;
+    select attempt_count into v_attempt from meei_private.profile_media_upload_intents where id=p_work_id for update;
     if not found then return; end if;
     if p_success then
-      update private.profile_media_upload_intents set state='deleted', lease_until=null, last_error=null, updated_at=now() where id=p_work_id;
+      update meei_private.profile_media_upload_intents set state='deleted', lease_until=null, last_error=null, updated_at=now() where id=p_work_id;
     else
-      update private.profile_media_upload_intents set
+      update meei_private.profile_media_upload_intents set
         state=case when v_attempt>=8 then 'dead' else 'pending' end,
         next_attempt_at=now()+make_interval(secs => least(3600,30*(2^least(v_attempt,7))::integer)),
         lease_until=null, last_error=left(coalesce(p_error,'Storage deletion failed'),500), updated_at=now()

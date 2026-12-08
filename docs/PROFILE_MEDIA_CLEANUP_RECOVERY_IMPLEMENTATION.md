@@ -6,7 +6,7 @@ Scope: private `usay-media` profile media. Production Supabase and Storage remai
 ## Lifecycle
 - The authenticated client first calls `create_profile_media_upload_intent(kind, mime)`. The database derives the owner from `auth.uid()`, fixes the bucket to `usay-media`, allowlists MIME types, and generates a UUID-based path.
 - The client uploads only to that returned owner/kind path. New `profile_media` inserts and storage-path replacements must attach a matching pending intent. The trigger locks the intent row and marks it attached in the same transaction as metadata persistence.
-- An AFTER UPDATE path-change or AFTER DELETE trigger queues the old path transactionally. The queue and intent tables are in the non-exposed `private` schema, have RLS enabled, and have no direct client grants.
+- An AFTER UPDATE path-change or AFTER DELETE trigger queues the old path transactionally. The queue and intent tables are in the dedicated non-exposed `meei_private` schema, have RLS enabled, and have no direct client grants.
 - The Edge Function claims bounded batches with `FOR UPDATE SKIP LOCKED`, leases work, rechecks references, deletes only from the fixed bucket, and records completion or bounded exponential retry/dead-letter state.
 - Unattached intents older than two hours are eligible for orphan cleanup. A claim changes the intent to non-attachable `deleting`; attachment and cleanup serialize on the same row lock.
 - A referenced object is never deleted. The worker fails closed if the reference check errors.
