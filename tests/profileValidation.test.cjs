@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateProfile } = require('../profileValidation');
+const { validateProfile, normalizeSafeWebsiteUrl } = require('../profileValidation');
 
 const validProfile = {
   name: 'MEEi Creator',
@@ -85,4 +85,27 @@ test('rejects links that do not belong to the selected social platform', () => {
   assert.equal(validate({ instagram: 'javascript:alert(1)' }).title, 'Check Instagram link');
   assert.equal(validate({ snapchat: 'ftp://snapchat.com/creator' }).title, 'Check Snapchat link');
   assert.equal(validate({ youtube: 'https://youtube.com.evil.example/@creator' }).title, 'Check YouTube link');
+});
+
+test('normalizes safe owner and visitor website URLs before opening', () => {
+  assert.equal(normalizeSafeWebsiteUrl('creator.example/path'), 'https://creator.example/path');
+  assert.equal(normalizeSafeWebsiteUrl('http://creator.example'), 'http://creator.example/');
+  assert.equal(normalizeSafeWebsiteUrl('https://creator.example'), 'https://creator.example/');
+});
+
+test('rejects unsafe, malformed, credential-bearing and non-web website URLs', () => {
+  for (const value of [
+    '', 'javascript:alert(1)', 'data:text/html,hello', 'ftp://creator.example',
+    'https://user:pass@creator.example', 'https://', 'not a valid url',
+    'https:\\\\evil.example',
+  ]) assert.equal(normalizeSafeWebsiteUrl(value), null, value);
+});
+
+test('both owner and visitor website handlers use the shared safe URL validator', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'App.tsx'), 'utf8');
+  assert.ok(app.includes("import { isAllowedSocialUrl, normalizeSafeWebsiteUrl, validateProfile } from './profileValidation';"));
+  assert.ok(app.includes('const url = normalizeSafeWebsiteUrl(website);'));
+  assert.ok(app.includes('const url = normalizeSafeWebsiteUrl(raw);'));
 });
