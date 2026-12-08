@@ -143,9 +143,7 @@ begin
     if new.storage_path is not distinct from old.storage_path then return new; end if;
     v_path := old.storage_path; v_owner := old.user_id; v_kind := old.kind;
   end if;
-  if v_path is not null
-    and not exists (select 1 from public.profile_media pm where pm.storage_path = v_path)
-    and not exists (select 1 from public.posts p where p.media_path = v_path) then
+  if v_path is not null then
     insert into meei_private.profile_media_cleanup_jobs(bucket_id, storage_path, owner_id, media_kind)
     values ('usay-media', v_path, v_owner, v_kind)
     on conflict (bucket_id, storage_path) do nothing;
@@ -211,8 +209,8 @@ begin
   loop
     if exists (select 1 from public.profile_media pm where pm.storage_path=v_item.storage_path)
        or exists (select 1 from public.posts p where p.media_path=v_item.storage_path) then
-      update meei_private.profile_media_cleanup_jobs set state='skipped_referenced', completed_at=now(),
-        last_error='Path is still referenced; object was not deleted' where id=v_item.id;
+      update meei_private.profile_media_cleanup_jobs set state='pending', next_attempt_at=now()+interval '1 hour',
+        last_error='Path is still referenced; deletion will be retried after references are removed' where id=v_item.id;
     else
       update meei_private.profile_media_cleanup_jobs set state='processing',
         attempt_count=attempt_count+1, lease_until=now()+interval '5 minutes' where id=v_item.id;
