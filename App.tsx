@@ -2963,6 +2963,36 @@ export default function App() {
     isOwner?: boolean;
     children: React.ReactNode;
   }) => (
+    <>
+      {isOwner ? (
+        <CreatorProfileScreen
+          initialProfile={{
+            ...INITIAL_CREATOR_PROFILE,
+            id: profilePublicUserId || INITIAL_CREATOR_PROFILE.id,
+            publicUserId: profilePublicUserId || INITIAL_CREATOR_PROFILE.publicUserId,
+            name: displayName,
+            handle: profileUsername,
+            tagline: profileTagline || '',
+            bio: profileBio || '',
+            avatarUri: avatar?.uri || INITIAL_CREATOR_PROFILE.avatarUri,
+            coverUri: media.find(item => item.type === 'image')?.uri || INITIAL_CREATOR_PROFILE.coverUri,
+            verified: false,
+            subscriptionTier: 'FREE',
+            subscriptionExpiryLabel: 'Standard Access',
+            socialLinks: INITIAL_CREATOR_PROFILE.socialLinks.map(link => {
+              const url = link.id === 'facebook' ? (profileFacebook || '')
+                : link.id === 'instagram' ? (profileInstagram || '')
+                : link.id === 'youtube' ? (profileYoutube || '')
+                : link.id === 'tiktok' ? (profileTikTok || '')
+                : link.id === 'x' ? (profileX || '')
+                : (profileTwitch || '');
+              return { ...link, url, enabled: !!url };
+            }),
+          }}
+          onProfileSave={updated => { void saveProfile(updated); }}
+          canManageSubscriptions={false}
+        />
+      ) : (
     <MEEiCreatorProfileV6
       media={media}
       avatar={avatar || null}
@@ -3020,6 +3050,8 @@ export default function App() {
     >
       {children}
     </MEEiCreatorProfileV6>
+      )}
+    </>
   );
 
   const handleProfileScroll = (event: any) => {
