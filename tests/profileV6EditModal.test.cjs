@@ -20,8 +20,8 @@ test('v6 edit sheet uses real MEEi profile media and existing save handlers', ()
   assert.ok(app.includes("void removeMedia('cover', index)"));
 });
 
-test('v6 editor has no demo preset dependency and keeps the four-cover limit', () => {
-  assert.ok(editor.includes('covers.slice(0, 4)'));
+test('v6 editor has no demo preset dependency and keeps the approved three-cover limit', () => {
+  assert.ok(editor.includes('covers.slice(0, 3)'));
   assert.ok(editor.includes('onPickAvatar'));
   assert.ok(editor.includes('onPickCover'));
   assert.ok(editor.includes('onRemoveCover'));

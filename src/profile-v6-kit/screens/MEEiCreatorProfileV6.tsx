@@ -152,27 +152,25 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
       { id: 'x', label: 'X', value: x, iconName: 'logo-twitter' },
       { id: 'twitch', label: 'Twitch', value: twitch, iconName: 'logo-twitch' },
     ] as const;
-    const social: SocialLinkItem[] = [];
-    fields.forEach(item => {
+    const social: SocialLinkItem[] = fields.map(item => {
       const raw = typeof item.value === 'string' ? item.value.trim() : '';
-      if (!raw) return;
-      social.push({
+      return {
         id: item.id as SocialLinkItem['id'],
         label: item.label,
         handle: '',
-        url: /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`,
+        url: raw ? (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`) : '',
         iconName: item.iconName as SocialLinkItem['iconName'],
-        enabled: true,
-      });
+        enabled: !!raw,
+      };
     });
     const site = typeof website === 'string' ? website.trim() : '';
-    if (site) social.push({
+    social.push({
       id: 'website',
       label: 'Website',
       handle: '',
-      url: /^[a-z][a-z0-9+.-]*:\/\//i.test(site) ? site : `https://${site}`,
+      url: site ? (/^[a-z][a-z0-9+.-]*:\/\//i.test(site) ? site : `https://${site}`) : '',
       iconName: 'globe-outline',
-      enabled: true,
+      enabled: !!site,
     });
     return social;
   }, [facebook, instagram, snapchat, youtube, tiktok, x, twitch, website]);

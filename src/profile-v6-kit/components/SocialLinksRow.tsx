@@ -19,8 +19,10 @@ export const SocialLinksRow: React.FC<SocialLinksRowProps> = ({
         <Pressable
           key={item.id}
           onPress={() => onSelectLink(item)}
+          disabled={!item.enabled || !item.url}
           accessibilityRole="button"
           accessibilityLabel={`Open ${item.label} profile`}
+          accessibilityState={{ disabled: !item.enabled || !item.url }}
           style={({ pressed }) => [
             styles.iconCircle,
             pressed && styles.iconPressed,
