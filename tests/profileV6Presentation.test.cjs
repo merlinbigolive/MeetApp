@@ -88,6 +88,8 @@ test('v6 Edit Profile modal preserves original kit sheet, input and footer propo
   assert.ok(editModal.includes("maxHeight: '90%'"));
   assert.ok(editModal.includes('borderTopLeftRadius: 24'));
   assert.ok(editModal.includes('padding: 18, paddingBottom: 32'));
+  assert.ok(editModal.includes('field: { gap: 0, marginBottom: 0 }'));
+  assert.ok(editModal.includes('fontSize: 12,\n    fontWeight: \'700\',\n    letterSpacing: 0.4,\n    marginTop: 12,\n    marginBottom: 8,'));
   assert.ok(editModal.includes('paddingHorizontal: 12,'));
   assert.ok(editModal.includes('paddingVertical: 10,'));
   assert.ok(editModal.includes('fontSize: 13,'));
