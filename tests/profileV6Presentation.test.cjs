@@ -56,8 +56,10 @@ test('v6 Latest Posts cards use real MEEi post media and preserve the original f
 test('v6 hero script and footer treatments retain the full MEEi brand without demo copy', () => {
   assert.ok(screen.includes('<Text style={styles.scriptText}>MEEi</Text>'));
   assert.ok(screen.includes('<Text style={styles.footerBrandText}>MEEi</Text>'));
-  assert.ok(screen.includes('Privacy   |   Terms   |   Contact'));
+  assert.ok(screen.includes('Privacy   |   Terms'));
   assert.ok(screen.includes('styles.footerBlock'));
+  assert.ok(screen.includes('onPress={onFooterLegalPress}'));
+  assert.ok(app.includes('onFooterLegalPress={() => setLegalVisible(true)}'));
   assert.ok(!screen.includes('scriptOverlayText'));
   assert.ok(!screen.includes('footerBrandText}'));
 });
