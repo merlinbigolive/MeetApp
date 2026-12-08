@@ -44,14 +44,14 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 6. Do not expose self-service verified toggles, client-side VIP/SVIP assignment, demo subscription prices, or admin controls from the sample kit. Any membership pill must be driven only by a future server-authoritative entitlement and approved MEEi subscription settings.
 7. Do not display fake highlights, featured videos, post cards, favorites, shop prices, sample profile identity, or demo media. Map a section to real MEEi data only when a supported backend source exists; otherwise use the approved empty state without inventing content.
 8. Preserve the original kit UI styling. Functional wiring may change data and event handlers, but not the kit's visual design.
-9. No production Supabase schema/policy/storage/grant/function changes and no APK build are authorized by this audit.
+9. No production Supabase schema/policy/storage/grant/function changes are authorized by this audit. A Profile-only preview APK is authorized only after the Profile audit is complete; do not build it earlier.
 
 ## Verification still required
 - TypeScript and Expo bundling after integration.
 - Unit/regression tests for owner-only edits, social URL validation and persistence, private-profile social-link privacy, media operations, account switching, and entitlement gating.
 - Staging-backed tests for any database/storage behaviour that cannot be proven with static tests.
-- Android device testing before release APK.
-- Phase 1 release gate remains Profile, Inbox, Feed, Search, Games, Create (+) ready before APK, unless the user separately authorizes a one-off Profile preview exception.
+- A Profile-only preview APK is authorized after the Profile audit is complete; the user will install and device-test that preview. The assistant must not claim device testing. A final release APK remains subject to the user's Profile review/approval.
+- The user explicitly authorized a one-off Profile-only preview APK immediately after the Profile audit is complete, before Inbox or other Phase 1 pages begin. The user will test and approve Profile before work starts on Inbox.
 
 ## Current status (2026-12-08)
 
@@ -84,7 +84,7 @@ This audit records the approved visual source and integration contract. The core
 ### Additional Profile audit follow-up (8 December 2026)
 - A source review found that switching between visitor profiles could briefly render media, social links, counts, or posts retained from the previously selected profile while the next profile request was pending. App.tsx now binds visitor data to otherProfileLoadedForId and masks profile-specific fields until the selected profile's own load completes. The locked-private-profile branch marks only its own cleared state as ready. Regression coverage was added to tests/profileV6Presentation.test.cjs.
 - The Create flow's Videos category previously allowed a landscape player row to receive portrait or square source video. Added profileVideoAspectRatio.js and a selection-time guard requiring a landscape ratio from 1.70 through 1.85 (approximately 16:9). Missing dimensions fail closed. Regression coverage is in tests/profileVideoAspectRatio.test.cjs.
-- The initial CI run after the visitor-data guard failed because two pre-existing static assertions still expected the old unguarded JSX expressions. The assertions were updated to match the new guarded expressions; this is a test expectation update, not a rollback of the privacy fix. A fresh CI pass on the final branch head is still required.
+- The initial CI run after the visitor-data guard failed because two pre-existing static assertions still expected the old unguarded JSX expressions. The assertions were updated to match the new guarded expressions; this is a test expectation update, not a rollback of the privacy fix. Final branch-head CI now passes in both push run #529 (48078844098) and PR run #530 (48078859889), including TypeScript strict check, unit/PostgreSQL integration tests, Expo config validation, and Android bundle export (no APK).
 - These changes do not alter Profile v6 visual styling or dimensions. No production Supabase changes, APK build, or device testing occurred.
 
-- Validation checkpoint: the visitor-profile guard and landscape-video helper are present on the audit branch. The last workflow attempt was cancelled during the unit/PostgreSQL test step; TypeScript strict check had passed in that attempt. A fresh push/PR validation is required after the latest test assertion updates before treating these changes as verified.
+- Validation checkpoint: visitor-profile data isolation and landscape-video validation are present and covered by regression tests. Final push CI #529 and PR CI #530 both completed successfully on the latest audit commit. Android bundle export passed; this is not an APK build. The audit remains open for media-cleanup recovery design and remaining source/visual parity checks.
