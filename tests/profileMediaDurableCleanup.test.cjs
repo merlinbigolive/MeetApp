@@ -29,8 +29,8 @@ test('replacement and deletion enqueue old objects transactionally without expos
   assert.match(migration, /after update of storage_path on public\.profile_media/i);
   assert.match(migration, /after delete on public\.profile_media/i);
   assert.match(migration, /on conflict \(bucket_id, storage_path\) do nothing/i);
-  assert.match(migration, /alter table private\.profile_media_cleanup_jobs enable row level security/i);
-  assert.match(migration, /revoke all on private\.profile_media_upload_intents, private\.profile_media_cleanup_jobs[\s\S]*?from public, anon, authenticated, service_role/i);
+  assert.match(migration, /alter table meei_private\.profile_media_cleanup_jobs enable row level security/i);
+  assert.match(migration, /revoke all on meei_private\.profile_media_upload_intents, meei_private\.profile_media_cleanup_jobs[\s\S]*?from public, anon, authenticated, service_role/i);
 });
 
 test('worker claim uses bounded batches, row locks, leases and reference checks', () => {
