@@ -406,7 +406,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
               <Text style={styles.sectionHeading}>Shop My Favorites</Text>
             </View>
             <View style={styles.fourColRow}>
-              <Text style={styles.emptySectionText}>No favorites yet</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.emptySectionText}>No favorites yet</Text>
+              </View>
             </View>
           </View>
         )}
