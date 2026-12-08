@@ -76,6 +76,7 @@ type Props = {
   latestPosts?: ProfileV6LatestPost[];
   onLatestPostPress?: (media: ProfileV6Media) => void;
   onViewAllPosts?: () => void;
+  onFooterLegalPress?: () => void;
   showPosts?: boolean;
   onPostsLayout?: (event: any) => void;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -129,6 +130,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   latestPosts = [],
   onLatestPostPress,
   onViewAllPosts,
+  onFooterLegalPress,
   showPosts = true,
   onPostsLayout,
   onScroll,
@@ -399,7 +401,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             <Text style={styles.footerBrandText}>MEEi</Text>
             <Ionicons name="heart" size={12} color={EspressoGoldTheme.colors.creamMuted} />
           </View>
-          <Text style={styles.footerLinksText}>Privacy   |   Terms   |   Contact</Text>
+          <Pressable onPress={onFooterLegalPress} disabled={!onFooterLegalPress} accessibilityRole="button" accessibilityLabel="Privacy and terms">
+            <Text style={styles.footerLinksText}>Privacy   |   Terms</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
