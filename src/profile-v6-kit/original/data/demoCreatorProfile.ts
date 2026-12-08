@@ -73,11 +73,11 @@ export const INITIAL_CREATOR_PROFILE: CreatorProfileData = {
       enabled: true,
     },
     {
-      id: 'pinterest',
-      label: 'Pinterest',
-      handle: '@mayajohnsonpins',
-      url: 'https://pinterest.com/mayajohnsonpins',
-      iconName: 'logo-pinterest',
+      id: 'facebook',
+      label: 'Facebook',
+      handle: '@mayajohnson',
+      url: 'https://facebook.com/mayajohnson',
+      iconName: 'logo-facebook',
       enabled: true,
     },
     {
