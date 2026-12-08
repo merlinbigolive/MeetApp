@@ -38,3 +38,16 @@ test('App passes live owner and visitor counts and content into the v6 presentat
   assert.ok(!app.includes('const SharedProfileStats ='));
   assert.ok(!app.includes('const SharedProfilePosts ='));
 });
+
+
+test('v6 Latest Posts cards use real MEEi post media and preserve the original four-column card layout', () => {
+  assert.ok(screen.includes('latestPosts?: ProfileV6LatestPost[];'));
+  assert.ok(screen.includes('latestPosts.slice(0, 4).map(post'));
+  assert.ok(screen.includes('post.media.uri'));
+  assert.ok(screen.includes('post.title?.trim()'));
+  assert.ok(screen.includes('FOUR_COL_CARD_W'));
+  assert.ok(screen.includes('Latest Posts'));
+  assert.ok(app.includes('latestPosts={ownProfileContent.posts}'));
+  assert.ok(app.includes('latestPosts={loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}'));
+  assert.ok(app.includes("onViewAllPosts={() => setProfileContentTab('posts')}"));
+});
