@@ -31,6 +31,7 @@ import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
+import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -2827,15 +2828,59 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, facebook: profileFacebook, instagram: profileInstagram, snapchat: profileSnapchat, youtube: profileYoutube, tiktok: profileTikTok, x: profileX, twitch: profileTwitch, onSocialPress, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({
+    media,
+    avatar,
+    displayName,
+    username: profileUsername,
+    publicUserId: profilePublicUserId,
+    bio: profileBio,
+    tagline: profileTagline,
+    website: profileWebsite,
+    facebook: profileFacebook,
+    instagram: profileInstagram,
+    snapchat: profileSnapchat,
+    youtube: profileYoutube,
+    tiktok: profileTikTok,
+    x: profileX,
+    twitch: profileTwitch,
+    onSocialPress,
+    onWebsitePress,
+    onChangePublicUserId,
+    accountLabel,
+    privateLabel,
+    businessName: profileBusinessName,
+    businessCategory: profileBusinessCategory,
+    businessDescription: profileBusinessDescription,
+    onScroll,
+    identityActions,
+    statsFollowing,
+    statsFans,
+    postsCount,
+    videosCount,
+    selectedTab,
+    onSelectTab,
+    postsContent,
+    videosContent,
+    showPosts = true,
+    isOwner = false,
+    children,
+  }: {
     media: Media[];
+    avatar?: Media | null;
     displayName: string;
     username: string;
     publicUserId?: string | null;
-    profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
+    tagline?: string | null;
     website?: string | null;
-    facebook?: string | null; instagram?: string | null; snapchat?: string | null; youtube?: string | null; tiktok?: string | null; x?: string | null; twitch?: string | null;
+    facebook?: string | null;
+    instagram?: string | null;
+    snapchat?: string | null;
+    youtube?: string | null;
+    tiktok?: string | null;
+    x?: string | null;
+    twitch?: string | null;
     onSocialPress?: (url: string, label: string) => void;
     onWebsitePress?: () => void;
     onChangePublicUserId?: () => void;
@@ -2855,43 +2900,64 @@ export default function App() {
     postsContent: React.ReactNode;
     videosContent: React.ReactNode;
     showPosts?: boolean;
+    isOwner?: boolean;
     children: React.ReactNode;
   }) => (
-    <ScrollView
-      contentContainerStyle={s.profileScroll}
-      showsVerticalScrollIndicator={false}
-      scrollEventThrottle={16}
-      onLayout={event => setProfileScrollMetrics(old => ({ ...old, viewportHeight: event.nativeEvent.layout.height }))}
+    <MEEiCreatorProfileV6
+      media={media}
+      avatar={avatar || null}
+      displayName={displayName}
+      username={profileUsername}
+      publicUserId={profilePublicUserId}
+      bio={profileBio}
+      tagline={profileTagline}
+      website={profileWebsite}
+      facebook={profileFacebook}
+      instagram={profileInstagram}
+      snapchat={profileSnapchat}
+      youtube={profileYoutube}
+      tiktok={profileTikTok}
+      x={profileX}
+      twitch={profileTwitch}
+      accountLabel={accountLabel}
+      privateLabel={privateLabel}
+      businessName={profileBusinessName}
+      businessCategory={profileBusinessCategory}
+      businessDescription={profileBusinessDescription}
+      isOwner={isOwner}
+      onEdit={isOwner ? () => setEditing(true) : undefined}
+      onChangePublicUserId={onChangePublicUserId}
+      onAvatarPress={item => setViewer(item)}
+      onMediaPress={item => setViewer(item)}
+      onSocialPress={onSocialPress}
+      onWebsitePress={onWebsitePress}
+      renderCoverVideo={(item, active, width) => (
+        <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} active={active} width={width} />
+      )}
       onScroll={onScroll}
+      onLayout={event => setProfileScrollMetrics(old => ({
+        ...old,
+        viewportHeight: event.nativeEvent.layout.height,
+      }))}
+      identityActions={identityActions}
     >
-      <ProfileEdgeGallery media={media} onOpen={setViewer} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
-          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
-        </View>}
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
-        {identityActions}
-        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
-        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
-      {(!!profileFacebook || !!profileInstagram || !!profileSnapchat || !!profileYoutube || !!profileTikTok || !!profileX || !!profileTwitch) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 10 }}>
-        {!!profileFacebook && <Pressable accessibilityLabel="Facebook profile" onPress={() => onSocialPress?.(profileFacebook, 'Facebook')}><Ionicons name="logo-facebook" size={21} color={C.cyan}/></Pressable>}
-        {!!profileInstagram && <Pressable accessibilityLabel="Instagram profile" onPress={() => onSocialPress?.(profileInstagram, 'Instagram')}><Ionicons name="logo-instagram" size={21} color={C.cyan}/></Pressable>}
-        {!!profileSnapchat && <Pressable accessibilityLabel="Snapchat profile" onPress={() => onSocialPress?.(profileSnapchat, 'Snapchat')}><Ionicons name="logo-snapchat" size={21} color={C.cyan}/></Pressable>}
-        {!!profileYoutube && <Pressable accessibilityLabel="YouTube channel" onPress={() => onSocialPress?.(profileYoutube, 'YouTube')}><Ionicons name="logo-youtube" size={21} color={C.cyan}/></Pressable>}
-        {!!profileTikTok && <Pressable accessibilityLabel="TikTok profile" onPress={() => onSocialPress?.(profileTikTok, 'TikTok')}><Ionicons name="logo-tiktok" size={21} color={C.cyan}/></Pressable>}
-        {!!profileX && <Pressable accessibilityLabel="X profile" onPress={() => onSocialPress?.(profileX, 'X')}><Text style={{ color: C.cyan, fontSize: 20, fontWeight: '900' }}>𝕏</Text></Pressable>}
-        {!!profileTwitch && <Pressable accessibilityLabel="Twitch channel" onPress={() => onSocialPress?.(profileTwitch, 'Twitch')}><Ionicons name="logo-twitch" size={21} color={C.cyan}/></Pressable>}
-      </View>}
-      </View>
       <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts postsCount={postsCount} videosCount={videosCount} selectedTab={selectedTab} onSelectTab={onSelectTab} postsContent={postsContent} videosContent={videosContent} onLayout={event => setProfileScrollMetrics(old => ({ ...old, sectionTop: event.nativeEvent.layout.y }))}/>}
+      {showPosts && (
+        <SharedProfilePosts
+          postsCount={postsCount}
+          videosCount={videosCount}
+          selectedTab={selectedTab}
+          onSelectTab={onSelectTab}
+          postsContent={postsContent}
+          videosContent={videosContent}
+          onLayout={event => setProfileScrollMetrics(old => ({
+            ...old,
+            sectionTop: event.nativeEvent.layout.y,
+          }))}
+        />
+      )}
       {children}
-    </ScrollView>
+    </MEEiCreatorProfileV6>
   );
 
   const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
@@ -2978,10 +3044,13 @@ export default function App() {
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
+      avatar={avatar}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
       onChangePublicUserId={openPublicUserIdChange}
+      tagline={occupation}
+      isOwner
       bio={bio}
       website={website}
       facebook={facebook} instagram={instagram} snapchat={snapchat} youtube={youtube} tiktok={tiktok} x={x} twitch={twitch}
@@ -3002,7 +3071,6 @@ export default function App() {
       videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
       identityActions={<>        <View style={s.actions}>
           {isOwnProfile ? <>
-            <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
             <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
               { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
               { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
@@ -3055,9 +3123,11 @@ export default function App() {
     return (
       <SharedProfileScreen
         media={otherProfileMedia.covers}
+        avatar={otherProfileMedia.avatar}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherPublicUserId || selectedProfile.public_user_id}
+        tagline={selectedProfile.profession_category}
         bio={selectedProfile.bio}
         website={selectedProfile.website_url}
         facebook={otherSocialLinks.facebook} instagram={otherSocialLinks.instagram} snapchat={otherSocialLinks.snapchat} youtube={otherSocialLinks.youtube} tiktok={otherSocialLinks.tiktok} x={otherSocialLinks.x} twitch={otherSocialLinks.twitch}
