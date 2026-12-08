@@ -99,6 +99,18 @@ test('v6 Edit Profile modal preserves original kit sheet, input and footer propo
 });
 
 
+test('accepted followers hydrate private profile details only after the database permits profile access', () => {
+  assert.ok(app.includes("const identityColumns = isPrivateLocked"));
+  assert.ok(app.includes("? 'public_user_id'"));
+  assert.ok(app.includes("bio, profession_category, website_url, account_type, business_name, business_category, business_description"));
+  assert.ok(app.includes("if (!isPrivateLocked && identityRow) setOtherProfileDetails({ ...selectedProfile, ...identityRow });"));
+  assert.ok(app.includes("const visitorDetails = otherProfileDetails?.id === selectedProfile.id ? otherProfileDetails : selectedProfile;"));
+  assert.ok(app.includes("bio={visitorDetails.bio}"));
+  assert.ok(app.includes("website={visitorDetails.website_url}"));
+  assert.ok(app.includes("businessName={visitorDetails.business_name}"));
+  assert.ok(app.includes("setOtherProfileDetails(null);"));
+});
+
 test('visitor profile data is bound to the currently selected profile before rendering', () => {
   assert.ok(app.includes('const [otherProfileLoadedForId, setOtherProfileLoadedForId] = useState<string | null>(null);'));
   assert.ok(app.includes('setOtherProfileLoadedForId(null);'));
