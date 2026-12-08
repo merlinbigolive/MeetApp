@@ -19,7 +19,7 @@ import { resolveProfileMediaPreviewForSession } from './profileMediaSession';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
-import { isAllowedSocialUrl, validateProfile } from './profileValidation';
+import { isAllowedSocialUrl, normalizeSafeWebsiteUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
 import { isLandscapeSixteenByNine } from './profileVideoAspectRatio';
 import { selectActiveVideo } from './videoPlayback';
@@ -2754,7 +2754,11 @@ export default function App() {
   };
 
   const openWebsite = () => {
-    const url = website.startsWith('http') ? website : `https://${website}`;
+    const url = normalizeSafeWebsiteUrl(website);
+    if (!url) {
+      Alert.alert('Website', 'This website link is invalid.');
+      return;
+    }
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
   };
 
@@ -3128,7 +3132,11 @@ export default function App() {
     const openOtherWebsite = () => {
       const raw = (otherProfileReady ? visitorDetails.website_url : null) || '';
       if (!raw) return;
-      const url = raw.startsWith('http') ? raw : `https://${raw}`;
+      const url = normalizeSafeWebsiteUrl(raw);
+      if (!url) {
+        Alert.alert('Website', 'This website link is invalid.');
+        return;
+      }
       import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
     };
     return (
