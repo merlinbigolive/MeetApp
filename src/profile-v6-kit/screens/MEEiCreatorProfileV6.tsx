@@ -239,6 +239,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
 
           <View style={[styles.heroTopBar, { paddingTop: Math.max((StatusBar.currentHeight || 0) + 8, 16) }]}>
             <View style={styles.scriptBlock}>
+              <Text style={styles.scriptText}>MEEi</Text>
               <Ionicons name="heart-outline" size={15} color="rgba(255,250,240,0.88)" style={styles.scriptHeart} />
             </View>
             {isOwner && (
@@ -392,6 +393,14 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
         )}
 
         {children}
+
+        <View style={styles.footerBlock}>
+          <View style={styles.footerBrandRow}>
+            <Text style={styles.footerBrandText}>MEEi</Text>
+            <Ionicons name="heart" size={12} color={EspressoGoldTheme.colors.creamMuted} />
+          </View>
+          <Text style={styles.footerLinksText}>Privacy   |   Terms   |   Contact</Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -418,7 +427,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between',
   },
   scriptBlock: { marginTop: 4 },
+  scriptText: { fontStyle: 'italic', fontWeight: '600', fontSize: 20, lineHeight: 22, color: 'rgba(255, 250, 240, 0.92)' },
   scriptHeart: { marginTop: 2, marginLeft: 18 },
+  footerBlock: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: EspressoGoldTheme.colors.hairline, alignItems: 'center', gap: 4 },
+  footerBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  footerBrandText: { fontSize: 12, fontWeight: '600', color: EspressoGoldTheme.colors.creamSecondary },
+  footerLinksText: { fontSize: 10, color: EspressoGoldTheme.colors.creamMuted },
   editPill: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6,
     borderRadius: EspressoGoldTheme.radii.pill, backgroundColor: EspressoGoldTheme.colors.glassPill,
