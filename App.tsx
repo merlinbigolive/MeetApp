@@ -643,7 +643,7 @@ export default function App() {
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingMediaKinds, setUploadingMediaKinds] = useState<Record<'avatar' | 'cover' | 'post', boolean>>({ avatar: false, cover: false, post: false });
-  const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset } | null>(null);
+  const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset; ownerUserId: string } | null>(null);
   const savingProfileLock = useRef(false);
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -2403,7 +2403,7 @@ export default function App() {
 
   }, [mediaRefreshKey]);
 
-  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset) => {
+  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset, expectedOwnerId?: string) => {
     if (kind === 'cover' && !canAddProfileMedia(covers.length) && index === undefined) {
       Alert.alert('Profile media full', 'You can add up to 4 profile photos/videos.');
       return;
@@ -2460,7 +2460,16 @@ export default function App() {
           Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
           return;
         }
-        setPendingProfileMedia({ kind, index, asset: a });
+        const client = supabase;
+        if (!client) throw new Error('Cloud not configured. Please reconnect before confirming this media selection.');
+        const { data: selectionAuth, error: selectionAuthError } = await client.auth.getSession();
+        if (selectionAuthError) throw selectionAuthError;
+        const selectionOwnerId = selectionAuth.session?.user.id;
+        if (!selectionOwnerId || selectionOwnerId !== currentUserId || profileLoadStatus !== 'ready' || !isProfileSessionOwner(selectionOwnerId, loadedProfileUserId)) {
+          if (selectionOwnerId !== currentUserId) setProfileLoadAttempt(value => value + 1);
+          throw new Error('Your account changed while selecting media. Refresh your profile and select the media again.');
+        }
+        setPendingProfileMedia({ kind, index, asset: a, ownerUserId: selectionOwnerId });
         return;
       }
       const type = a.type === 'video' ? 'video' : 'image';
@@ -2481,7 +2490,7 @@ export default function App() {
         Alert.alert('Sign in required', 'Please sign in before uploading profile media.');
         return;
       }
-      if (!isProfileSessionOwner(userId, currentUserId) || profileLoadStatus !== 'ready') {
+      if ((expectedOwnerId && userId !== expectedOwnerId) || !isProfileSessionOwner(userId, currentUserId) || profileLoadStatus !== 'ready') {
         if (userId !== currentUserId) setProfileLoadAttempt(value => value + 1);
         throw new Error('Your signed-in account or profile changed. Please wait for your profile to refresh before uploading media.');
       }
@@ -3825,7 +3834,7 @@ export default function App() {
                 const pending = pendingProfileMedia;
                 if (!pending) return;
                 setPendingProfileMedia(null);
-                void chooseMedia(pending.kind, pending.index, pending.asset);
+                void chooseMedia(pending.kind, pending.index, pending.asset, pending.ownerUserId);
               }} style={[s.primary, { flex: 1 }]}>
                 <Text style={s.primaryText}>Confirm upload</Text>
               </Pressable>
