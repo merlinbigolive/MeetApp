@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 16, fontWeight: '800', color: EspressoGoldTheme.colors.goldLight },
   statLabel: { fontSize: 9.5, fontWeight: '600', letterSpacing: 0.8, color: EspressoGoldTheme.colors.creamMuted },
   statDivider: { width: 1, height: 27, backgroundColor: EspressoGoldTheme.colors.hairline },
-  sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginTop: 18, marginBottom: 2 },
+  sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 },
   twoColGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
   highlightEmptyCard: {
     height: 112, borderRadius: EspressoGoldTheme.radii.card, overflow: 'hidden',
