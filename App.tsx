@@ -30,7 +30,7 @@ import { getVerticalVisibilityRatio } from './profileVideoVisibility';
 import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
-import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
+import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -3102,7 +3102,7 @@ export default function App() {
             <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, true)} style={s.followButton}><Text style={s.followButtonText}>Accept</Text></Pressable>
           </View>)}
         </View>}
-        <Text style={s.footerNote}>Profile details and uploaded media are synced with your MEEi account.</Text>
+        
       </View>
 
     </SharedProfileScreen>
