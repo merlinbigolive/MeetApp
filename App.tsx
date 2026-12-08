@@ -2547,7 +2547,6 @@ export default function App() {
       }
 
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
-      const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
       const storagePath = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
       const accessToken = authData.session?.access_token;
       if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');

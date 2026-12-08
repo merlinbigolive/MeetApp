@@ -1,6 +1,6 @@
 # MEEi Profile Media Cleanup Recovery — Proposal Only
 
-Status: design proposal; not implemented.
+Status: implementation committed to repository only; not deployed. See docs/PROFILE_MEDIA_CLEANUP_RECOVERY_IMPLEMENTATION.md for the implementation and deployment boundary.
 Scope: Profile media in the private `usay-media` bucket only.
 Safety: no SQL has been applied to Supabase, no Edge Function has been deployed, and no Storage objects have been changed.
 
