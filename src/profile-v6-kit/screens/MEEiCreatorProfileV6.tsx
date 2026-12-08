@@ -59,6 +59,8 @@ type Props = {
     width: number,
   ) => React.ReactNode;
   identityActions?: React.ReactNode;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onLayout?: (event: any) => void;
   children?: React.ReactNode;
 };
 
@@ -95,11 +97,13 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   onWebsitePress,
   renderCoverVideo,
   identityActions,
+  onScroll,
+  onLayout,
   children,
 }) => {
   const insets = useSafeAreaInsets();
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
-  const safeMedia = media.filter(item => item && !item.unavailable && !!item.uri).slice(0, 4);
+  const safeMedia = media.filter(Boolean).slice(0, 4);
   const links = useMemo<SocialLinkItem[]>(() => {
     const fields = [
       { id: 'facebook', label: 'Facebook', value: facebook, iconName: 'logo-facebook' },
@@ -146,6 +150,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           { paddingBottom: Math.max(insets.bottom + 24, 32) },
         ]}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        onLayout={onLayout}
       >
         <View style={styles.heroSection}>
           {safeMedia.length > 0 ? (
@@ -163,7 +170,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
                   onPress={() => onMediaPress?.(item)}
                   style={styles.coverSlide}
                 >
-                  {item.type === 'video'
+                  {item.unavailable || !item.uri
+                    ? <View style={styles.coverFallback}><Ionicons name='alert-circle-outline' size={30} color={EspressoGoldTheme.colors.creamMuted} /></View>
+                    : item.type === 'video'
                     ? renderCoverVideo?.(item, activeCoverIndex === index, SCREEN_WIDTH) || (
                       <View style={styles.coverFallback}>
                         <Ionicons name="play-circle-outline" size={34} color={EspressoGoldTheme.colors.creamPrimary} />
