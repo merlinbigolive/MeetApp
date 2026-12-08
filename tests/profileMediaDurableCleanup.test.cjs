@@ -38,6 +38,8 @@ test('worker claim uses bounded batches, row locks, leases and reference checks'
   assert.match(migration, /interval '2 hours'/i);
   assert.match(migration, /interval '5 minutes'/i);
   assert.match(migration, /profile_media_path_is_referenced/i);
+  assert.match(migration, /state='pending', next_attempt_at=now\(\)\+interval '1 hour'/i);
+  assert.match(migration, /deletion will be retried after references are removed/i);
   assert.match(migration, /v_attempt\s*>=\s*8/i);
   assert.match(migration, /attempt_count < 8/i);
   assert.match(migration, /Worker lease expired after retry limit/i);
