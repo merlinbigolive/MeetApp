@@ -75,7 +75,17 @@ begin
   insert into public.follows (follower_id, followed_id, status)
   values (actor_id, target_user_id, result_status)
   on conflict (follower_id, followed_id)
-  do update set status = excluded.status, created_at = now();
+  do update
+    set status = case
+          when public.follows.status = 'accepted' then 'accepted'
+          else excluded.status
+        end,
+        created_at = case
+          when public.follows.status = excluded.status
+            or public.follows.status = 'accepted'
+            then public.follows.created_at
+          else now()
+        end;
 
   return result_status;
 end;
