@@ -5,6 +5,7 @@ These files are copied from the approved `merlinbigolive/PRODUCT` Profile v6 kit
 **Core presentation and the v6 edit shell are now wired into the active Profile screen.** `screens/MEEiCreatorProfileV6.tsx` is the prop-driven owner/visitor presentation. `components/MEEiEditProfileModalV6.tsx` supplies the v6-styled edit sheet and real avatar/cover media controls. Both use MEEi profile state and existing persistence/media handlers. This remains a partial visual port; do not call the full v6 kit complete until the remaining original content-section layout is compared and integrated.
 
 - Keep the v6 espresso/gold palette and spacing tokens unchanged.
+- Keep the real MEEi cover gallery capped at three items (positions 0–2) in the owner editor, visitor presentation, adapter and database constraints.
 - Keep the social icon row's 36px circular buttons, spacing, pressed feedback, and original icon sizing.
 - Keep the golden shimmer component's visual treatment unchanged, but only render a membership/subscription badge when MEEi has a server-authoritative entitlement and approved subscription configuration.
 - MEEi social data must come from the authenticated profile persistence layer, not the kit's demo profile. The active screen routes Edit Profile through App.tsx's existing session-guarded save flow and keeps the existing private-profile visibility checks.

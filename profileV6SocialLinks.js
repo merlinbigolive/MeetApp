@@ -6,6 +6,7 @@ const PROFILE_V6_SOCIAL_PLATFORMS = [
   { id: 'tiktok', label: 'TikTok', field: 'tiktok', iconName: 'logo-tiktok' },
   { id: 'x', label: 'X', field: 'x', iconName: 'logo-twitter' },
   { id: 'twitch', label: 'Twitch', field: 'twitch', iconName: 'logo-twitch' },
+  { id: 'website', label: 'Website', field: 'website', iconName: 'globe-outline' },
 ];
 
 function normalizeProfileV6Url(value) {
@@ -16,24 +17,23 @@ function normalizeProfileV6Url(value) {
 
 /**
  * Build the v6 kit's circular social-link items from the authenticated MEEi
- * profile model. Empty links are omitted; the caller must apply profile privacy
- * gating before passing a non-owner profile here.
+ * profile model. All eight icons remain visible; missing URLs are disabled.
+ * The caller must apply profile privacy gating before passing a non-owner profile here.
  */
 function buildProfileV6SocialLinks(profile) {
   if (!profile || typeof profile !== 'object') return [];
   return PROFILE_V6_SOCIAL_PLATFORMS
     .map(platform => {
       const url = normalizeProfileV6Url(profile[platform.field]);
-      return url ? {
+      return {
         id: platform.id,
         label: platform.label,
         handle: '',
         url,
         iconName: platform.iconName,
-        enabled: true,
-      } : null;
-    })
-    .filter(Boolean);
+        enabled: !!url,
+      };
+    });
 }
 
 function buildProfileV6Website(profile) {

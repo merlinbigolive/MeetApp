@@ -57,7 +57,7 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 
 ### Active MEEi integration
 - `MEEiCreatorProfileV6.tsx` is the active shared owner/visitor Profile presentation in `App.tsx`. It uses real MEEi profile fields and existing owner/visitor actions.
-- The v6 hero uses the real profile cover gallery (up to four media items), the real avatar, MEEi wordmark, original espresso/gold tokens, glass Edit Profile pill, and original Display Name typography (22px / 700 / 0.2 letter spacing).
+- The v6 hero uses the real profile cover gallery (up to three media items), the real avatar, MEEi wordmark, original espresso/gold tokens, glass Edit Profile pill, and original Display Name typography (22px / 700 / 0.2 letter spacing).
 - Real profile identity is mapped: display name, username, Public ID, occupation, bio, business details, and privacy state. Public ID is not an edit target; Change ID is owner-only.
 - The social row uses the seven MEEi platforms (Facebook, Instagram, Snapchat, YouTube, TikTok, X, Twitch) plus Website, using the v6 circular icon treatment. Visitor links remain behind the existing private-profile access check.
 - Fans/Following stats and the Posts/Videos tabs are rendered inside the v6 presentation using espresso/gold styling. Existing MEEi Posts/Reels and landscape Videos are passed through with their existing like/comment/media-viewer handlers.

@@ -34,6 +34,7 @@ function buildProfileV6ViewModel(input = {}) {
     tiktok: profile.tiktok,
     x: profile.x,
     twitch: profile.twitch,
+    website: profile.website,
   };
 
   return {
@@ -45,7 +46,7 @@ function buildProfileV6ViewModel(input = {}) {
     website: buildProfileV6Website({ website: profile.website }),
     avatarUri: availableMediaUri(media.avatar),
     coverMedia: Array.isArray(media.covers)
-      ? media.covers.filter(item => availableMediaUri(item)).slice(0, 4)
+      ? media.covers.filter(item => availableMediaUri(item)).slice(0, 3)
       : [],
     socialLinks: access.canViewSocialLinks === true
       ? buildProfileV6SocialLinks(socialProfile)

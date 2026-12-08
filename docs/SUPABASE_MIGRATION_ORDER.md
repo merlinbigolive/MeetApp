@@ -135,7 +135,7 @@ before any production application. The `usay-media` bucket remains capped at
 50 MB; this migration does not change upload limits.
 
 The similarly named `supabase_profile_media_four_slots_migration.sql` is a
-duplicate legacy variant retained in the repository. Use only the documented
+duplicate variant retained in the repository under its legacy filename. Use only the documented
 `supabase_profile_media_four_slot_gallery_migration.sql` in the staging
 runbook; do not apply both variants as separate rollout steps.
 

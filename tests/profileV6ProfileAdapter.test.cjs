@@ -26,7 +26,12 @@ test('maps only supplied MEEi profile data and keeps v6 demo sections empty', ()
   assert.equal(view.publicUserId, '586956');
   assert.equal(view.avatarUri, 'https://cdn.example/avatar.jpg');
   assert.equal(view.website, 'https://sonia.example');
-  assert.deepEqual(view.socialLinks.map(link => link.id), ['instagram']);
+  assert.deepEqual(view.socialLinks.map(link => link.id), [
+    'facebook', 'instagram', 'snapchat', 'youtube', 'tiktok', 'x', 'twitch', 'website',
+  ]);
+  assert.equal(view.socialLinks.find(link => link.id === 'instagram').enabled, true);
+  assert.equal(view.socialLinks.find(link => link.id === 'facebook').enabled, false);
+  assert.equal(view.socialLinks.find(link => link.id === 'website').enabled, true);
   assert.deepEqual(view.stats, { fans: 12, following: 8, posts: 3, videos: 2 });
   assert.deepEqual(view.posts, [{ id: 'p1' }]);
   assert.deepEqual(view.videos, [{ id: 'v1' }]);
@@ -65,7 +70,7 @@ test('only accepts explicit server-authoritative approved verification and activ
   assert.equal(view.subscriptionTier, 'VIP');
 });
 
-test('drops unavailable media and clamps gallery to four real cover items', () => {
+test('drops unavailable media and clamps gallery to three real cover items', () => {
   const view = buildProfileV6ViewModel({
     media: {
       avatar: { uri: 'https://cdn.example/avatar.jpg', unavailable: true },
@@ -80,5 +85,5 @@ test('drops unavailable media and clamps gallery to four real cover items', () =
     },
   });
   assert.equal(view.avatarUri, null);
-  assert.equal(view.coverMedia.length, 4);
+  assert.equal(view.coverMedia.length, 3);
 });
