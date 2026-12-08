@@ -50,7 +50,7 @@
 - **`SubscriptionTier`**: `'FREE' | 'VIP' | 'SVIP'`
 - **`PaidSubscriptionTier`**: `'VIP' | 'SVIP'`
 - **`AdminRole`**: `'MAIN_ADMIN' | 'COUNTRY_ADMIN'`
-- **`SocialPlatformId`**: `'instagram' | 'tiktok' | 'youtube' | 'facebook' | 'x' | 'email'`
+- **`SocialPlatformId`**: `'instagram' | 'tiktok' | 'youtube' | 'facebook' | 'x' | 'twitch'`
 - **`SubscriptionPlanConfig`**: Stores `tier`, `label`, `badgeLabel`, `enabled`, `price`, `currency`, `billingCycle` (`'monthly' | 'yearly'`), and `perks`.
 - **`AdminSubscriptionState`**: Stores `masterEnabled`, `plans` map (`VIP` and `SVIP`), and `auditNote`.
 - **`CreatorProfileData`**: Holds creator identity (`id`, `publicUserId`, `countryCode`, `name`, `handle`, `tagline`, `bio`, `verified`), membership state (`subscriptionTier`, `subscriptionExpiryLabel`), visual assets (`avatarUri`, `coverUri`, `scriptOverlayText`, `footerBrandText`), and content sections (`socialLinks`, `highlights`, `featuredVideo`, `latestPosts`, `favoriteItems`).
@@ -67,7 +67,7 @@ Orchestrates the full scrollable creator profile and manages state for:
 - Modals: `EditProfileModal`, `AdminSubscriptionPanelModal`, membership tier sheet, and social link preview modal.
 
 ### `src/components/SocialLinksRow.tsx`
-- Renders all **6 social links** (`Instagram`, `TikTok`, `YouTube`, `Facebook`, `X`, `Email`) as circular `36x36` buttons below the creator bio.
+- Renders all **6 social links** (`Instagram`, `TikTok`, `YouTube`, `Facebook`, `X`, `Twitch`) as circular `36x36` buttons below the creator bio.
 - Supports press scale feedback and opens a preview modal with **Open Link** and **Done** actions.
 
 ### `src/components/GoldenShineSubButton.tsx`
