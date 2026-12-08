@@ -22,7 +22,10 @@ The seven-position navigation is preserved. Live remains visible but is gated as
 - The reviewed shared profile component has no subscription CTA or entitlement prop, and the app-level profile code search found no wired subscription presentation. Creator subscription entitlement therefore remains unimplemented/unverified in this path; do not show a purchase action without an approved server-authoritative entitlement and purchase flow.
 - Profile follow/follower counts are fetched from the `follows` table using exact-count queries. Public-profile counts also use the `get_profile_follow_counts` RPC; its SQL definition, grants, and RLS behavior still need separate migration/security review.
 - Profile media is loaded from `profile_media` and signed URLs are created from the `usay-media` bucket. Verify that storage policies prevent cross-user writes/deletes and that signed URLs are only issued after the app's privacy/follow checks; Android tests are still required.
-- Media upload implementation currently enforces a 50 MB cap. Android device upload/playback tests are still required.
+- The live Profile screen uses a full-device-width, horizontally paged top media gallery. The client caps that gallery at four cover items; the repository-only database constraint migration is still staging-only.
+- The Profile Videos tab renders a 16:9 player row and the Create picker requests a 15-minute maximum for the Videos category. The reviewed selection path checks duration when metadata is supplied but does not validate that the selected video itself is landscape 16:9; portrait/square media can therefore enter the Videos category and be letterboxed in the 16:9 row. Add explicit aspect-ratio validation and test it before release.
+- The resumable uploader uses bounded 6 MiB TUS chunks for files above that threshold, but the caller does not pass its available byte-progress callback; the UI only displays a generic upload spinner. True transfer progress remains unimplemented.
+- Media upload implementation currently enforces a 50 MB cap. Android device upload/playback tests are still required; the requested 720p/100 MB and 1080p/200 MB limits remain blocked on Storage configuration, resumable-upload staging tests, and separate approval.
 - Do not claim the Profile is complete until the remaining profile requirements and device tests pass.
 
 ### Feed
