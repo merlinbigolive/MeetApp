@@ -33,6 +33,8 @@ import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/Crea
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
+import { CreatorProfileScreen } from './src/profile-v6-kit/original/screens/CreatorProfileScreen';
+import { INITIAL_CREATOR_PROFILE } from './src/profile-v6-kit/original/data/demoCreatorProfile';
 import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -2262,27 +2264,36 @@ export default function App() {
     return () => { void supabase!.removeChannel(channel); };
   }, [currentUserId, activeChat?.id, messageSoundEnabled]);
 
-  const saveProfile = async () => {
+  const saveProfile = async (kitProfile?: { name?: string; handle?: string; tagline?: string; bio?: string; socialLinks?: Array<{ id: string; url: string; enabled: boolean }> }) => {
     const client = supabase;
     if (!client || savingProfileLock.current) {
       if (!client) Alert.alert('Cloud not configured', 'Connect Supabase before saving profile changes.');
       return;
     }
-    const cleanName = name.trim();
-    const cleanUsername = username.trim().toLowerCase();
+    const socialValue = (id: string, fallback: string) => kitProfile?.socialLinks?.find(link => link.id === id)?.url ?? fallback;
+    const cleanName = (kitProfile?.name ?? name).trim();
+    const cleanUsername = (kitProfile?.handle ?? username).trim().toLowerCase();
     const cleanWebsite = website.trim();
     const cleanBusinessName = businessName.trim();
     const cleanBusinessCategory = businessCategory.trim();
+    const nextBio = kitProfile?.bio ?? bio;
+    const nextOccupation = kitProfile?.tagline ?? occupation;
+    const nextFacebook = socialValue('facebook', facebook);
+    const nextInstagram = socialValue('instagram', instagram);
+    const nextYoutube = socialValue('youtube', youtube);
+    const nextTiktok = socialValue('tiktok', tiktok);
+    const nextX = socialValue('x', x);
+    const nextTwitch = socialValue('twitch', twitch);
     const validationError = validateProfile({
       name: cleanName,
       username: cleanUsername,
-      bio,
+      bio: nextBio,
       accountType,
       businessName: cleanBusinessName,
       businessCategory: cleanBusinessCategory,
       businessDescription,
       website: cleanWebsite,
-      facebook: facebook.trim(), instagram: instagram.trim(), snapchat: snapchat.trim(), youtube: youtube.trim(), tiktok: tiktok.trim(), x: x.trim(), twitch: twitch.trim(),
+      facebook: nextFacebook.trim(), instagram: nextInstagram.trim(), snapchat: snapchat.trim(), youtube: nextYoutube.trim(), tiktok: nextTiktok.trim(), x: nextX.trim(), twitch: nextTwitch.trim(),
     });
     if (validationError) {
       Alert.alert(validationError.title, validationError.message);
@@ -2303,10 +2314,10 @@ export default function App() {
       const updatePayload = buildProfileUpdate({
         name: cleanName,
         username: cleanUsername,
-        bio,
+        bio: nextBio,
         website: cleanWebsite,
-        facebook, instagram, snapchat, youtube, tiktok, x, twitch,
-        occupation,
+        facebook: nextFacebook, instagram: nextInstagram, snapchat, youtube: nextYoutube, tiktok: nextTiktok, x: nextX, twitch: nextTwitch,
+        occupation: nextOccupation,
         accountType,
         businessName: cleanBusinessName,
         businessCategory: cleanBusinessCategory,
@@ -2338,7 +2349,16 @@ export default function App() {
         setProfileLoadAttempt(value => value + 1);
         throw new Error('Your profile was saved, but the active account changed before confirmation. Reload your profile to verify the saved details.');
       }
+      setName(cleanName);
       setUsername(cleanUsername);
+      setBio(nextBio);
+      setOccupation(nextOccupation);
+      setFacebook(nextFacebook);
+      setInstagram(nextInstagram);
+      setYoutube(nextYoutube);
+      setTiktok(nextTiktok);
+      setX(nextX);
+      setTwitch(nextTwitch);
       setHomeCountrySearch('');
       setEditing(false);
       showGoldToast('SAVED');
