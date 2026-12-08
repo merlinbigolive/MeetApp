@@ -341,7 +341,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           <>
             <View style={styles.sectionPad}>
               <View style={styles.twoColGrid}>
-                <View style={[styles.highlightEmptyCard, { width: TWO_COL_CARD_W * 2 + GRID_GAP }]}>
+                <View style={[styles.highlightEmptyCard, { width: TWO_COL_CARD_W }]}>
                   <LinearGradient colors={['rgba(45,36,29,0.92)', 'rgba(24,19,16,0.98)']} style={StyleSheet.absoluteFillObject} />
                   <Ionicons name="sparkles-outline" size={18} color={EspressoGoldTheme.colors.goldMid} />
                   <Text style={styles.highlightEmptyText}>No highlights yet</Text>
