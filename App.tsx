@@ -1707,6 +1707,15 @@ export default function App() {
       const accessToken = authData.session?.access_token;
       if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
       await uploadMediaObject(client, createMedia.uri, storagePath, mimeType, accessToken);
+
+      // Upload is asynchronous: never attach the uploaded object to a post if
+      // the authenticated account or active app profile changed while it ran.
+      const { data: postUploadAuth, error: postUploadSessionError } = await client.auth.getSession();
+      if (postUploadSessionError) throw postUploadSessionError;
+      if (postUploadAuth.session?.user.id !== userId || currentUserId !== userId) {
+        throw new Error('Your signed-in account changed during upload. The media was not published; please select it again.');
+      }
+
       const { error: postError } = await client.from('posts').insert({
         user_id: userId,
         post_type: createMedia.type === 'video' ? 'video' : 'photo',
