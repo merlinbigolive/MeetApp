@@ -32,6 +32,7 @@ import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/Crea
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
+import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
@@ -3777,18 +3778,30 @@ export default function App() {
           </Pressable>
         </Pressable>
       </Modal>
-      <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
-        <View style={s.modalShade}><ScrollView style={s.editSheet} contentContainerStyle={{paddingBottom:28}}>
-          <View style={s.modalTop}><Text style={s.sectionTitle}>Edit Profile</Text><Pressable onPress={() => setEditing(false)}><Ionicons name="close" size={24} color={C.text}/></Pressable></View>
-          <Text style={s.fieldLabel}>Account type</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip,accountType==='personal'&&s.activityActive]}><Text style={[s.activityText,accountType==='personal'&&{color:C.cyan}]}>Personal</Text></Pressable>
+      <MEEiEditProfileModalV6
+        visible={editing}
+        saving={savingProfile}
+        avatar={avatar}
+        covers={covers}
+        onClose={() => setEditing(false)}
+        onSave={() => { void saveProfile(); }}
+        onPickAvatar={() => { void chooseMedia('avatar'); }}
+        onPickCover={index => { void chooseMedia('cover', index); }}
+        onRemoveCover={index => Alert.alert('Remove cover media?', 'This cover will be removed from your profile.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Remove', style: 'destructive', onPress: () => { void removeMedia('cover', index); } },
+        ])}
+        onViewMedia={item => setViewer(item)}
+      >
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account type</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>
+            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
             <Pressable onPress={() => setAccountType('business')} style={[s.activityChip,accountType==='business'&&s.activityActive]}><Text style={[s.activityText,accountType==='business'&&{color:C.cyan}]}>Professional / Business</Text></Pressable>
           </View>
           {accountType === 'business' && <>
-            <Text style={s.hint}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
             {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Business description'} /></View>
+              <View key={label} style={[s.field, v6EditForm.field]}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={[s.input, v6EditForm.input]} multiline={label==='Business description'} /></View>
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
@@ -3820,9 +3833,9 @@ export default function App() {
           <Text style={s.hint}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
           <Text style={s.fieldLabel}>Activity status</Text>
           <View style={s.activityGrid}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip,activity===x&&s.activityActive]}><Text style={[s.activityText,activity===x&&{color:C.cyan}]}>{x}</Text></Pressable>)}</View>
-          <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }]} disabled={savingProfile} onPress={saveProfile}><Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save profile'}</Text></Pressable>
+
         </ScrollView></View>
-      </Modal>
+      </MEEiEditProfileModalV6>
       <Modal visible={coverExpanded} transparent animationType="fade" onRequestClose={()=>setCoverExpanded(false)}>
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
