@@ -2,6 +2,9 @@ name: Build MeetApp Standalone Preview APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/meei-profile-creator-center-studio-20261207
 
 permissions:
   contents: read
