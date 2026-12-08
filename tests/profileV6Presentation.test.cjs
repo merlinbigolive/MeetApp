@@ -134,3 +134,18 @@ test('visitor profile data is bound to the currently selected profile before ren
   assert.ok(app.includes('setOtherProfileLoadedForId(selectedProfile.id);'));
 });
 
+test('only the owner profile exposes the edit entry point and visitor profile has no owner ID callback', () => {
+  const ownerStart = app.indexOf('const Profile = () => (');
+  const visitorStart = app.indexOf('const OtherProfileScreen = () => {');
+  const feedStart = app.indexOf('const PublicFeedScreen = () => {', visitorStart);
+  assert.ok(ownerStart >= 0 && visitorStart > ownerStart && feedStart > visitorStart);
+  const ownerSource = app.slice(ownerStart, visitorStart);
+  const visitorSource = app.slice(visitorStart, feedStart);
+  assert.ok(ownerSource.includes('onChangePublicUserId={openPublicUserIdChange}'));
+  assert.ok(ownerSource.includes('isOwner'));
+  assert.ok(visitorSource.includes('<SharedProfileScreen'));
+  assert.ok(!visitorSource.includes('onChangePublicUserId='));
+  assert.ok(!visitorSource.includes('isOwner'));
+  assert.ok(screen.includes('onEdit={isOwner ? () => setEditing(true) : undefined}'));
+  assert.ok(screen.includes('isOwner && onChangePublicUserId && ('));
+});
