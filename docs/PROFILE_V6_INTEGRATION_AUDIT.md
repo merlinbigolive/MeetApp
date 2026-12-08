@@ -63,4 +63,4 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - A source comparison against `merlinbigolive/PRODUCT/CreatorProfileScreen.tsx` still found visual-parity work to do: the current prop-driven v6 presentation is a partial port and does not yet reproduce every original v6 content-section treatment. Complete the visual comparison and restore the original layout structure without restoring demo content, fake membership, local-only editing, or admin controls before calling Profile complete.
 - PR #42 remains Draft/open/unmerged. No APK was built, no Android device test was performed, and no production Supabase change was made.
 
-This document records the approved visual source and integration contract. It does not claim that the v6 screen has been integrated or that the Profile is complete.
+This document records the approved visual source and integration contract. The core v6 hero/identity/social presentation is connected to MEEi data, but the complete v6 layout and Profile feature verification are not yet complete.
