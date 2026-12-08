@@ -6,7 +6,6 @@ import {
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
-  Alert,
   StyleSheet,
   StatusBar,
   Text,
@@ -17,8 +16,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
 import { SocialLinksRow } from '../components/SocialLinksRow';
 import { SocialLinkItem } from '../types/creatorProfile';
-import { INITIAL_CREATOR_PROFILE } from '../original/data/demoCreatorProfile';
-import { GoldenShineSubButton } from '../components/GoldenShineSubButton';
 
 export type ProfileV6Media = {
   uri: string;
@@ -142,8 +139,6 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   children,
 }) => {
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
-  const [bagIds, setBagIds] = useState<string[]>([]);
-  const kitProfile = INITIAL_CREATOR_PROFILE;
   const scrollRef = useRef<ScrollView | null>(null);
   const postsSectionY = useRef(0);
   const safeMedia = media.filter(Boolean).slice(0, 3);
@@ -279,7 +274,6 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
         <View style={styles.identityBlock}>
           <View style={styles.nameRow}>
             <Text numberOfLines={1} style={styles.creatorName}>{displayName}</Text>
-            <GoldenShineSubButton tier="FREE" onPress={() => Alert.alert('Golden Shine Membership', 'Subscription plans and eligibility are managed by MEEi Admin.')} />
           </View>
 
           {!!publicUserId && (
@@ -345,29 +339,22 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           <>
             <View style={styles.sectionPad}>
               <View style={styles.twoColGrid}>
-                {kitProfile.highlights.map(card => (
-                  <Pressable key={card.id} onPress={() => Alert.alert(card.title, card.subtitle)} style={[styles.highlightCard, { width: TWO_COL_CARD_W }]}>
-                    <Image source={{ uri: card.imageUri }} style={styles.highlightBg} resizeMode="cover" />
-                    <LinearGradient colors={['rgba(18,14,12,0.12)', 'rgba(18,14,12,0.84)']} style={styles.cardScrim} />
-                    <View style={styles.highlightBadge}><Ionicons name={card.badgeIcon as any} size={13} color={EspressoGoldTheme.colors.creamPrimary} /></View>
-                    <Text numberOfLines={1} style={styles.highlightTitle}>{card.title}</Text>
-                    <Text numberOfLines={1} style={styles.highlightSub}>{card.subtitle}</Text>
-                  </Pressable>
-                ))}
+                <View style={[styles.highlightEmptyCard, { width: TWO_COL_CARD_W }]}>
+                  <LinearGradient colors={['rgba(45,36,29,0.92)', 'rgba(24,19,16,0.98)']} style={StyleSheet.absoluteFillObject} />
+                  <Ionicons name="sparkles-outline" size={18} color={EspressoGoldTheme.colors.goldMid} />
+                  <Text style={styles.highlightEmptyText}>No highlights yet</Text>
+                </View>
               </View>
             </View>
 
             <View style={styles.sectionPad}>
               <View style={styles.featuredCard}>
-                <Pressable onPress={() => Alert.alert('Featured Video', kitProfile.featuredVideo.videoUrl)} style={styles.featuredThumbWrap}>
-                  <Image source={{ uri: kitProfile.featuredVideo.thumbnailUri }} style={styles.featuredThumb} resizeMode="cover" />
-                  <View style={styles.playCircle}><Ionicons name="play" size={18} color={EspressoGoldTheme.colors.creamPrimary} /></View>
-                  <View style={styles.durationChip}><Text style={styles.durationChipText}>{kitProfile.featuredVideo.durationLabel}</Text></View>
-                </Pressable>
+                <View style={styles.featuredEmptyThumb}>
+                  <Ionicons name="play-circle-outline" size={32} color={EspressoGoldTheme.colors.creamMuted} />
+                </View>
                 <View style={styles.featuredBody}>
-                  <Text style={styles.featuredTag}>{kitProfile.featuredVideo.tag}</Text>
-                  <Text numberOfLines={2} style={styles.featuredTitle}>{kitProfile.featuredVideo.title}</Text>
-                  <Text numberOfLines={3} style={styles.featuredDesc}>{kitProfile.featuredVideo.description}</Text>
+                  <Text style={styles.featuredTag}>FEATURED VIDEO</Text>
+                  <Text style={styles.featuredTitle}>No featured video yet</Text>
                 </View>
               </View>
             </View>
@@ -392,7 +379,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             {latestPosts.length > 0 ? (
               <View style={styles.fourColRow}>
                 {latestPosts.slice(0, 4).map(post => (
-                  <Pressable key={post.id} onPress={() => onLatestPostPress?.(post.media)} style={[styles.postCard, { width: FOUR_COL_CARD_W }]}>
+                  <Pressable key={post.id} onPress={() => onLatestPostPress?.(post.media)} style={styles.postCard}>
                     {post.media.unavailable || !post.media.uri
                       ? <View style={styles.postMediaFallback}><Ionicons name="image-outline" size={18} color={EspressoGoldTheme.colors.creamMuted} /></View>
                       : post.media.type === 'image'
@@ -406,14 +393,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
                 ))}
               </View>
             ) : (
-              <View style={styles.fourColRow}>
-                {kitProfile.latestPosts.map(post => (
-                  <Pressable key={post.id} onPress={() => Alert.alert(post.title, post.category + ' · ' + post.readTime)} style={[styles.postCard, { width: FOUR_COL_CARD_W }]}>
-                    <Image source={{ uri: post.imageUri }} style={styles.postImg} resizeMode="cover" />
-                    <View style={styles.postFooter}><Text numberOfLines={2} style={styles.postTitle}>{post.title}</Text><View style={styles.miniArrow}><Ionicons name="arrow-forward" size={10} color={EspressoGoldTheme.colors.creamPrimary} /></View></View>
-                  </Pressable>
-                ))}
-              </View>
+              <Text style={styles.emptySectionText}>No posts yet</Text>
             )}
           </View>
         )}
@@ -421,20 +401,12 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
         {showPosts && (
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeading}>Shop My Favorites{bagIds.length > 0 ? ' (' + bagIds.length + ')' : ''}</Text>
-              <Pressable onPress={() => Alert.alert('Shop Favorites', 'Opening creator storefront.')} style={styles.viewAllRow}><Text style={styles.viewAllText}>View Shop</Text><Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} /></Pressable>
+              <Text style={styles.sectionHeading}>Shop My Favorites</Text>
             </View>
             <View style={styles.fourColRow}>
-              {kitProfile.favoriteItems.map(item => {
-                const inBag = bagIds.includes(item.id);
-                return <View key={item.id} style={[styles.shopCard, { width: FOUR_COL_CARD_W }]}>
-                  <Image source={{ uri: item.imageUri }} style={styles.shopImg} resizeMode="cover" />
-                  <View style={styles.shopFooter}>
-                    <View style={styles.shopMeta}><Text numberOfLines={1} style={styles.shopName}>{item.name}</Text><Text style={styles.shopPrice}>{item.currencySymbol}{item.price.toFixed(2)}</Text></View>
-                    <Pressable onPress={() => setBagIds(prev => inBag ? prev.filter(id => id !== item.id) : [...prev, item.id])} style={[styles.cartBtn, inBag && styles.cartBtnActive]}><Ionicons name={inBag ? 'checkmark' : 'cart-outline'} size={11} color={inBag ? '#1A1208' : EspressoGoldTheme.colors.creamPrimary} /></Pressable>
-                  </View>
-                </View>;
-              })}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.emptySectionText}>No favorites yet</Text>
+              </View>
             </View>
           </View>
         )}
