@@ -81,7 +81,7 @@ export const GoldenShineSubButton: React.FC<GoldenShineSubButtonProps> = ({
 
         <View style={styles.contentRow}>
           <Ionicons
-            name={tier === 'FREE' ? 'sparkles' : 'crown'}
+            name={tier === 'FREE' ? 'sparkles' : 'ribbon'}
             size={11}
             color="#261704"
           />
