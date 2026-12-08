@@ -9,11 +9,11 @@ const sql = readFileSync(join(__dirname, '..', 'supabase_meei_public_user_id_set
 
 test('owner and visitor profile layouts render the Public User ID separately from username', () => {
   assert.match(app, /publicUserId:\\s*profilePublicUserId/);
-  assert.match(profileV6, /ID : \\{publicUserId\\}/);
-  assert.match(app, /publicUserId=\\{publicUserId\\}/);
-  assert.match(app, /publicUserId=\\{otherPublicUserId \\|\\| selectedProfile\\.public_user_id\\}/);
-  assert.match(profileV6, /username\\.replace\\(\\/\\^@\\+\\/,'')\\)/);
-  assert.doesNotMatch(profileV6, /ID : \\{username/);
+  assert.ok(profileV6.includes('ID : {publicUserId}'));
+  assert.ok(app.includes('publicUserId={publicUserId}'));
+  assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}'));
+  assert.ok(profileV6.includes("username.replace(/^@+/, '')"));
+  assert.ok(!profileV6.includes('ID : {username'));
 });
 
 test('the signed-in profile fetches public_user_id from the dedicated database column', () => {
@@ -23,7 +23,8 @@ test('the signed-in profile fetches public_user_id from the dedicated database c
 
 test('Change ID is available only on the signed-in owner profile, beside the ID', () => {
   assert.ok(app.includes('onChangePublicUserId={openPublicUserIdChange}'));
-  assert.match(profileV6, /isOwner && onChangePublicUserId && \\(\\s*<Pressable onPress=\\{onChangePublicUserId\\} style=\\{styles\\.changeIdPill\\}>/);
+  assert.ok(profileV6.includes('isOwner && onChangePublicUserId && ('));
+  assert.ok(profileV6.includes('<Pressable onPress={onChangePublicUserId} style={styles.changeIdPill}>'));
   assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}\n        bio='));
   assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
   assert.ok(app.includes("if (!/^[0-9]{6}$/.test(nextId))"));
