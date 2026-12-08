@@ -39,6 +39,8 @@ test('worker claim uses bounded batches, row locks, leases and reference checks'
   assert.match(migration, /interval '5 minutes'/i);
   assert.match(migration, /profile_media_path_is_referenced/i);
   assert.match(migration, /v_attempt\s*>=\s*8/i);
+  assert.match(migration, /attempt_count < 8/i);
+  assert.match(migration, /Worker lease expired after retry limit/i);
   assert.match(worker, /x-meei-worker-secret/i);
   assert.match(worker, /from\(BUCKET\)\.remove\(\[path\]\)/i);
   assert.match(worker, /validPath\(/i);
