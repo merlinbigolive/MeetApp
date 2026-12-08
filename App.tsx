@@ -1070,10 +1070,11 @@ export default function App() {
           return { status: result.status, row, media: result.media as Media };
         }));
         if (!active || hydrated.some(item => item.status !== 'resolved')) return;
-        setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
-        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
-        setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
-        if (hydrated.some(item => item.media.unavailable)) {
+        const validHydrated = hydrated as Array<{ status: 'resolved'; row: CloudMediaRow; media: Media }>;
+        setAvatar(validHydrated.find(item => item.row.kind === 'avatar')?.media || null);
+        setCovers(validHydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
+        setPosts(validHydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
+        if (validHydrated.some(item => item.media.unavailable)) {
           Alert.alert('Some profile media unavailable', 'Your profile details loaded, but one or more photos or videos could not be opened. Your saved items are still listed so you can manage them or try again later.');
         }
         if (active) setProfileLoadStatus('ready');
