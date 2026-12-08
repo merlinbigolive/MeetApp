@@ -8,7 +8,7 @@ const profileV6 = readFileSync(join(__dirname, '..', 'src', 'profile-v6-kit', 's
 const sql = readFileSync(join(__dirname, '..', 'supabase_meei_public_user_id_setup.sql'), 'utf8');
 
 test('owner and visitor profile layouts render the Public User ID separately from username', () => {
-  assert.match(app, /publicUserId:\\s*profilePublicUserId/);
+  assert.ok(app.includes('publicUserId: profilePublicUserId'));
   assert.ok(profileV6.includes('ID : {publicUserId}'));
   assert.ok(app.includes('publicUserId={publicUserId}'));
   assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}'));
