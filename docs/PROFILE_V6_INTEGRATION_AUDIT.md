@@ -72,7 +72,7 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - The screen remains a partial visual port of the complete PRODUCT v6 kit. Remaining parity review includes original section spacing/empty card geometry, exact footer/hero styling, icon equivalence, and edit-sheet parity. Do not mark Profile complete until these are verified.
 
 ### Verification and safeguards
-- CI run `48059893148` (push) and run `48059882092` (PR) both passed all workflow steps on commit `60cc7010e932e02e019e8ed0f0aa340571f4dbf1`: generated lockfile/dependency install, Expo Doctor, TypeScript strict check, unit and PostgreSQL integration tests, Expo config validation, and Android bundle export. This export is not an APK build.
+- CI runs `48060587448` (push) and `48060577446` (PR) both passed all workflow steps on commit `40ca50c37917da6a5d83feecc9962a02217920c0`: generated lockfile/dependency install, Expo Doctor, TypeScript strict check, unit and PostgreSQL integration tests, Expo config validation, and Android bundle export. This export is not an APK build.
 - Regression tests cover social mapping, fail-closed profile adaptation, Public ID ownership/rendering, v6 presentation and Latest Posts mapping, and v6 edit modal media/save boundaries.
 - PR #42 remains Draft/open/unmerged. No APK was built and no Android device test was performed.
 - No production Supabase schema, policies, storage, grants, functions, secrets, migrations, or data were changed. No Chat kit files were changed.
