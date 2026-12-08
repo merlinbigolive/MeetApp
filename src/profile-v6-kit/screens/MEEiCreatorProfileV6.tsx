@@ -330,30 +330,36 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           </View>
         </View>
 
-        {showPosts && latestPosts.length > 0 && (
+        {showPosts && (
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Latest Posts</Text>
-              <Pressable onPress={onViewAllPosts} style={styles.viewAllRow} disabled={!onViewAllPosts}>
-                <Text style={styles.viewAllText}>View All</Text>
-                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
-              </Pressable>
-            </View>
-            <View style={styles.fourColRow}>
-              {latestPosts.slice(0, 4).map(post => (
-                <Pressable key={post.id} onPress={() => onLatestPostPress?.(post.media)} style={styles.postCard}>
-                  {post.media.unavailable || !post.media.uri
-                    ? <View style={styles.postMediaFallback}><Ionicons name="image-outline" size={18} color={EspressoGoldTheme.colors.creamMuted} /></View>
-                    : post.media.type === 'image'
-                      ? <Image source={{ uri: post.media.uri }} style={styles.postImg} resizeMode="cover" />
-                      : <View style={styles.postMediaFallback}><Ionicons name="play-circle-outline" size={24} color={EspressoGoldTheme.colors.creamPrimary} /></View>}
-                  <View style={styles.postFooter}>
-                    <Text numberOfLines={2} style={styles.postTitle}>{post.title?.trim() || (post.media.type === 'video' ? 'Video' : 'Photo')}</Text>
-                    <View style={styles.miniArrow}><Ionicons name="arrow-forward" size={10} color={EspressoGoldTheme.colors.creamPrimary} /></View>
-                  </View>
+              {latestPosts.length > 0 && (
+                <Pressable onPress={onViewAllPosts} style={styles.viewAllRow} disabled={!onViewAllPosts}>
+                  <Text style={styles.viewAllText}>View All</Text>
+                  <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
                 </Pressable>
-              ))}
+              )}
             </View>
+            {latestPosts.length > 0 ? (
+              <View style={styles.fourColRow}>
+                {latestPosts.slice(0, 4).map(post => (
+                  <Pressable key={post.id} onPress={() => onLatestPostPress?.(post.media)} style={styles.postCard}>
+                    {post.media.unavailable || !post.media.uri
+                      ? <View style={styles.postMediaFallback}><Ionicons name="image-outline" size={18} color={EspressoGoldTheme.colors.creamMuted} /></View>
+                      : post.media.type === 'image'
+                        ? <Image source={{ uri: post.media.uri }} style={styles.postImg} resizeMode="cover" />
+                        : <View style={styles.postMediaFallback}><Ionicons name="play-circle-outline" size={24} color={EspressoGoldTheme.colors.creamPrimary} /></View>}
+                    <View style={styles.postFooter}>
+                      <Text numberOfLines={2} style={styles.postTitle}>{post.title?.trim() || (post.media.type === 'video' ? 'Video' : 'Photo')}</Text>
+                      <View style={styles.miniArrow}><Ionicons name="arrow-forward" size={10} color={EspressoGoldTheme.colors.creamPrimary} /></View>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.emptySectionText}>No posts yet</Text>
+            )}
           </View>
         )}
 
@@ -443,6 +449,7 @@ const styles = StyleSheet.create({
   postMediaFallback: { width: '100%', height: 68, alignItems: 'center', justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated },
   postFooter: { padding: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 4 },
   postTitle: { flex: 1, fontSize: 8.5, lineHeight: 11, fontWeight: '600', color: EspressoGoldTheme.colors.creamPrimary },
+  emptySectionText: { fontSize: 11, color: EspressoGoldTheme.colors.creamMuted, paddingVertical: 14, textAlign: 'center' },
   miniArrow: { width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   postsSection: { marginTop: 20, paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 },
   postsHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
