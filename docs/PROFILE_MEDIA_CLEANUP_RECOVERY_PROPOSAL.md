@@ -74,3 +74,54 @@ The app currently issues 60-minute signed URLs for profile media. Removing an ob
 - No production database, RLS policy, bucket, Storage object, Edge Function, or schedule was changed.
 - No signed URL lifetime was changed.
 - No Profile UI or visual design was changed.
+
+## Additional recovery requirement: uploads never attached to metadata
+
+The cleanup outbox triggers above only see paths that were previously present in `public.profile_media`. They cannot discover a newly uploaded Storage object when the app crashes, loses its session, or fails before inserting/updating the metadata row. The current client-side `finally` cleanup is best-effort only and is not a durable recovery mechanism.
+
+### Proposed upload-intent lifecycle
+
+1. **Create intent before Storage upload**
+   - Before uploading bytes, the authenticated client calls a narrowly scoped server RPC to create an intent for the current `auth.uid()` and one allowed kind (`avatar`, `cover`, `post`).
+   - The RPC validates the caller, kind, extension/MIME allowlist, and upload constraints; it generates and returns a unique canonical path under that user's folder. Do not accept an arbitrary owner ID, bucket, or unrestricted path from the client.
+   - Store the intent in a private `private.profile_media_upload_intents` table with a unique path, owner ID, kind, state, creation time, and audit timestamps. No direct table privileges for `anon` or `authenticated`.
+   - The client uploads only to the exact returned path using the existing private bucket and owner-folder Storage policy. If intent creation fails, no Storage upload is attempted.
+
+2. **Attach intent atomically with metadata**
+   - A database trigger on `public.profile_media` INSERT or storage-path-changing UPDATE locks the matching intent row and validates exact owner, kind, path, and state.
+   - The trigger changes the intent from `pending` to `attached` in the same transaction as the metadata write. A failed/rolled-back metadata write must not leave a committed attached state.
+   - The client must not be able to mark an intent attached directly. The metadata trigger is the authority.
+   - Existing already-attached media rows are not retroactively required to have an intent. The migration must define a safe compatibility boundary for old clients and staged rollout before enforcing intent-backed writes for new uploads.
+
+3. **Race-safe stale-intent cleanup**
+   - The worker considers only `pending` intents older than a documented grace period. The grace period must exceed the maximum supported upload/metadata-attach window and be configurable through reviewed server configuration, not client input.
+   - Worker claim and metadata attachment must serialize on the same intent row lock. Claiming an expired pending intent atomically changes it to a non-attachable `deleting` state with a lease/claim token. The metadata trigger must reject attachment once the intent is `deleting` or terminal.
+   - If metadata attachment obtains the row lock first, the worker sees `attached` and must not delete. If the worker claims first, metadata attachment is rejected and the client must not publish the media; the worker can safely finish cleanup. This prevents a worker from deleting an object concurrently being attached.
+   - Before Storage deletion, the worker independently rechecks that no `profile_media` row references the path. If a reference exists, it must stop, record an integrity alert, and never delete that object.
+   - The worker deletes only from fixed bucket `usay-media`, using the exact owner/kind/path stored in the validated intent. Missing objects are success; transient failures retry with bounded backoff. A stale `deleting` lease is recoverable after worker interruption, with the next worker rechecking metadata before retrying.
+   - Keep intent records through bounded audit retention; do not delete the record immediately after object cleanup. Record terminal outcome and redacted path identifier.
+
+4. **Failure and account-switch behavior**
+   - Crash after intent creation but before upload: the stale intent eventually expires; deleting a nonexistent object is idempotent.
+   - Crash after upload but before metadata write: the pending intent remains and the worker removes the unattached object after the grace period.
+   - Metadata commit succeeds but client loses the response: the trigger has already marked the intent attached; the worker cannot mistake it for an orphan.
+   - Account switch during upload: the intent remains bound to the original authenticated owner and exact path. A new account cannot attach it. The worker handles stale unattached objects without relying on the old client session.
+   - Metadata update/delete cleanup jobs and upload-intent cleanup must share the same path-reference safety rule. A path referenced by any metadata row is never deleted.
+
+### Additional regression tests required
+
+- Intent RPC rejects anonymous callers, mismatched owner IDs, invalid kinds, invalid extensions/MIME, malformed paths, and arbitrary bucket names.
+- Intent creation occurs before Storage upload; no upload is attempted when intent creation fails.
+- Crash after intent creation but before upload is eventually cleaned idempotently.
+- Crash after successful upload but before metadata write is eventually cleaned.
+- Successful metadata insert/update atomically marks the matching intent attached.
+- Metadata transaction rollback does not commit the attached state.
+- Client cannot directly create, read, attach, alter, or delete intent rows or call privileged worker operations.
+- Concurrent metadata attachment and worker claim serialize correctly: exactly one outcome wins, and a referenced object is never deleted.
+- Account switch cannot attach an old account's intent under the new account.
+- Worker interruption during `deleting`, lease expiry, retry, duplicate invocation, missing object, and dead-letter handling are deterministic.
+- Existing metadata cleanup jobs and new intent cleanup cannot race to delete an object that remains referenced.
+- Legacy rows and staged client rollout remain compatible without opening a path-forgery or cross-owner write path.
+
+This upload-intent mechanism is a required design component, not an implementation authorization. It remains proposal-only until separately reviewed and explicitly approved.
+
