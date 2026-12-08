@@ -33,6 +33,21 @@ function isAllowedSocialUrl(value, domains) {
   }
 }
 
+function normalizeSafeWebsiteUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw || /[\\s\\\\]/.test(raw)) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:\\/\\//i.test(raw)) return null;
+  try {
+    const candidate = /^https?:\\/\\//i.test(raw) ? raw : `https://${raw}`;
+    const parsed = new URL(candidate);
+    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
+      || !parsed.hostname || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 function validateProfile(input) {
   if (!input.name || input.name.length > 40) {
     return { title: 'Check display name', message: 'Enter a display name between 1 and 40 characters.' };
@@ -72,4 +87,4 @@ function validateProfile(input) {
   return null;
 }
 
-module.exports = { validateProfile, isReservedUsername, isAllowedSocialUrl };
+module.exports = { validateProfile, isReservedUsername, isAllowedSocialUrl, normalizeSafeWebsiteUrl };
