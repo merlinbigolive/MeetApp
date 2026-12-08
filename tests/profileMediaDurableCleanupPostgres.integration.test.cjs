@@ -24,7 +24,7 @@ function asUser(id, statement, role='authenticated') {
 function asWorker(statement) {
   return `set role service_role; select set_config('request.jwt.claims','{"role":"service_role"}',false); ${statement};`;
 }
-function lastLine(output) { return output.trim().split(/\r?\n/).filter(Boolean).at(-1); }
+function lastLine(output) { return String(output?.stdout ?? output ?? '').trim().split(/\r?\n/).filter(Boolean).at(-1); }
 
 test('profile media intents, transactional cleanup queue and worker claims are enforced by PostgreSQL', {
   skip: !isLocal ? 'Requires the isolated local PostgreSQL service configured in CI.' : false,
