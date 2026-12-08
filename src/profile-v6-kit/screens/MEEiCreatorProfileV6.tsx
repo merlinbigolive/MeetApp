@@ -357,7 +357,6 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
                 <View style={styles.featuredBody}>
                   <Text style={styles.featuredTag}>FEATURED VIDEO</Text>
                   <Text style={styles.featuredTitle}>No featured video yet</Text>
-                  <Text style={styles.featuredDesc}> </Text>
                 </View>
               </View>
             </View>
@@ -405,10 +404,6 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           <View style={styles.sectionPad}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeading}>Shop My Favorites</Text>
-              <View style={styles.viewAllRow}>
-                <Text style={styles.viewAllText}>View Shop</Text>
-                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
-              </View>
             </View>
             <View style={styles.fourColRow}>
               <Text style={styles.emptySectionText}>No favorites yet</Text>
