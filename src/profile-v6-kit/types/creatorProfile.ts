@@ -20,12 +20,14 @@ export interface AdminSubscriptionState {
 }
 
 export type SocialPlatformId =
+  | 'facebook'
   | 'instagram'
-  | 'tiktok'
+  | 'snapchat'
   | 'youtube'
-  | 'pinterest'
+  | 'tiktok'
   | 'x'
-  | 'email';
+  | 'twitch'
+  | 'website';
 
 export interface SocialLinkItem {
   id: SocialPlatformId;
@@ -33,12 +35,14 @@ export interface SocialLinkItem {
   handle: string;
   url: string;
   iconName:
+    | 'logo-facebook'
     | 'logo-instagram'
-    | 'logo-tiktok'
+    | 'logo-snapchat'
     | 'logo-youtube'
-    | 'logo-pinterest'
+    | 'logo-tiktok'
     | 'logo-twitter'
-    | 'mail-outline';
+    | 'logo-twitch'
+    | 'globe-outline';
   enabled: boolean;
 }
 
