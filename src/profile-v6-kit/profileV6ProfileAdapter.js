@@ -1,4 +1,4 @@
-const { buildProfileV6SocialLinks, buildProfileV6Website } = require('../../../profileV6SocialLinks');
+const { buildProfileV6SocialLinks, buildProfileV6Website } = require('../../profileV6SocialLinks');
 
 function asText(value) {
   return typeof value === 'string' ? value.trim() : '';
