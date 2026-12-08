@@ -13,6 +13,8 @@ test('v6 edit sheet uses real MEEi profile media and existing save handlers', ()
   assert.ok(app.includes('avatar={avatar}'));
   assert.ok(app.includes('covers={covers}'));
   assert.ok(app.includes('onSave={() => { void saveProfile(); }}'));
+  assert.ok(app.includes('style={v6EditForm.input}'));
+  assert.ok(!app.includes('style={[s.input, v6EditForm.input]}'));
   assert.ok(app.includes("onPickAvatar={() => { void chooseMedia('avatar'); }}"));
   assert.ok(app.includes("onPickCover={index => { void chooseMedia('cover', index); }}"));
   assert.ok(app.includes("void removeMedia('cover', index)"));
