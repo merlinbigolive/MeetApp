@@ -4,8 +4,8 @@
 begin;
 
 create schema if not exists meei_private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
+revoke all on schema meei_private from public, anon, authenticated;
+grant usage on schema meei_private to service_role;
 
 create table if not exists meei_private.profile_media_upload_intents (
   id uuid primary key default gen_random_uuid(),
