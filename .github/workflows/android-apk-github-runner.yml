@@ -6,10 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Git branch or tag to build"
+        description: "Choose the exact branch to build"
         required: true
-        default: "feat/meei-dark-espresso-choreography-v2-20261205"
-        type: string
+        default: "feature/meei-profile-creator-center-studio-20261207"
+        type: choice
+        options:
+          - feature/meei-profile-creator-center-studio-20261207
+          - main
 
 permissions:
   contents: read
