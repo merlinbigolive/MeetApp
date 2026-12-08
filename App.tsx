@@ -21,6 +21,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { supabase } from './supabase';
 import { isAllowedSocialUrl, validateProfile } from './profileValidation';
 import { getProfileContentByTab } from './profileContent';
+import { isLandscapeSixteenByNine } from './profileVideoAspectRatio';
 import { selectActiveVideo } from './videoPlayback';
 import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
 import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, getAcceptedFollowedUserIds, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
@@ -1676,6 +1677,10 @@ export default function App() {
     const asset = result.assets[0];
     const type = asset.type === 'video' ? 'video' : 'image';
     const maxDurationMs = createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000;
+    if (createCategory === 'videos' && type === 'video' && !isLandscapeSixteenByNine(asset.width, asset.height)) {
+      Alert.alert('Landscape video required', 'Videos must use a landscape 16:9 format. Please choose a horizontal video.');
+      return;
+    }
     if (type === 'video' && typeof asset.duration === 'number' && asset.duration > maxDurationMs) {
       Alert.alert('Video too long', createCategory === 'videos'
         ? 'Videos can be up to 15 minutes long.'
