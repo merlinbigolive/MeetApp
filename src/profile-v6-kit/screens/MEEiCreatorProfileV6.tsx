@@ -7,12 +7,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  StatusBar,
   Text,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
 import { SocialLinksRow } from '../components/SocialLinksRow';
 import { SocialLinkItem } from '../types/creatorProfile';
@@ -101,7 +101,6 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   onLayout,
   children,
 }) => {
-  const insets = useSafeAreaInsets();
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
   const safeMedia = media.filter(Boolean).slice(0, 4);
   const links = useMemo<SocialLinkItem[]>(() => {
@@ -149,7 +148,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
       <ScrollView
         contentContainerStyle={[
           styles.scrollContainer,
-          { paddingBottom: Math.max(insets.bottom + 24, 32) },
+          { paddingBottom: 32 },
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -200,7 +199,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             style={styles.coverGradient}
           />
 
-          <View style={[styles.heroTopBar, { paddingTop: Math.max(insets.top + 8, 16) }]}>
+          <View style={[styles.heroTopBar, { paddingTop: Math.max((StatusBar.currentHeight || 0) + 8, 16) }]}>
             <View style={styles.scriptBlock} />
             {isOwner && (
               <Pressable
