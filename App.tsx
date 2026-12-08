@@ -1124,14 +1124,15 @@ export default function App() {
           return { status: result.status, row, media: media as Media };
         }));
         if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+        const validHydrated = hydrated as Array<{ status: 'resolved'; row: CloudMediaRow; media: Media }>;
 
         const { data: latestSession, error: latestSessionError } = await client.auth.getSession();
         if (latestSessionError) throw latestSessionError;
         if (!active || latestSession.session?.user.id !== currentUserId) return;
 
-        setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
-        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
-        setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
+        setAvatar(validHydrated.find(item => item.row.kind === 'avatar')?.media || null);
+        setCovers(validHydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
+        setPosts(validHydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
       } catch (error: any) {
         if (active) console.warn('[MEEi] Profile media signed URL refresh failed; keeping existing previews:', error?.message || error);
       }
