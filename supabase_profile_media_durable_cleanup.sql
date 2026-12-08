@@ -5,7 +5,6 @@ begin;
 
 create schema if not exists meei_private;
 revoke all on schema meei_private from public, anon, authenticated;
-grant usage on schema meei_private to service_role;
 
 create table if not exists meei_private.profile_media_upload_intents (
   id uuid primary key default gen_random_uuid(),
@@ -46,8 +45,6 @@ alter table meei_private.profile_media_upload_intents enable row level security;
 alter table meei_private.profile_media_cleanup_jobs enable row level security;
 revoke all on meei_private.profile_media_upload_intents, meei_private.profile_media_cleanup_jobs
   from public, anon, authenticated, service_role;
-grant select, insert, update, delete on meei_private.profile_media_upload_intents,
-  meei_private.profile_media_cleanup_jobs to service_role;
 
 create or replace function public.create_profile_media_upload_intent(
   p_kind text,

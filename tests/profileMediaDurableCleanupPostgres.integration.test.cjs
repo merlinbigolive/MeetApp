@@ -73,6 +73,7 @@ test('profile media intents, transactional cleanup queue and worker claims are e
 
     await assert.rejects(psql(asUser(A,`insert into public.profile_media(user_id,kind,position,storage_path,media_type) values ('${A}','cover',0,'${third}','image')`),{db}),/valid pending upload intent/i);
     await assert.rejects(psql(asUser(A,'select * from meei_private.profile_media_cleanup_jobs'),{db}),/permission denied for schema meei_private/i);
+    await assert.rejects(psql(asUser(A,'select * from meei_private.profile_media_cleanup_jobs','service_role'),{db}),/permission denied for schema meei_private/i);
   } finally {
     await psql('drop database if exists '+name,{db:databaseUrl});
   }
