@@ -1,0 +1,346 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Dimensions,
+  Image,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EspressoGoldTheme } from '../theme/espressoGoldTheme';
+import { SocialLinksRow } from '../components/SocialLinksRow';
+import { SocialLinkItem } from '../types/creatorProfile';
+
+export type ProfileV6Media = {
+  uri: string;
+  type: 'image' | 'video';
+  storagePath?: string;
+  unavailable?: boolean;
+  name?: string;
+};
+
+type Props = {
+  media: ProfileV6Media[];
+  avatar: ProfileV6Media | null;
+  displayName: string;
+  username: string;
+  publicUserId?: string | null;
+  bio?: string | null;
+  tagline?: string | null;
+  website?: string | null;
+  facebook?: string | null;
+  instagram?: string | null;
+  snapchat?: string | null;
+  youtube?: string | null;
+  tiktok?: string | null;
+  x?: string | null;
+  twitch?: string | null;
+  accountLabel?: string;
+  privateLabel?: string;
+  businessName?: string | null;
+  businessCategory?: string | null;
+  businessDescription?: string | null;
+  isOwner?: boolean;
+  onEdit?: () => void;
+  onChangePublicUserId?: () => void;
+  onAvatarPress?: (media: ProfileV6Media) => void;
+  onMediaPress?: (media: ProfileV6Media) => void;
+  onSocialPress?: (url: string, label: string) => void;
+  onWebsitePress?: () => void;
+  renderCoverVideo?: (
+    media: ProfileV6Media,
+    active: boolean,
+    width: number,
+  ) => React.ReactNode;
+  identityActions?: React.ReactNode;
+  children?: React.ReactNode;
+};
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const HORIZONTAL_PAD = 16;
+
+export const MEEiCreatorProfileV6: React.FC<Props> = ({
+  media,
+  avatar,
+  displayName,
+  username,
+  publicUserId,
+  bio,
+  tagline,
+  website,
+  facebook,
+  instagram,
+  snapchat,
+  youtube,
+  tiktok,
+  x,
+  twitch,
+  accountLabel,
+  privateLabel,
+  businessName,
+  businessCategory,
+  businessDescription,
+  isOwner = false,
+  onEdit,
+  onChangePublicUserId,
+  onAvatarPress,
+  onMediaPress,
+  onSocialPress,
+  onWebsitePress,
+  renderCoverVideo,
+  identityActions,
+  children,
+}) => {
+  const insets = useSafeAreaInsets();
+  const [activeCoverIndex, setActiveCoverIndex] = useState(0);
+  const safeMedia = media.filter(item => item && !item.unavailable && !!item.uri).slice(0, 4);
+  const links = useMemo<SocialLinkItem[]>(() => {
+    const fields = [
+      { id: 'facebook', label: 'Facebook', value: facebook, iconName: 'logo-facebook' },
+      { id: 'instagram', label: 'Instagram', value: instagram, iconName: 'logo-instagram' },
+      { id: 'snapchat', label: 'Snapchat', value: snapchat, iconName: 'logo-snapchat' },
+      { id: 'youtube', label: 'YouTube', value: youtube, iconName: 'logo-youtube' },
+      { id: 'tiktok', label: 'TikTok', value: tiktok, iconName: 'logo-tiktok' },
+      { id: 'x', label: 'X', value: x, iconName: 'logo-twitter' },
+      { id: 'twitch', label: 'Twitch', value: twitch, iconName: 'logo-twitch' },
+    ] as const;
+    const social = fields.flatMap(item => {
+      const url = typeof item.value === 'string' ? item.value.trim() : '';
+      return url ? [{
+        id: item.id,
+        label: item.label,
+        handle: '',
+        url: /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `https://${url}`,
+        iconName: item.iconName,
+        enabled: true,
+      }] : [];
+    });
+    const site = typeof website === 'string' ? website.trim() : '';
+    if (site) social.push({
+      id: 'website',
+      label: 'Website',
+      handle: '',
+      url: /^[a-z][a-z0-9+.-]*:\/\//i.test(site) ? site : `https://${site}`,
+      iconName: 'globe-outline',
+      enabled: true,
+    });
+    return social as SocialLinkItem[];
+  }, [facebook, instagram, snapchat, youtube, tiktok, x, twitch, website]);
+
+  const onCoverScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.round(event.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+    setActiveCoverIndex(Math.max(0, Math.min(next, safeMedia.length - 1)));
+  };
+
+  return (
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContainer,
+          { paddingBottom: Math.max(insets.bottom + 24, 32) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroSection}>
+          {safeMedia.length > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              nestedScrollEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={onCoverScroll}
+              style={styles.coverPager}
+            >
+              {safeMedia.map((item, index) => (
+                <Pressable
+                  key={item.storagePath || item.uri}
+                  onPress={() => onMediaPress?.(item)}
+                  style={styles.coverSlide}
+                >
+                  {item.type === 'video'
+                    ? renderCoverVideo?.(item, activeCoverIndex === index, SCREEN_WIDTH) || (
+                      <View style={styles.coverFallback}>
+                        <Ionicons name="play-circle-outline" size={34} color={EspressoGoldTheme.colors.creamPrimary} />
+                      </View>
+                    )
+                    : <Image source={{ uri: item.uri }} style={styles.coverImage} resizeMode="cover" />}
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.coverEmpty}>
+              <Ionicons name="image-outline" size={30} color={EspressoGoldTheme.colors.creamMuted} />
+            </View>
+          )}
+
+          <LinearGradient
+            pointerEvents="none"
+            colors={[
+              'rgba(23,19,17,0.12)',
+              'rgba(23,19,17,0.45)',
+              EspressoGoldTheme.colors.canvasBase,
+            ]}
+            style={styles.coverGradient}
+          />
+
+          <View style={[styles.heroTopBar, { paddingTop: Math.max(insets.top + 8, 16) }]}>
+            <View style={styles.scriptBlock} />
+            {isOwner && (
+              <Pressable
+                onPress={onEdit}
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+                style={({ pressed }) => [styles.editPill, pressed && styles.pressedOpacity]}
+              >
+                <Ionicons name="create-outline" size={13} color={EspressoGoldTheme.colors.creamPrimary} />
+                <Text style={styles.editPillText}>Edit Profile</Text>
+              </Pressable>
+            )}
+          </View>
+
+          <View style={styles.avatarAnchor}>
+            <Pressable
+              onPress={() => avatar && onAvatarPress?.(avatar)}
+              disabled={!avatar || avatar.unavailable}
+              accessibilityRole="button"
+              accessibilityLabel="Profile photo"
+              style={styles.avatarRing}
+            >
+              {avatar && !avatar.unavailable && avatar.uri
+                ? <Image source={{ uri: avatar.uri }} style={styles.avatarImage} />
+                : <View style={styles.avatarEmpty}><Ionicons name="person" size={30} color={EspressoGoldTheme.colors.creamMuted} /></View>}
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.identityBlock}>
+          <View style={styles.nameRow}>
+            <Text numberOfLines={1} style={styles.creatorName}>{displayName}</Text>
+          </View>
+
+          {!!publicUserId && (
+            <View style={styles.publicIdRow}>
+              <Text style={styles.publicIdText}>ID : {publicUserId}</Text>
+              {isOwner && onChangePublicUserId && (
+                <Pressable onPress={onChangePublicUserId} style={styles.changeIdPill}>
+                  <Text style={styles.changeIdText}>Change ID</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {!!username && <Text style={styles.taglineText}>@{username.replace(/^@+/, '')}</Text>}
+          {!!tagline && <Text style={styles.taglineText}>{tagline}</Text>}
+          {!!bio && <Text style={styles.bioText}>{bio}</Text>}
+
+          {!!privateLabel && (
+            <View style={styles.infoTag}>
+              <Ionicons name="lock-closed-outline" size={13} color={EspressoGoldTheme.colors.goldMid} />
+              <Text style={styles.infoTagText}>{privateLabel}</Text>
+            </View>
+          )}
+          {!!accountLabel && (
+            <View style={styles.infoTag}>
+              <Ionicons name="briefcase-outline" size={13} color={EspressoGoldTheme.colors.goldMid} />
+              <Text style={styles.infoTagText}>{accountLabel}</Text>
+            </View>
+          )}
+          {!!businessName && (
+            <View style={styles.businessInfo}>
+              <Text style={styles.businessName}>{businessName}</Text>
+              {!!businessCategory && <Text style={styles.businessMeta}>{businessCategory}</Text>}
+              {!!businessDescription && <Text style={styles.businessDescription}>{businessDescription}</Text>}
+            </View>
+          )}
+
+          <SocialLinksRow
+            links={links}
+            onSelectLink={item => {
+              if (item.id === 'website') onWebsitePress?.();
+              else onSocialPress?.(item.url, item.label);
+            }}
+          />
+          {identityActions}
+        </View>
+
+        {children}
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: EspressoGoldTheme.colors.canvasBase },
+  scrollContainer: { flexGrow: 1 },
+  heroSection: { width: '100%', height: 252, position: 'relative', overflow: 'hidden' },
+  coverPager: { width: '100%', height: 220 },
+  coverSlide: { width: SCREEN_WIDTH, height: 220, overflow: 'hidden' },
+  coverImage: { width: '100%', height: 220 },
+  coverFallback: {
+    width: SCREEN_WIDTH, height: 220, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: EspressoGoldTheme.colors.cardSurface,
+  },
+  coverEmpty: {
+    width: '100%', height: 220, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: EspressoGoldTheme.colors.cardSurface,
+  },
+  coverGradient: { position: 'absolute', left: 0, right: 0, top: 0, height: 222 },
+  heroTopBar: {
+    position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: HORIZONTAL_PAD,
+    flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between',
+  },
+  scriptBlock: { marginTop: 4, minWidth: 1, minHeight: 1 },
+  editPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6,
+    borderRadius: EspressoGoldTheme.radii.pill, backgroundColor: EspressoGoldTheme.colors.glassPill,
+    borderWidth: 1, borderColor: EspressoGoldTheme.colors.glassPillBorder,
+  },
+  editPillText: { fontSize: 11, fontWeight: '600', color: EspressoGoldTheme.colors.creamPrimary },
+  pressedOpacity: { opacity: 0.85 },
+  avatarAnchor: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
+  avatarRing: {
+    width: 78, height: 78, borderRadius: 39, padding: 2.5,
+    backgroundColor: EspressoGoldTheme.colors.canvasBase,
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+  },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 37 },
+  avatarEmpty: {
+    width: '100%', height: '100%', borderRadius: 37, alignItems: 'center',
+    justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurface,
+  },
+  identityBlock: { alignItems: 'center', paddingHorizontal: 20, marginTop: 10 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
+  creatorName: {
+    fontSize: 22, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary, letterSpacing: 0.2,
+  },
+  publicIdRow: { marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  publicIdText: { fontSize: 13, fontWeight: '800', color: EspressoGoldTheme.colors.goldLight, letterSpacing: 0.35 },
+  changeIdPill: {
+    paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1,
+    borderColor: EspressoGoldTheme.colors.goldMid,
+  },
+  changeIdText: { color: EspressoGoldTheme.colors.goldLight, fontSize: 11, fontWeight: '800' },
+  taglineText: {
+    marginTop: 5, fontSize: 9.5, fontWeight: '600', letterSpacing: 1.5,
+    color: EspressoGoldTheme.colors.creamMuted, textAlign: 'center',
+  },
+  bioText: {
+    marginTop: 8, fontSize: 12, lineHeight: 17, color: EspressoGoldTheme.colors.creamSecondary,
+    textAlign: 'center', maxWidth: 320,
+  },
+  infoTag: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7, paddingHorizontal: 9,
+    paddingVertical: 5, borderRadius: 999, backgroundColor: EspressoGoldTheme.colors.cardSurface,
+  },
+  infoTagText: { fontSize: 10, fontWeight: '600', color: EspressoGoldTheme.colors.creamSecondary },
+  businessInfo: { marginTop: 8, alignItems: 'center', gap: 3 },
+  businessName: { fontSize: 13, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
+  businessMeta: { fontSize: 10, color: EspressoGoldTheme.colors.creamMuted },
+  businessDescription: { fontSize: 11, lineHeight: 15, color: EspressoGoldTheme.colors.creamSecondary, textAlign: 'center' },
+});
