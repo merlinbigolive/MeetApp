@@ -51,3 +51,13 @@ test('v6 Latest Posts cards use real MEEi post media and preserve the original f
   assert.ok(app.includes('latestPosts={loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}'));
   assert.ok(app.includes("onViewAllPosts={() => setProfileContentTab('posts')}"));
 });
+
+
+test('v6 hero script and footer treatments retain the full MEEi brand without demo copy', () => {
+  assert.ok(screen.includes('<Text style={styles.scriptText}>MEEi</Text>'));
+  assert.ok(screen.includes('<Text style={styles.footerBrandText}>MEEi</Text>'));
+  assert.ok(screen.includes('Privacy   |   Terms   |   Contact'));
+  assert.ok(screen.includes('styles.footerBlock'));
+  assert.ok(!screen.includes('scriptOverlayText'));
+  assert.ok(!screen.includes('footerBrandText}'));
+});
