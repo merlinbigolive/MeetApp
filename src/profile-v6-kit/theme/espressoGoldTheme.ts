@@ -37,34 +37,3 @@ export const EspressoGoldTheme = {
     xl: 24,
   },
 } as const;
-
-export const COVER_PRESETS = [
-  {
-    id: 'santorini',
-    label: 'Santorini Sunlit',
-    uri: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1080&q=85',
-  },
-  {
-    id: 'amalfi',
-    label: 'Amalfi Coast',
-    uri: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1080&q=85',
-  },
-  {
-    id: 'paris',
-    label: 'Golden Terrace',
-    uri: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1080&q=85',
-  },
-];
-
-export const AVATAR_PRESETS = [
-  {
-    id: 'maya-1',
-    label: 'Studio Portrait',
-    uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=512&q=85',
-  },
-  {
-    id: 'maya-2',
-    label: 'Coast Editorial',
-    uri: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=512&q=85',
-  },
-];
