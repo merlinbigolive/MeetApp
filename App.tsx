@@ -888,6 +888,7 @@ export default function App() {
   const [otherLikesCount, setOtherLikesCount] = useState(0);
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
   const [otherProfileLoadedForId, setOtherProfileLoadedForId] = useState<string | null>(null);
+  const [otherProfileDetails, setOtherProfileDetails] = useState<PublicProfile | null>(null);
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
@@ -1456,13 +1457,14 @@ export default function App() {
     let active = true;
     const loadOtherProfile = async () => {
       setOtherProfileLoadedForId(null);
+      setOtherProfileDetails(null);
       setLoadingOtherProfile(true);
       setOtherPublicUserId(null);
       setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
       const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
-      const identityColumns = canViewProfileSocialLinks(!!selectedProfile.is_private, !isPrivateLocked)
-        ? 'public_user_id, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url'
-        : 'public_user_id';
+      const identityColumns = isPrivateLocked
+        ? 'public_user_id'
+        : 'public_user_id, bio, profession_category, website_url, account_type, business_name, business_category, business_description, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url';
       const socialIdentityResult = await supabase!.from('profiles').select(identityColumns).eq('id', selectedProfile.id).maybeSingle();
       let identityRow: any = socialIdentityResult.data;
       let identityError: any = socialIdentityResult.error;
@@ -1475,6 +1477,7 @@ export default function App() {
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
       else {
         setOtherPublicUserId(identityRow?.public_user_id || null);
+        if (!isPrivateLocked && identityRow) setOtherProfileDetails({ ...selectedProfile, ...identityRow });
         if (canViewProfileSocialLinks(!!selectedProfile.is_private, !isPrivateLocked)) {
           setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '', tiktok: identityRow?.tiktok_url || '', x: identityRow?.x_url || '', twitch: identityRow?.twitch_url || '' });
         }
@@ -3118,6 +3121,7 @@ export default function App() {
     const pending = pendingFollowIds.includes(selectedProfile.id);
     const busy = followBusyIds.includes(selectedProfile.id);
     const otherProfileReady = otherProfileLoadedForId === selectedProfile.id;
+    const visitorDetails = otherProfileDetails?.id === selectedProfile.id ? otherProfileDetails : selectedProfile;
     const openOtherWebsite = () => {
       const raw = selectedProfile.website_url || '';
       if (!raw) return;
@@ -3132,16 +3136,16 @@ export default function App() {
         username={selectedProfile.username}
         publicUserId={otherProfileReady ? (otherPublicUserId || selectedProfile.public_user_id) : selectedProfile.public_user_id}
         tagline={selectedProfile.profession_category}
-        bio={selectedProfile.bio}
-        website={selectedProfile.website_url}
+        bio={visitorDetails.bio}
+        website={visitorDetails.website_url}
         facebook={otherProfileReady ? otherSocialLinks.facebook : ''} instagram={otherProfileReady ? otherSocialLinks.instagram : ''} snapchat={otherProfileReady ? otherSocialLinks.snapchat : ''} youtube={otherProfileReady ? otherSocialLinks.youtube : ''} tiktok={otherProfileReady ? otherSocialLinks.tiktok : ''} x={otherProfileReady ? otherSocialLinks.x : ''} twitch={otherProfileReady ? otherSocialLinks.twitch : ''}
         onSocialPress={openSocialLink}
         onWebsitePress={openOtherWebsite}
-        accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
+        accountLabel={visitorDetails.account_type === 'business' ? 'Professional Business Account' : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
-        businessName={selectedProfile.business_name}
-        businessCategory={selectedProfile.business_category}
-        businessDescription={selectedProfile.business_description}
+        businessName={visitorDetails.business_name}
+        businessCategory={visitorDetails.business_category}
+        businessDescription={visitorDetails.business_description}
         onScroll={handleProfileScroll}
         statsFollowing={otherProfileReady ? otherFollowingCount : 0}
         statsFans={otherProfileReady ? otherFollowerCount : 0}
