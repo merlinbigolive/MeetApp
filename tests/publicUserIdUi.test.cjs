@@ -4,14 +4,15 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
+const profileV6 = readFileSync(join(__dirname, '..', 'src', 'profile-v6-kit', 'screens', 'MEEiCreatorProfileV6.tsx'), 'utf8');
 const sql = readFileSync(join(__dirname, '..', 'supabase_meei_public_user_id_setup.sql'), 'utf8');
 
 test('owner and visitor profile layouts render the Public User ID separately from username', () => {
   assert.match(app, /publicUserId:\s*profilePublicUserId/);
-  assert.match(app, /ID : \{profilePublicUserId\}/);
+  assert.match(profileV6, /ID : \{publicUserId\}/);
   assert.match(app, /publicUserId=\{publicUserId\}/);
   assert.match(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}/);
-  assert.ok(app.includes("profileUsername.replace(/[@#]/g, '')"));
+  assert.ok(profileV6.includes("username.replace(/^@+/, '')"));
   assert.doesNotMatch(app, /ID : \{profileUsername/);
 });
 
@@ -22,8 +23,10 @@ test('the signed-in profile fetches public_user_id from the dedicated database c
 
 test('Change ID is available only on the signed-in owner profile, beside the ID', () => {
   assert.ok(app.includes('onChangePublicUserId={openPublicUserIdChange}'));
-  assert.ok(app.includes('!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId}'));
-  assert.ok(app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}\n        bio='));
+  assert.ok(profileV6.includes('{isOwner && onChangePublicUserId && ('));
+  assert.ok(app.includes('isOwner'));
+  assert.ok(app.includes('onChangePublicUserId={openPublicUserIdChange}'));
+  assert.match(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}\s+tagline=/);
   assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
   assert.ok(app.includes("if (!/^[0-9]{6}$/.test(nextId))"));
   assert.ok(app.includes("value.replace(/[^0-9]/g, '').slice(0, 6)"));
