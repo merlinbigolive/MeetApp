@@ -33,6 +33,7 @@ import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/Crea
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
+import { CreatorProfileScreen } from './src/profile-v6-kit/original/screens/CreatorProfileScreen';
 import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -3065,76 +3066,7 @@ export default function App() {
   const ownProfileContent = getProfileContentByTab(ownPublishedPosts);
   const otherProfileContent = getProfileContentByTab(otherPublishedPosts);
 
-  const Profile = () => (
-    <SharedProfileScreen
-      media={covers}
-      avatar={avatar}
-      displayName={name}
-      username={username}
-      publicUserId={publicUserId}
-      onChangePublicUserId={openPublicUserIdChange}
-      tagline={occupation}
-      isOwner
-      bio={bio}
-      website={website}
-      facebook={facebook} instagram={instagram} snapchat={snapchat} youtube={youtube} tiktok={tiktok} x={x} twitch={twitch}
-      onSocialPress={openSocialLink}
-      onWebsitePress={openWebsite}
-      accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
-      businessName={accountType === 'business' ? businessName : undefined}
-      businessCategory={businessCategory}
-      businessDescription={businessDescription}
-      onScroll={handleProfileScroll}
-      statsFollowing={followingCount}
-      statsFans={followerCount}
-      postsCount={ownProfileContent.posts.length}
-      videosCount={ownProfileContent.videos.length}
-      selectedTab={profileContentTab}
-      onSelectTab={setProfileContentTab}
-      latestPosts={ownProfileContent.posts}
-       onLatestPostPress={item => setViewer(item)}
-       onViewAllPosts={() => setProfileContentTab('posts')}
-       postsContent={ownProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
-      videosContent={ownProfileContent.videos.length ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>Your landscape videos will appear here.</Text>}
-      identityActions={<>        <View style={s.actions}>
-          {isOwnProfile ? <>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
-          </> : <>
-            <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
-          </>}
-        </View>
-        </>}
-    >
-      <View style={s.profileBody}>
-        {!!followRequests.length && <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
-          {followRequests.map(request => <View key={request.follower_id} style={s.personRow}>
-            <View style={s.personDetails}><Text style={s.personName}>{request.display_name}</Text><Text style={s.personUsername}>{request.username.replace(/[@#]/g, '')}</Text></View>
-            <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, false)} style={[s.followButton, s.followingButton]}><Text style={s.followingButtonText}>Decline</Text></Pressable>
-            <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, true)} style={s.followButton}><Text style={s.followButtonText}>Accept</Text></Pressable>
-          </View>)}
-        </View>}
-        
-      </View>
-
-    </SharedProfileScreen>
-  );
-
+  const Profile = () => <CreatorProfileScreen />;
 
   const OtherProfileScreen = () => {
     if (!selectedProfile) return null;
