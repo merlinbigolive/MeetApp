@@ -25,7 +25,7 @@ test('Change ID is available only on the signed-in owner profile, beside the ID'
   assert.ok(app.includes('onChangePublicUserId={openPublicUserIdChange}'));
   assert.ok(profileV6.includes('isOwner && onChangePublicUserId && ('));
   assert.ok(profileV6.includes('<Pressable onPress={onChangePublicUserId} style={styles.changeIdPill}>'));
-  assert.match(app, /publicUserId=\{otherPublicUserId \|\| selectedProfile\.public_user_id\}\s+tagline=/);
+  assert.match(app, /publicUserId=\\{otherProfileReady \\? \\(otherPublicUserId \\|\\| selectedProfile\\.public_user_id\\) : selectedProfile\\.public_user_id\\}\\s+tagline=/);
   assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
   assert.ok(app.includes("if (!/^[0-9]{6}$/.test(nextId))"));
   assert.ok(app.includes("value.replace(/[^0-9]/g, '').slice(0, 6)"));
