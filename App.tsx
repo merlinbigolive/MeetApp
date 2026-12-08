@@ -3019,6 +3019,7 @@ export default function App() {
       >
         {children}
       </MEEiCreatorProfileV6>
+    </>
   );
 
   const handleProfileScroll = (event: any) => {
