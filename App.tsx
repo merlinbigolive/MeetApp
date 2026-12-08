@@ -2958,24 +2958,6 @@ export default function App() {
     </MEEiCreatorProfileV6>
   );
 
-  const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
-    <View style={s.stats}>
-      <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
-      <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-    </View>
-  );
-
-  const SharedProfilePosts = ({ postsCount, videosCount, selectedTab, onSelectTab, postsContent, videosContent, onLayout }: { postsCount: number; videosCount: number; selectedTab: 'posts' | 'videos'; onSelectTab: (tab: 'posts' | 'videos') => void; postsContent: React.ReactNode; videosContent: React.ReactNode; onLayout: (event: any) => void }) => (
-    <View onLayout={onLayout} style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{postsCount + videosCount}</Text></View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24, borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 12 }}>
-        <Pressable onPress={() => onSelectTab('posts')} style={{ paddingVertical: 10, borderBottomWidth: selectedTab === 'posts' ? 2 : 0, borderBottomColor: C.cyan }}><Text style={{ color: selectedTab === 'posts' ? C.cyan : C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>POSTS ({postsCount})</Text></Pressable>
-        <Pressable onPress={() => onSelectTab('videos')} style={{ paddingVertical: 10, borderBottomWidth: selectedTab === 'videos' ? 2 : 0, borderBottomColor: C.cyan }}><Text style={{ color: selectedTab === 'videos' ? C.cyan : C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>VIDEOS ({videosCount})</Text></Pressable>
-      </View>
-      {selectedTab === 'posts' ? postsContent : videosContent}
-    </View>
-  );
-
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
