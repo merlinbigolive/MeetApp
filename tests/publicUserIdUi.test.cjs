@@ -17,8 +17,8 @@ test('owner and visitor profile layouts render the Public User ID separately fro
 });
 
 test('the signed-in profile fetches public_user_id from the dedicated database column', () => {
-  assert.match(app, /select\\('username, display_name, public_user_id,/);
-  assert.match(app, /setPublicUserId\\(profileForm\\.publicUserId \\|\\| null\\)/);
+  assert.ok(app.includes("select('username, display_name, public_user_id,"));
+  assert.ok(app.includes('setPublicUserId(profileForm.publicUserId || null)'));
 });
 
 test('Change ID is available only on the signed-in owner profile, beside the ID', () => {
@@ -29,7 +29,7 @@ test('Change ID is available only on the signed-in owner profile, beside the ID'
   assert.ok(app.includes("supabase.rpc('change_public_user_id', { p_new_id: nextId })"));
   assert.ok(app.includes("if (!/^[0-9]{6}$/.test(nextId))"));
   assert.ok(app.includes("value.replace(/[^0-9]/g, '').slice(0, 6)"));
-  assert.doesNotMatch(app, /publicUserId=\\{otherPublicUserId \\|\\| selectedProfile\\.public_user_id\\}\\s+onChangePublicUserId=/);
+  assert.ok(!app.includes('publicUserId={otherPublicUserId || selectedProfile.public_user_id}\n        onChangePublicUserId='));
 });
 
 test('free Public User ID changes accept only six numeric digits', () => {
