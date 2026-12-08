@@ -69,6 +69,8 @@ test('v6 keeps original Highlights, Featured Video and Shop My Favorites section
   assert.ok(screen.includes('No featured video yet'));
   assert.ok(screen.includes('No favorites yet'));
   assert.ok(screen.includes('TWO_COL_CARD_W'));
+  assert.ok(screen.includes('style={[styles.highlightEmptyCard, { width: TWO_COL_CARD_W }]}'));
+  assert.ok(!screen.includes('width: TWO_COL_CARD_W * 2 + GRID_GAP'));
   assert.ok(screen.includes('sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 }'));
   assert.ok(!screen.includes('sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginTop: 18, marginBottom: 2 }'));
   assert.ok(screen.includes('featuredCard'));
