@@ -1111,13 +1111,19 @@ export default function App() {
         if (mediaError) throw mediaError;
 
         const hydrated = await Promise.all(((mediaRows || []) as CloudMediaRow[]).map(async row => {
-          const { media, errorMessage } = await resolveProfileMediaPreview(row, storagePath =>
-            client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
+          const result = await resolveProfileMediaPreviewForSession({
+            client,
+            record: row,
+            isActive: () => active,
+          });
+          if (result.status !== 'resolved') return { status: result.status, row, media: null };
+          const { media, errorMessage } = result;
           if (media.unavailable) {
             console.warn('[MEEi] Refreshed profile media URL unavailable:', row.storage_path, errorMessage || 'Missing signed URL');
           }
-          return { row, media: media as Media };
+          return { status: result.status, row, media: media as Media };
         }));
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
 
         const { data: latestSession, error: latestSessionError } = await client.auth.getSession();
         if (latestSessionError) throw latestSessionError;
