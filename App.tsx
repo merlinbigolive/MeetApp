@@ -33,8 +33,6 @@ import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/Crea
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
-import { CreatorProfileScreen } from './src/profile-v6-kit/original/screens/CreatorProfileScreen';
-import { INITIAL_CREATOR_PROFILE } from './src/profile-v6-kit/original/data/demoCreatorProfile';
 import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -2964,94 +2962,63 @@ export default function App() {
     children: React.ReactNode;
   }) => (
     <>
-      {isOwner ? (
-        <CreatorProfileScreen
-          initialProfile={{
-            ...INITIAL_CREATOR_PROFILE,
-            id: profilePublicUserId || INITIAL_CREATOR_PROFILE.id,
-            publicUserId: profilePublicUserId || INITIAL_CREATOR_PROFILE.publicUserId,
-            name: displayName,
-            handle: profileUsername,
-            tagline: profileTagline || '',
-            bio: profileBio || '',
-            avatarUri: avatar?.uri || INITIAL_CREATOR_PROFILE.avatarUri,
-            coverUri: media.find(item => item.type === 'image')?.uri || INITIAL_CREATOR_PROFILE.coverUri,
-            verified: false,
-            subscriptionTier: 'FREE',
-            subscriptionExpiryLabel: 'Standard Access',
-            socialLinks: INITIAL_CREATOR_PROFILE.socialLinks.map(link => {
-              const url = link.id === 'facebook' ? (profileFacebook || '')
-                : link.id === 'instagram' ? (profileInstagram || '')
-                : link.id === 'youtube' ? (profileYoutube || '')
-                : link.id === 'tiktok' ? (profileTikTok || '')
-                : link.id === 'x' ? (profileX || '')
-                : (profileTwitch || '');
-              return { ...link, url, enabled: !!url };
-            }),
-          }}
-          onProfileSave={updated => { void saveProfile(updated); }}
-          canManageSubscriptions={false}
-        />
-      ) : (
-    <MEEiCreatorProfileV6
-      media={media}
-      avatar={avatar || null}
-      displayName={displayName}
-      username={profileUsername}
-      publicUserId={profilePublicUserId}
-      bio={profileBio}
-      tagline={profileTagline}
-      website={profileWebsite}
-      facebook={profileFacebook}
-      instagram={profileInstagram}
-      snapchat={profileSnapchat}
-      youtube={profileYoutube}
-      tiktok={profileTikTok}
-      x={profileX}
-      twitch={profileTwitch}
-      accountLabel={accountLabel}
-      privateLabel={privateLabel}
-      businessName={profileBusinessName}
-      businessCategory={profileBusinessCategory}
-      businessDescription={profileBusinessDescription}
-      isOwner={isOwner}
-      onEdit={isOwner ? () => setEditing(true) : undefined}
-      onChangePublicUserId={onChangePublicUserId}
-      onAvatarPress={item => setViewer(item)}
-      onMediaPress={item => setViewer(item)}
-      onSocialPress={onSocialPress}
-      onWebsitePress={onWebsitePress}
-      onFooterLegalPress={() => setLegalVisible(true)}
-      renderCoverVideo={(item, active, width) => (
-        <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} active={active} width={width} />
-      )}
-      onScroll={onScroll}
-      onLayout={event => setProfileScrollMetrics(old => ({
-        ...old,
-        viewportHeight: event.nativeEvent.layout.height,
-      }))}
-      identityActions={identityActions}
-      statsFollowing={statsFollowing}
-      statsFans={statsFans}
-      postsCount={postsCount}
-      videosCount={videosCount}
-      selectedTab={selectedTab}
-      onSelectTab={onSelectTab}
-      postsContent={postsContent}
-      videosContent={videosContent}
-       latestPosts={latestPosts.map(post => ({ id: post.id, title: post.caption, media: post.media }))}
-       onLatestPostPress={item => onLatestPostPress(item)}
-       onViewAllPosts={onViewAllPosts}
-      showPosts={showPosts}
-      onPostsLayout={event => setProfileScrollMetrics(old => ({
-        ...old,
-        sectionTop: event.nativeEvent.layout.y,
-      }))}
-    >
-      {children}
-    </MEEiCreatorProfileV6>
-      )}
-    </>
+      <MEEiCreatorProfileV6
+        media={media}
+        avatar={avatar || null}
+        displayName={displayName}
+        username={profileUsername}
+        publicUserId={profilePublicUserId}
+        bio={profileBio}
+        tagline={profileTagline}
+        website={profileWebsite}
+        facebook={profileFacebook}
+        instagram={profileInstagram}
+        snapchat={profileSnapchat}
+        youtube={profileYoutube}
+        tiktok={profileTikTok}
+        x={profileX}
+        twitch={profileTwitch}
+        accountLabel={accountLabel}
+        privateLabel={privateLabel}
+        businessName={profileBusinessName}
+        businessCategory={profileBusinessCategory}
+        businessDescription={profileBusinessDescription}
+        isOwner={isOwner}
+        onEdit={isOwner ? () => setEditing(true) : undefined}
+        onChangePublicUserId={onChangePublicUserId}
+        onAvatarPress={item => setViewer(item)}
+        onMediaPress={item => setViewer(item)}
+        onSocialPress={onSocialPress}
+        onWebsitePress={onWebsitePress}
+        onFooterLegalPress={() => setLegalVisible(true)}
+        renderCoverVideo={(item, active, width) => (
+          <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} active={active} width={width} />
+        )}
+        onScroll={onScroll}
+        onLayout={event => setProfileScrollMetrics(old => ({
+          ...old,
+          viewportHeight: event.nativeEvent.layout.height,
+        }))}
+        identityActions={identityActions}
+        statsFollowing={statsFollowing}
+        statsFans={statsFans}
+        postsCount={postsCount}
+        videosCount={videosCount}
+        selectedTab={selectedTab}
+        onSelectTab={onSelectTab}
+        postsContent={postsContent}
+        videosContent={videosContent}
+         latestPosts={latestPosts.map(post => ({ id: post.id, title: post.caption, media: post.media }))}
+         onLatestPostPress={item => onLatestPostPress(item)}
+         onViewAllPosts={onViewAllPosts}
+        showPosts={showPosts}
+        onPostsLayout={event => setProfileScrollMetrics(old => ({
+          ...old,
+          sectionTop: event.nativeEvent.layout.y,
+        }))}
+      >
+        {children}
+      </MEEiCreatorProfileV6>
   );
 
   const handleProfileScroll = (event: any) => {
