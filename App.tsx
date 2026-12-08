@@ -1058,14 +1058,18 @@ export default function App() {
           return;
         }
         const hydrated = await Promise.all(((mediaRows || []) as CloudMediaRow[]).map(async row => {
-          const { media, errorMessage: signedError } = await resolveProfileMediaPreview(row, storagePath =>
-            supabase!.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-          if (media.unavailable) {
-            console.warn('Profile media URL could not be created:', row.storage_path, signedError || 'Missing signed URL');
+          const result = await resolveProfileMediaPreviewForSession({
+            client: supabase!,
+            record: row,
+            isActive: () => active,
+          });
+          if (result.status !== 'resolved') return { status: result.status, row, media: null };
+          if (result.media.unavailable) {
+            console.warn('Profile media URL could not be created:', row.storage_path, result.errorMessage || 'Missing signed URL');
           }
-          return { row, media: media as Media };
+          return { status: result.status, row, media: result.media as Media };
         }));
-        if (!active) return;
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
         setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
         setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
         setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
@@ -1151,18 +1155,23 @@ export default function App() {
         if (error) throw error;
         const rows = (data || []).filter((row: any) => !!row.media_path);
         const hydrated = await Promise.all(rows.map(async (row: any) => {
-          const preview = await resolveProfileMediaPreview({
-            media_type: row.post_type === 'video' ? 'video' : 'image',
-            original_name: null,
-            storage_path: row.media_path,
-          }, storagePath => client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
+          const preview = await resolveProfileMediaPreviewForSession({
+            client,
+            record: {
+              media_type: row.post_type === 'video' ? 'video' : 'image',
+              original_name: null,
+              storage_path: row.media_path,
+            },
+            isActive: () => active,
+          });
+          if (preview.status !== 'resolved') return { status: preview.status, post: null };
           if (preview.media.unavailable) {
             console.warn('Published profile post media URL could not be created:', row.media_path, preview.errorMessage || 'Missing signed URL');
           }
-          return { ...row, media: preview.media as Media } as PublishedPost;
+          return { status: preview.status, post: { ...row, media: preview.media as Media } as PublishedPost };
         }));
-        if (!active) return;
-        const validPosts = hydrated;
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+        const validPosts = hydrated.map(item => item.post as PublishedPost);
         if (validPosts.some(post => post.media.unavailable)) {
           Alert.alert('Some posts unavailable', 'One or more post previews could not be opened. Your published posts remain listed; try refreshing later.');
         }
