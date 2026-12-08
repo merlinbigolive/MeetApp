@@ -59,6 +59,16 @@ type Props = {
     width: number,
   ) => React.ReactNode;
   identityActions?: React.ReactNode;
+  statsFollowing?: number;
+  statsFans?: number;
+  postsCount?: number;
+  videosCount?: number;
+  selectedTab?: 'posts' | 'videos';
+  onSelectTab?: (tab: 'posts' | 'videos') => void;
+  postsContent?: React.ReactNode;
+  videosContent?: React.ReactNode;
+  showPosts?: boolean;
+  onPostsLayout?: (event: any) => void;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onLayout?: (event: any) => void;
   children?: React.ReactNode;
@@ -97,6 +107,16 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   onWebsitePress,
   renderCoverVideo,
   identityActions,
+  statsFollowing = 0,
+  statsFans = 0,
+  postsCount = 0,
+  videosCount = 0,
+  selectedTab = 'posts',
+  onSelectTab,
+  postsContent,
+  videosContent,
+  showPosts = true,
+  onPostsLayout,
   onScroll,
   onLayout,
   children,
@@ -284,6 +304,36 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           {identityActions}
         </View>
 
+        <View style={styles.statsRow}>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{statsFans.toLocaleString()}</Text>
+            <Text style={styles.statLabel}>Fans</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{statsFollowing.toLocaleString()}</Text>
+            <Text style={styles.statLabel}>Following</Text>
+          </View>
+        </View>
+
+        {showPosts && (
+          <View onLayout={onPostsLayout} style={styles.postsSection}>
+            <View style={styles.postsHeadingRow}>
+              <Text style={styles.postsHeading}>Posts</Text>
+              <Text style={styles.postsCount}>{(postsCount + videosCount).toLocaleString()}</Text>
+            </View>
+            <View style={styles.postsTabs}>
+              <Pressable onPress={() => onSelectTab?.('posts')} style={[styles.postsTab, selectedTab === 'posts' && styles.postsTabActive]}>
+                <Text style={[styles.postsTabText, selectedTab === 'posts' && styles.postsTabTextActive]}>POSTS ({postsCount})</Text>
+              </Pressable>
+              <Pressable onPress={() => onSelectTab?.('videos')} style={[styles.postsTab, selectedTab === 'videos' && styles.postsTabActive]}>
+                <Text style={[styles.postsTabText, selectedTab === 'videos' && styles.postsTabTextActive]}>VIDEOS ({videosCount})</Text>
+              </Pressable>
+            </View>
+            {selectedTab === 'posts' ? postsContent : videosContent}
+          </View>
+        )}
+
         {children}
       </ScrollView>
     </View>
@@ -331,6 +381,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurface,
   },
   identityBlock: { alignItems: 'center', paddingHorizontal: 20, marginTop: 10 },
+  statsRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly',
+    marginHorizontal: HORIZONTAL_PAD, marginTop: 18, paddingVertical: 13,
+    borderRadius: EspressoGoldTheme.radii.card, backgroundColor: EspressoGoldTheme.colors.cardSurface,
+    borderWidth: 1, borderColor: EspressoGoldTheme.colors.hairline,
+  },
+  statItem: { flex: 1, alignItems: 'center', gap: 3 },
+  statValue: { fontSize: 16, fontWeight: '800', color: EspressoGoldTheme.colors.goldLight },
+  statLabel: { fontSize: 9.5, fontWeight: '600', letterSpacing: 0.8, color: EspressoGoldTheme.colors.creamMuted },
+  statDivider: { width: 1, height: 27, backgroundColor: EspressoGoldTheme.colors.hairline },
+  postsSection: { marginTop: 20, paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 },
+  postsHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  postsHeading: { fontSize: 14, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
+  postsCount: { fontSize: 11, fontWeight: '700', color: EspressoGoldTheme.colors.creamMuted },
+  postsTabs: { flexDirection: 'row', alignItems: 'center', gap: 22, borderBottomWidth: 1, borderBottomColor: EspressoGoldTheme.colors.hairline, marginBottom: 12 },
+  postsTab: { paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  postsTabActive: { borderBottomColor: EspressoGoldTheme.colors.goldMid },
+  postsTabText: { color: EspressoGoldTheme.colors.creamMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  postsTabTextActive: { color: EspressoGoldTheme.colors.goldLight },
   nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
   creatorName: {
     fontSize: 22, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary, letterSpacing: 0.2,
