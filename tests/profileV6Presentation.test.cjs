@@ -5,6 +5,7 @@ const { join } = require('node:path');
 
 const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
 const screen = readFileSync(join(__dirname, '..', 'src', 'profile-v6-kit', 'screens', 'MEEiCreatorProfileV6.tsx'), 'utf8');
+const editModal = readFileSync(join(__dirname, '..', 'src', 'profile-v6-kit', 'components', 'MEEiEditProfileModalV6.tsx'), 'utf8');
 
 test('the v6 presentation owns the Profile stats and Posts/Videos section', () => {
   for (const prop of [
@@ -80,4 +81,17 @@ test('v6 keeps original Highlights, Featured Video and Shop My Favorites section
   assert.ok(!screen.includes('favoriteItems.map'));
   assert.ok(!screen.includes('featuredVideo.videoUrl'));
   assert.ok(!screen.includes('profile.highlights.map'));
+});
+
+
+test('v6 Edit Profile modal preserves original kit sheet, input and footer proportions', () => {
+  assert.ok(editModal.includes("maxHeight: '90%'"));
+  assert.ok(editModal.includes('borderTopLeftRadius: 24'));
+  assert.ok(editModal.includes('padding: 18, paddingBottom: 32'));
+  assert.ok(editModal.includes('paddingHorizontal: 12,'));
+  assert.ok(editModal.includes('paddingVertical: 10,'));
+  assert.ok(editModal.includes('fontSize: 13,'));
+  assert.ok(editModal.includes('flexDirection: ' + "'row'" + ', gap: 10, padding: 14,'));
+  assert.ok(editModal.includes('flex: 1.5, paddingVertical: 12, borderRadius: 12,'));
+  assert.ok(editModal.includes("backgroundColor: EspressoGoldTheme.colors.canvasBase,"));
 });
