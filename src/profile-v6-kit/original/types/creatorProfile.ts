@@ -25,7 +25,7 @@ export type SocialPlatformId =
   | 'youtube'
   | 'facebook'
   | 'x'
-  | 'email';
+  | 'twitch';
 
 export interface SocialLinkItem {
   id: SocialPlatformId;
@@ -38,7 +38,7 @@ export interface SocialLinkItem {
     | 'logo-youtube'
     | 'logo-facebook'
     | 'logo-twitter'
-    | 'mail-outline';
+    | 'logo-twitch';
   enabled: boolean;
 }
 
