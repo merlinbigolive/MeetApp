@@ -67,3 +67,6 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - PR #42 remains Draft/open/unmerged. No APK was built, no Android device test was performed, and no production Supabase change was made.
 
 This document records the approved visual source and integration contract. The core v6 hero/identity/social presentation is connected to MEEi data, but the complete v6 layout and Profile feature verification are not yet complete.
+
+- The v6 Edit Profile sheet is now wired to the existing MEEi save flow and real avatar/cover media handlers. The original preset-image selectors are replaced with actual profile media controls; the self-service verification toggle and admin subscription panel remain excluded. The new `tests/profileV6EditModal.test.cjs` checks these boundaries.
+- Latest CI run `48058131323` passed all checks on commit `d22c65e15832ee1fd4c3ef88a2f626e184633b32`, including strict TypeScript, unit/PostgreSQL integration tests, Expo config validation, and Android bundle export (no APK). A second parallel run on the same commit is still in progress.
