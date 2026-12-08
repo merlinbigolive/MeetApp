@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { EspressoGoldTheme as Theme } from '../theme/espressoGoldTheme';
-import { ProfileV6Media, ProfileV6LatestPost } from './MEEiCreatorProfileV6';
+import { EspressoGoldTheme as Theme } from '../profile-v6-kit/theme/espressoGoldTheme';
+import { ProfileV6Media, ProfileV6LatestPost } from '../profile-v6-kit/screens/MEEiCreatorProfileV6';
 
 type Props = {
   media: ProfileV6Media[];
