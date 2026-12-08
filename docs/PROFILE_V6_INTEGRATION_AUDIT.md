@@ -67,9 +67,9 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - Demo avatar/cover presets, sample profile data, self-service verification, and demo Admin Subscription controls are excluded. The original golden shimmer component remains preserved but must not be shown without server-authoritative subscription entitlement/configuration.
 
 ### Deliberately withheld pending real MEEi data
-- The source kit's Highlights, creator-selected Featured Video, and Shop My Favorites/storefront sections have no authoritative MEEi data source in the current app. Do not populate them from arbitrary recent media, demo products, or invented prices. Decide the approved empty-state behavior only after the underlying MEEi feature/data source is defined.
+- The source kit's Highlights, creator-selected Featured Video, and Shop My Favorites/storefront sections still have no authoritative MEEi data source. Their original section positions and espresso/gold card treatments are now retained with explicit no-content states; no arbitrary media, demo products, or invented prices are used. The sections are hidden for locked private visitor profiles under the existing profile content access gate.
 - Verified and membership badges remain hidden until server-authoritative approval/entitlement data is wired.
-- The screen is still a partial visual port of the complete PRODUCT v6 kit. Do not mark Profile complete until the remaining original section treatments are compared and the empty-state behavior is agreed.
+- The screen remains a partial visual port of the complete PRODUCT v6 kit. Remaining parity review includes original section spacing/empty card geometry, exact footer/hero styling, icon equivalence, and edit-sheet parity. Do not mark Profile complete until these are verified.
 
 ### Verification and safeguards
 - CI run `48059893148` (push) and run `48059882092` (PR) both passed all workflow steps on commit `60cc7010e932e02e019e8ed0f0aa340571f4dbf1`: generated lockfile/dependency install, Expo Doctor, TypeScript strict check, unit and PostgreSQL integration tests, Expo config validation, and Android bundle export. This export is not an APK build.
@@ -78,3 +78,5 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 - No production Supabase schema, policies, storage, grants, functions, secrets, migrations, or data were changed. No Chat kit files were changed.
 
 This audit records the approved visual source and integration contract. The core Profile v6 presentation, real-media editor, Latest Posts, and supported footer actions are connected, but the complete v6 layout and Android device verification are not yet complete.
+
+- Commit `2766193137d78c2ad4c57508cc702c588790385e` restores the original Highlights, Featured Video, and Shop My Favorites section slots with honest empty states. This preserves the original page sequence without reintroducing demo content. Regression coverage is being added for these empty states and for the absence of demo-backed arrays.

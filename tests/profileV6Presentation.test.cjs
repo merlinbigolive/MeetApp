@@ -62,3 +62,17 @@ test('v6 hero script and footer treatments retain the full MEEi brand without de
   assert.ok(app.includes('onFooterLegalPress={() => setLegalVisible(true)}'));
   assert.ok(!screen.includes('scriptOverlayText'));
 });
+
+
+test('v6 keeps original Highlights, Featured Video and Shop My Favorites section positions without demo records', () => {
+  assert.ok(screen.includes('No highlights yet'));
+  assert.ok(screen.includes('No featured video yet'));
+  assert.ok(screen.includes('No favorites yet'));
+  assert.ok(screen.includes('TWO_COL_CARD_W'));
+  assert.ok(screen.includes('featuredCard'));
+  assert.ok(screen.includes('Shop My Favorites'));
+  assert.ok(screen.includes('{showPosts && ('));
+  assert.ok(!screen.includes('favoriteItems.map'));
+  assert.ok(!screen.includes('featuredVideo.videoUrl'));
+  assert.ok(!screen.includes('profile.highlights.map'));
+});
