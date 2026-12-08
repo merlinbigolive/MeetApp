@@ -33,7 +33,6 @@ import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/Crea
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
 import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
-import { CreatorProfileScreen } from './src/profile-v6-kit/original/screens/CreatorProfileScreen';
 import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -3066,7 +3065,52 @@ export default function App() {
   const ownProfileContent = getProfileContentByTab(ownPublishedPosts);
   const otherProfileContent = getProfileContentByTab(otherPublishedPosts);
 
-  const Profile = () => <CreatorProfileScreen />;
+  const Profile = () => (
+    <SharedProfileScreen
+      media={covers}
+      avatar={avatar}
+      displayName={name}
+      username={username}
+      publicUserId={publicUserId}
+      bio={bio}
+      tagline={occupation}
+      website={website}
+      facebook={facebook}
+      instagram={instagram}
+      snapchat={snapchat}
+      youtube={youtube}
+      tiktok={tiktok}
+      x={x}
+      twitch={twitch}
+      onSocialPress={openSocialLink}
+      onWebsitePress={openWebsite}
+      onChangePublicUserId={openPublicUserIdChange}
+      accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
+      privateLabel={isPrivateAccount ? 'Private Account' : undefined}
+      businessName={businessName}
+      businessCategory={businessCategory}
+      businessDescription={businessDescription}
+      onScroll={handleProfileScroll}
+      statsFollowing={followingCount}
+      statsFans={followerCount}
+      postsCount={ownProfileContent.posts.length}
+      videosCount={ownProfileContent.videos.length}
+      selectedTab={profileContentTab}
+      onSelectTab={setProfileContentTab}
+      latestPosts={ownProfileContent.posts}
+      onLatestPostPress={item => setViewer(item)}
+      onViewAllPosts={() => setProfileContentTab('posts')}
+      postsContent={ownProfileContent.posts.length
+        ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)} />)}</ScrollView>
+        : <Text style={s.hint}>No posts or Reels yet.</Text>}
+      videosContent={ownProfileContent.videos.length
+        ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)} />)
+        : <Text style={s.hint}>No landscape videos yet.</Text>}
+      isOwner
+    >
+      <></>
+    </SharedProfileScreen>
+  );
 
   const OtherProfileScreen = () => {
     if (!selectedProfile) return null;
