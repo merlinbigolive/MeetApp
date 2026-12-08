@@ -69,6 +69,8 @@ test('v6 keeps original Highlights, Featured Video and Shop My Favorites section
   assert.ok(screen.includes('No featured video yet'));
   assert.ok(screen.includes('No favorites yet'));
   assert.ok(screen.includes('TWO_COL_CARD_W'));
+  assert.ok(screen.includes('sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 }'));
+  assert.ok(!screen.includes('sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginTop: 18, marginBottom: 2 }'));
   assert.ok(screen.includes('featuredCard'));
   assert.ok(screen.includes('Shop My Favorites'));
   assert.ok(screen.includes('<View style={{ flex: 1 }}>\n                <Text style={styles.emptySectionText}>No favorites yet</Text>'));
