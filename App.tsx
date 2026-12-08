@@ -3795,44 +3795,44 @@ export default function App() {
       >
           <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account type</Text>
           <View style={[s.activityGrid, v6EditForm.activityGrid]}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
-            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip,accountType==='business'&&s.activityActive]}><Text style={[s.activityText,accountType==='business'&&{color:C.cyan}]}>Professional / Business</Text></Pressable>
+            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
+            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip, v6EditForm.activityChip,accountType==='business'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='business'&&v6EditForm.activeText]}>Professional / Business</Text></Pressable>
           </View>
           {accountType === 'business' && <>
             <Text style={[s.hint, v6EditForm.hint]}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
             {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={[s.field, v6EditForm.field]}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={[s.input, v6EditForm.input]} multiline={label==='Business description'} /></View>
+              <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} multiline={label==='Business description'} /></View>
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
+            <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
-          <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
+          <Text style={[s.hint, v6EditForm.hint]}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
           {socialLinksSchemaAvailable ? <>
-            <Text style={s.fieldLabel}>Social links</Text>
-            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
-            <Text style={s.hint}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat, YouTube, TikTok, X and Twitch domains are accepted.</Text>
-          </> : <Text style={s.hint}>Social links will be available after the profile database migration is approved and installed.</Text>}
-          <View style={s.field}>
-            <Text style={s.fieldLabel}>Home country / registered country</Text>
-            <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
-            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor={C.muted} style={s.input}/>
-            <View style={s.activityGrid}>
+            <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Social links</Text>
+            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+            <Text style={[s.hint, v6EditForm.hint]}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat, YouTube, TikTok, X and Twitch domains are accepted.</Text>
+          </> : <Text style={[s.hint, v6EditForm.hint]}>Social links will be available after the profile database migration is approved and installed.</Text>}
+          <View style={[s.field, v6EditForm.field]}>
+            <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Home country / registered country</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>This is your profile country. Live discovery country filters do not change it.</Text>
+            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]}/>
+            <View style={[s.activityGrid, v6EditForm.activityGrid]}>
               {MEEI_COUNTRY_CODES.map(code => ({code,name:getCountryDisplayName(code,'en')}))
                 .filter(country => !homeCountrySearch.trim() || country.name.toLowerCase().includes(homeCountrySearch.trim().toLowerCase()) || country.code.toLowerCase() === homeCountrySearch.trim().toLowerCase())
                 .slice(0,8)
-                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip,homeCountryCode===country.code&&s.activityActive]}><Text style={[s.activityText,homeCountryCode===country.code&&{color:C.cyan}]}>{country.name}</Text></Pressable>)}
+                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip, v6EditForm.activityChip,homeCountryCode===country.code&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,homeCountryCode===country.code&&v6EditForm.activeText]}>{country.name}</Text></Pressable>)}
             </View>
-            <Text style={s.hint}>Selected: {homeCountryName}</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>Selected: {homeCountryName}</Text>
           </View>
-          <Text style={s.fieldLabel}>Account privacy</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip,!isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,!isPrivateAccount&&{color:C.cyan}]}>Public account</Text></Pressable>
-            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip,isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,isPrivateAccount&&{color:C.cyan}]}>Private account</Text></Pressable>
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account privacy</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>
+            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip, v6EditForm.activityChip,!isPrivateAccount&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,!isPrivateAccount&&v6EditForm.activeText]}>Public account</Text></Pressable>
+            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip, v6EditForm.activityChip,isPrivateAccount&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,isPrivateAccount&&v6EditForm.activeText]}>Private account</Text></Pressable>
           </View>
-          <Text style={s.hint}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
-          <Text style={s.fieldLabel}>Activity status</Text>
-          <View style={s.activityGrid}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip,activity===x&&s.activityActive]}><Text style={[s.activityText,activity===x&&{color:C.cyan}]}>{x}</Text></Pressable>)}</View>
+          <Text style={[s.hint, v6EditForm.hint]}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Activity status</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip, v6EditForm.activityChip,activity===x&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,activity===x&&v6EditForm.activeText]}>{x}</Text></Pressable>)}</View>
 
       </MEEiEditProfileModalV6>
       <Modal visible={coverExpanded} transparent animationType="fade" onRequestClose={()=>setCoverExpanded(false)}>
