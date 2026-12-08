@@ -49,7 +49,7 @@ test('v6 Latest Posts cards use real MEEi post media and preserve the original f
   assert.ok(screen.includes('FOUR_COL_CARD_W'));
   assert.ok(screen.includes('Latest Posts'));
   assert.ok(app.includes('latestPosts={ownProfileContent.posts}'));
-  assert.ok(app.includes('latestPosts={loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}'));
+  assert.ok(app.includes('latestPosts={!otherProfileReady || loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}'));
   assert.ok(app.includes("onViewAllPosts={() => setProfileContentTab('posts')}"));
 });
 
