@@ -198,7 +198,7 @@ export const MEEiCreatorProfileLivePreview: React.FC<Props> = ({
         </View>
 
         <View style={styles.identity}>
-          <Text numberOfLines={1} style={styles.name}>{displayName || 'MEEi User'}</Text>
+          <Text numberOfLines={1} style={styles.name}>{displayName}</Text>
           {!!publicUserId && (
             <View style={styles.publicIdRow}>
               <Text style={styles.publicId}>ID : {publicUserId}</Text>
