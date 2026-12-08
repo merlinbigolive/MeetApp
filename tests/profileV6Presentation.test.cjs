@@ -97,3 +97,24 @@ test('v6 Edit Profile modal preserves original kit sheet, input and footer propo
   assert.ok(editModal.includes('flex: 1.5, paddingVertical: 12, borderRadius: 12,'));
   assert.ok(editModal.includes("backgroundColor: EspressoGoldTheme.colors.canvasBase,"));
 });
+
+
+test('visitor profile data is bound to the currently selected profile before rendering', () => {
+  assert.ok(app.includes('const [otherProfileLoadedForId, setOtherProfileLoadedForId] = useState<string | null>(null);'));
+  assert.ok(app.includes('setOtherProfileLoadedForId(null);'));
+  assert.ok(app.includes('const otherProfileReady = otherProfileLoadedForId === selectedProfile.id;'));
+  for (const guard of [
+    'media={otherProfileReady ? otherProfileMedia.covers : []}',
+    'avatar={otherProfileReady ? otherProfileMedia.avatar : null}',
+    'facebook={otherProfileReady ? otherSocialLinks.facebook : \'\'}',
+    'statsFollowing={otherProfileReady ? otherFollowingCount : 0}',
+    'statsFans={otherProfileReady ? otherFollowerCount : 0}',
+    'postsCount={otherProfileReady ? otherProfileContent.posts.length : 0}',
+    'videosCount={otherProfileReady ? otherProfileContent.videos.length : 0}',
+    'latestPosts={!otherProfileReady || loadingOtherProfile',
+    'postsContent={!otherProfileReady || loadingOtherProfile',
+    'videosContent={!otherProfileReady || loadingOtherProfile',
+  ]) assert.ok(app.includes(guard), guard);
+  assert.ok(app.includes('setOtherProfileLoadedForId(selectedProfile.id);'));
+});
+
