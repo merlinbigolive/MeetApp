@@ -14,11 +14,24 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { EspressoGoldTheme as Theme } from '../profile-v6-kit/theme/espressoGoldTheme';
-import { ProfileV6Media, ProfileV6LatestPost } from '../profile-v6-kit/screens/MEEiCreatorProfileV6';
+
+type ProfileLivePreviewMedia = {
+  uri: string;
+  type: 'image' | 'video';
+  storagePath?: string;
+  unavailable?: boolean;
+  name?: string;
+};
+
+type ProfileLivePreviewLatestPost = {
+  id: string;
+  title?: string | null;
+  media: ProfileLivePreviewMedia;
+};
 
 type Props = {
-  media: ProfileV6Media[];
-  avatar: ProfileV6Media | null;
+  media: ProfileLivePreviewMedia[];
+  avatar: ProfileLivePreviewMedia | null;
   displayName: string;
   username: string;
   publicUserId?: string | null;
@@ -40,11 +53,11 @@ type Props = {
   isOwner?: boolean;
   onEdit?: () => void;
   onChangePublicUserId?: () => void;
-  onAvatarPress?: (media: ProfileV6Media) => void;
-  onMediaPress?: (media: ProfileV6Media) => void;
+  onAvatarPress?: (media: ProfileLivePreviewMedia) => void;
+  onMediaPress?: (media: ProfileLivePreviewMedia) => void;
   onSocialPress?: (url: string, label: string) => void;
   onWebsitePress?: () => void;
-  renderCoverVideo?: (media: ProfileV6Media, active: boolean, width: number) => React.ReactNode;
+  renderCoverVideo?: (media: ProfileLivePreviewMedia, active: boolean, width: number) => React.ReactNode;
   identityActions?: React.ReactNode;
   statsFollowing?: number;
   statsFans?: number;
@@ -54,8 +67,8 @@ type Props = {
   onSelectTab?: (tab: 'posts' | 'videos') => void;
   postsContent?: React.ReactNode;
   videosContent?: React.ReactNode;
-  latestPosts?: ProfileV6LatestPost[];
-  onLatestPostPress?: (media: ProfileV6Media) => void;
+  latestPosts?: ProfileLivePreviewLatestPost[];
+  onLatestPostPress?: (media: ProfileLivePreviewMedia) => void;
   onViewAllPosts?: () => void;
   onFooterLegalPress?: () => void;
   showPosts?: boolean;
