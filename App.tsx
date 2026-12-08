@@ -3126,7 +3126,7 @@ export default function App() {
     const otherProfileReady = otherProfileLoadedForId === selectedProfile.id;
     const visitorDetails = otherProfileDetails?.id === selectedProfile.id ? otherProfileDetails : selectedProfile;
     const openOtherWebsite = () => {
-      const raw = selectedProfile.website_url || '';
+      const raw = (otherProfileReady ? visitorDetails.website_url : null) || '';
       if (!raw) return;
       const url = raw.startsWith('http') ? raw : `https://${raw}`;
       import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
@@ -3138,7 +3138,7 @@ export default function App() {
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
         publicUserId={otherProfileReady ? (otherPublicUserId || selectedProfile.public_user_id) : selectedProfile.public_user_id}
-        tagline={selectedProfile.profession_category}
+        tagline={otherProfileReady ? visitorDetails.profession_category : null}
         bio={visitorDetails.bio}
         website={visitorDetails.website_url}
         facebook={otherProfileReady ? otherSocialLinks.facebook : ''} instagram={otherProfileReady ? otherSocialLinks.instagram : ''} snapchat={otherProfileReady ? otherSocialLinks.snapchat : ''} youtube={otherProfileReady ? otherSocialLinks.youtube : ''} tiktok={otherProfileReady ? otherSocialLinks.tiktok : ''} x={otherProfileReady ? otherSocialLinks.x : ''} twitch={otherProfileReady ? otherSocialLinks.twitch : ''}
