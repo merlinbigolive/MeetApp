@@ -3817,22 +3817,22 @@ export default function App() {
           {accountType === 'business' && <>
             <Text style={[s.hint, v6EditForm.hint]}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
             {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} multiline={label==='Business description'} /></View>
+              <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} multiline={label==='Business description'} /></View>
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
+            <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
           <Text style={[s.hint, v6EditForm.hint]}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
           {socialLinksSchemaAvailable ? <>
             <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Social links</Text>
-            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
             <Text style={[s.hint, v6EditForm.hint]}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat, YouTube, TikTok, X and Twitch domains are accepted.</Text>
           </> : <Text style={[s.hint, v6EditForm.hint]}>Social links will be available after the profile database migration is approved and installed.</Text>}
           <View style={[s.field, v6EditForm.field]}>
             <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Home country / registered country</Text>
             <Text style={[s.hint, v6EditForm.hint]}>This is your profile country. Live discovery country filters do not change it.</Text>
-            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor="#9E9387" style={[s.input, v6EditForm.input]}/>
+            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor="#9E9387" style={v6EditForm.input}/>
             <View style={[s.activityGrid, v6EditForm.activityGrid]}>
               {MEEI_COUNTRY_CODES.map(code => ({code,name:getCountryDisplayName(code,'en')}))
                 .filter(country => !homeCountrySearch.trim() || country.name.toLowerCase().includes(homeCountrySearch.trim().toLowerCase()) || country.code.toLowerCase() === homeCountrySearch.trim().toLowerCase())
