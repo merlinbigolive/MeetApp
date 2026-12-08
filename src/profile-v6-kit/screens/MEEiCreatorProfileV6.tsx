@@ -114,16 +114,18 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
       { id: 'x', label: 'X', value: x, iconName: 'logo-twitter' },
       { id: 'twitch', label: 'Twitch', value: twitch, iconName: 'logo-twitch' },
     ] as const;
-    const social = fields.flatMap(item => {
-      const url = typeof item.value === 'string' ? item.value.trim() : '';
-      return url ? [{
-        id: item.id,
+    const social: SocialLinkItem[] = [];
+    fields.forEach(item => {
+      const raw = typeof item.value === 'string' ? item.value.trim() : '';
+      if (!raw) return;
+      social.push({
+        id: item.id as SocialLinkItem['id'],
         label: item.label,
         handle: '',
-        url: /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `https://${url}`,
-        iconName: item.iconName,
+        url: /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`,
+        iconName: item.iconName as SocialLinkItem['iconName'],
         enabled: true,
-      }] : [];
+      });
     });
     const site = typeof website === 'string' ? website.trim() : '';
     if (site) social.push({
@@ -134,7 +136,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
       iconName: 'globe-outline',
       enabled: true,
     });
-    return social as SocialLinkItem[];
+    return social;
   }, [facebook, instagram, snapchat, youtube, tiktok, x, twitch, website]);
 
   const onCoverScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
