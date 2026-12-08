@@ -2560,7 +2560,7 @@ export default function App() {
           storagePath.length > 240 ||
           storagePath.includes('..') ||
           storagePath.includes('\\') ||
-          !/^[0-9a-f-]{36}\\.(jpg|png|webp|heic|mp4|mov|webm)$/i.test(storagePath.slice(expectedPrefix.length))) {
+          !/^[0-9a-f-]{36}\.(jpg|png|webp|heic|mp4|mov|webm)$/i.test(storagePath.slice(expectedPrefix.length))) {
         throw new Error('The server returned an invalid media upload path. No upload was started.');
       }
       const accessToken = authData.session?.access_token;
