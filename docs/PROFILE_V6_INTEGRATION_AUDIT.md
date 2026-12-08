@@ -79,4 +79,4 @@ The existing Edit Profile screen already exposes all seven social URLs. The curr
 
 This audit records the approved visual source and integration contract. The core Profile v6 presentation, real-media editor, Latest Posts, and supported footer actions are connected, but the complete v6 layout and Android device verification are not yet complete.
 
-- Commit `2766193137d78c2ad4c57508cc702c588790385e` restores the original Highlights, Featured Video, and Shop My Favorites section slots with honest empty states. This preserves the original page sequence without reintroducing demo content. Regression coverage is being added for these empty states and for the absence of demo-backed arrays.
+- Commit `2766193137d78c2ad4c57508cc702c588790385e` restores the original Highlights, Featured Video, and Shop My Favorites section slots with honest empty states. Commit `40ca50c37917da6a5d83feecc9962a02217920c0` removes the unsupported View Shop action and adds regression tests for all three empty states, their private-profile gate, and the absence of demo-backed arrays. CI run `48060587448` passed on this exact commit.
