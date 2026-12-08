@@ -2641,6 +2641,18 @@ export default function App() {
         }
       }
 
+      // Storage cleanup is asynchronous too. Do not mutate the visible gallery
+      // or show a success toast if the viewer switched accounts while it ran.
+      const { data: afterCleanupAuth, error: afterCleanupSessionError } = await client.auth.getSession();
+      if (afterCleanupSessionError) throw afterCleanupSessionError;
+      if (afterCleanupAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, currentUserId) ||
+          profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        Alert.alert('Account changed', 'The media record was removed from the previous account, but the account changed during storage cleanup. Reopen your profile to refresh it.');
+        return;
+      }
+
       const currentItems = kind === 'cover' ? covers : posts;
       const next = currentItems.filter((_, i) => i !== index);
       if (kind === 'cover') setCovers(next);
