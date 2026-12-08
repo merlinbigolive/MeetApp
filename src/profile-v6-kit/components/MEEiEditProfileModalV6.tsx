@@ -121,8 +121,15 @@ export const MEEiEditProfileModalV6: React.FC<Props> = ({
 };
 
 export const MEEiProfileV6EditFormStyles = StyleSheet.create({
-  field: { gap: 6, marginBottom: 13 },
-  fieldLabel: { color: EspressoGoldTheme.colors.creamSecondary, fontSize: 11, fontWeight: '800' },
+  field: { gap: 0, marginBottom: 0 },
+  fieldLabel: {
+    color: EspressoGoldTheme.colors.creamSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    marginTop: 12,
+    marginBottom: 8,
+  },
   hint: { color: EspressoGoldTheme.colors.creamMuted, fontSize: 10, lineHeight: 15 },
   input: {
     backgroundColor: EspressoGoldTheme.colors.cardSurface,
