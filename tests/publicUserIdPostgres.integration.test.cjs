@@ -62,6 +62,12 @@ test('Public User ID assignment and free changes are enforced atomically by Post
     await psql('', { db, file: fixturePath });
     await psql('', { db, file: setupPath });
 
+    // Anonymous clients must not be able to invoke the owner-only ID-change RPC.
+    await assert.rejects(
+      psql(asUser(A, "select public.change_public_user_id('654321')", 'anon'), { db }),
+      /permission denied for function change_public_user_id/i,
+    );
+
     const originalA = await createProfile(db, A, 'public_id_a');
     const originalB = await createProfile(db, B, 'public_id_b');
     assert.match(originalA, /^[0-9]{6}$/);
