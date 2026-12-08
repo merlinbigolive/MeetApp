@@ -1500,7 +1500,7 @@ export default function App() {
       if (hydrated.some(item => item.media?.unavailable)) {
         Alert.alert('Some profile media unavailable', 'Some saved photos or videos could not be previewed. Their gallery positions are preserved; try refreshing later.');
       }
-      const valid = hydrated;
+      const valid = hydrated as Array<{ status: 'resolved'; kind: CloudMediaRow['kind']; position: number; media: Media }>;
       setOtherProfileMedia({
         avatar: valid.find(item => item.kind === 'avatar')?.media || null,
         covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,PROFILE_MEDIA_GALLERY_LIMIT),
