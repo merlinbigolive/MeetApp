@@ -5,7 +5,7 @@
 
 ### Key Highlights
 - **Clean User-Facing Header**: No `Admin · ON/OFF` badge cluttering the main user profile screen; top-right displays only the glass **Edit Profile** pill (`Edit Profile`).
-- **All 6 Social Icons Always Visible**: Instagram, TikTok, YouTube, Pinterest, X, and Email are rendered below the creator bio with tap-to-preview and open-link actions.
+- **All 6 Social Icons Always Visible**: Instagram, TikTok, YouTube, Facebook, X, and Email are rendered below the creator bio with tap-to-preview and open-link actions.
 - **Golden Shine Membership Pill**: An animated gold shimmer badge beside the verified checkmark (`VIP SHINE`, `SVIP GOLD`, or `SUBSCRIBE`) that opens the membership tier picker.
 - **Complete Admin Subscription Control Panel**: Accessible from outside the preview and from inside **Edit Profile**, supporting master subscription `ON/OFF`, `VIP` & `SVIP` toggles, price and billing cycle controls, user tier and duration assignment, and fail-closed `MAIN_ADMIN` vs `COUNTRY_ADMIN` scope validation.
 
@@ -50,7 +50,7 @@
 - **`SubscriptionTier`**: `'FREE' | 'VIP' | 'SVIP'`
 - **`PaidSubscriptionTier`**: `'VIP' | 'SVIP'`
 - **`AdminRole`**: `'MAIN_ADMIN' | 'COUNTRY_ADMIN'`
-- **`SocialPlatformId`**: `'instagram' | 'tiktok' | 'youtube' | 'pinterest' | 'x' | 'email'`
+- **`SocialPlatformId`**: `'instagram' | 'tiktok' | 'youtube' | 'facebook' | 'x' | 'email'`
 - **`SubscriptionPlanConfig`**: Stores `tier`, `label`, `badgeLabel`, `enabled`, `price`, `currency`, `billingCycle` (`'monthly' | 'yearly'`), and `perks`.
 - **`AdminSubscriptionState`**: Stores `masterEnabled`, `plans` map (`VIP` and `SVIP`), and `auditNote`.
 - **`CreatorProfileData`**: Holds creator identity (`id`, `publicUserId`, `countryCode`, `name`, `handle`, `tagline`, `bio`, `verified`), membership state (`subscriptionTier`, `subscriptionExpiryLabel`), visual assets (`avatarUri`, `coverUri`, `scriptOverlayText`, `footerBrandText`), and content sections (`socialLinks`, `highlights`, `featuredVideo`, `latestPosts`, `favoriteItems`).
