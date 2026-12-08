@@ -67,7 +67,7 @@ Orchestrates the full scrollable creator profile and manages state for:
 - Modals: `EditProfileModal`, `AdminSubscriptionPanelModal`, membership tier sheet, and social link preview modal.
 
 ### `src/components/SocialLinksRow.tsx`
-- Renders all **6 social links** (`Instagram`, `TikTok`, `YouTube`, `Pinterest`, `X`, `Email`) as circular `36x36` buttons below the creator bio.
+- Renders all **6 social links** (`Instagram`, `TikTok`, `YouTube`, `Facebook`, `X`, `Email`) as circular `36x36` buttons below the creator bio.
 - Supports press scale feedback and opens a preview modal with **Open Link** and **Done** actions.
 
 ### `src/components/GoldenShineSubButton.tsx`
