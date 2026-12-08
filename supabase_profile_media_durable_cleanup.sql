@@ -193,10 +193,17 @@ begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Worker role required' using errcode = '42501';
   end if;
+  update meei_private.profile_media_cleanup_jobs
+    set state='dead', lease_until=null, last_error=coalesce(last_error,'Worker lease expired after retry limit')
+    where state='processing' and lease_until < now() and attempt_count >= 8;
+  update meei_private.profile_media_upload_intents
+    set state='dead', lease_until=null, last_error=coalesce(last_error,'Worker lease expired after retry limit'), updated_at=now()
+    where state='deleting' and lease_until < now() and attempt_count >= 8;
   for v_item in
     select j.id, j.storage_path, j.owner_id, j.media_kind, j.attempt_count
     from meei_private.profile_media_cleanup_jobs j
     where (j.state='pending' or (j.state='processing' and j.lease_until < now()))
+      and j.attempt_count < 8
       and j.next_attempt_at <= now()
     order by j.created_at
     limit v_limit
@@ -219,6 +226,7 @@ begin
     from meei_private.profile_media_upload_intents i
     where ((i.state='pending' and i.created_at < now()-interval '2 hours' and i.next_attempt_at<=now())
        or (i.state='deleting' and i.lease_until < now()))
+      and i.attempt_count < 8
     order by i.created_at
     limit greatest(v_limit - jsonb_array_length(v_result),0)
     for update skip locked
