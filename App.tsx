@@ -2547,7 +2547,22 @@ export default function App() {
       }
 
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
-      const storagePath = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+      // Register a server-generated, owner-bound upload path before any Storage bytes are sent.
+      // The database trigger atomically attaches this intent when profile_media metadata is saved.
+      const { data: intentPath, error: intentError } = await client.rpc('create_profile_media_upload_intent', {
+        p_kind: kind,
+        p_mime_type: mimeType,
+      });
+      if (intentError) throw new Error('Secure media upload registration failed: ' + intentError.message);
+      const storagePath = typeof intentPath === 'string' ? intentPath : '';
+      const expectedPrefix = `${userId}/${kind}/`;
+      if (!storagePath.startsWith(expectedPrefix) ||
+          storagePath.length > 240 ||
+          storagePath.includes('..') ||
+          storagePath.includes('\\') ||
+          !/^[0-9a-f-]{36}\\.(jpg|png|webp|heic|mp4|mov|webm)$/i.test(storagePath.slice(expectedPrefix.length))) {
+        throw new Error('The server returned an invalid media upload path. No upload was started.');
+      }
       const accessToken = authData.session?.access_token;
       if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
       await uploadMediaObject(client, a.uri, storagePath, mimeType, accessToken);
