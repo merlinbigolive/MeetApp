@@ -25,6 +25,12 @@ export type ProfileV6Media = {
   name?: string;
 };
 
+export type ProfileV6LatestPost = {
+  id: string;
+  title?: string | null;
+  media: ProfileV6Media;
+};
+
 type Props = {
   media: ProfileV6Media[];
   avatar: ProfileV6Media | null;
@@ -67,6 +73,9 @@ type Props = {
   onSelectTab?: (tab: 'posts' | 'videos') => void;
   postsContent?: React.ReactNode;
   videosContent?: React.ReactNode;
+  latestPosts?: ProfileV6LatestPost[];
+  onLatestPostPress?: (media: ProfileV6Media) => void;
+  onViewAllPosts?: () => void;
   showPosts?: boolean;
   onPostsLayout?: (event: any) => void;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -115,6 +124,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
   onSelectTab,
   postsContent,
   videosContent,
+  latestPosts = [],
+  onLatestPostPress,
+  onViewAllPosts,
   showPosts = true,
   onPostsLayout,
   onScroll,
@@ -316,6 +328,33 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           </View>
         </View>
 
+        {showPosts && latestPosts.length > 0 && (
+          <View style={styles.sectionPad}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeading}>Latest Posts</Text>
+              <Pressable onPress={onViewAllPosts} style={styles.viewAllRow} disabled={!onViewAllPosts}>
+                <Text style={styles.viewAllText}>View All</Text>
+                <Ionicons name="arrow-forward" size={13} color={EspressoGoldTheme.colors.creamSecondary} />
+              </Pressable>
+            </View>
+            <View style={styles.fourColRow}>
+              {latestPosts.slice(0, 4).map(post => (
+                <Pressable key={post.id} onPress={() => onLatestPostPress?.(post.media)} style={styles.postCard}>
+                  {post.media.unavailable || !post.media.uri
+                    ? <View style={styles.postMediaFallback}><Ionicons name="image-outline" size={18} color={EspressoGoldTheme.colors.creamMuted} /></View>
+                    : post.media.type === 'image'
+                      ? <Image source={{ uri: post.media.uri }} style={styles.postImg} resizeMode="cover" />
+                      : <View style={styles.postMediaFallback}><Ionicons name="play-circle-outline" size={24} color={EspressoGoldTheme.colors.creamPrimary} /></View>}
+                  <View style={styles.postFooter}>
+                    <Text numberOfLines={2} style={styles.postTitle}>{post.title?.trim() || (post.media.type === 'video' ? 'Video' : 'Photo')}</Text>
+                    <View style={styles.miniArrow}><Ionicons name="arrow-forward" size={10} color={EspressoGoldTheme.colors.creamPrimary} /></View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
         {showPosts && (
           <View onLayout={onPostsLayout} style={styles.postsSection}>
             <View style={styles.postsHeadingRow}>
@@ -391,6 +430,18 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 16, fontWeight: '800', color: EspressoGoldTheme.colors.goldLight },
   statLabel: { fontSize: 9.5, fontWeight: '600', letterSpacing: 0.8, color: EspressoGoldTheme.colors.creamMuted },
   statDivider: { width: 1, height: 27, backgroundColor: EspressoGoldTheme.colors.hairline },
+  sectionPad: { paddingHorizontal: HORIZONTAL_PAD, marginTop: 18, marginBottom: 2 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  sectionHeading: { fontSize: 14, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
+  viewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  viewAllText: { fontSize: 11, color: EspressoGoldTheme.colors.creamSecondary },
+  fourColRow: { flexDirection: 'row', gap: 10 },
+  postCard: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: EspressoGoldTheme.colors.cardSurface, borderWidth: 1, borderColor: EspressoGoldTheme.colors.hairline },
+  postImg: { width: '100%', height: 68 },
+  postMediaFallback: { width: '100%', height: 68, alignItems: 'center', justifyContent: 'center', backgroundColor: EspressoGoldTheme.colors.cardSurfaceElevated },
+  postFooter: { padding: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 4 },
+  postTitle: { flex: 1, fontSize: 8.5, lineHeight: 11, fontWeight: '600', color: EspressoGoldTheme.colors.creamPrimary },
+  miniArrow: { width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   postsSection: { marginTop: 20, paddingHorizontal: HORIZONTAL_PAD, marginBottom: 16 },
   postsHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   postsHeading: { fontSize: 14, fontWeight: '700', color: EspressoGoldTheme.colors.creamPrimary },
