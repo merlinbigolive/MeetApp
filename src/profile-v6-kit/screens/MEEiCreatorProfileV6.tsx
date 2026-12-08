@@ -169,6 +169,7 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
                 <Pressable
                   key={item.storagePath || item.uri}
                   onPress={() => onMediaPress?.(item)}
+                  disabled={!!item.unavailable || !item.uri}
                   style={styles.coverSlide}
                 >
                   {item.unavailable || !item.uri
@@ -200,7 +201,9 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
           />
 
           <View style={[styles.heroTopBar, { paddingTop: Math.max((StatusBar.currentHeight || 0) + 8, 16) }]}>
-            <View style={styles.scriptBlock} />
+            <View style={styles.scriptBlock}>
+              <Ionicons name="heart-outline" size={15} color="rgba(255,250,240,0.88)" style={styles.scriptHeart} />
+            </View>
             {isOwner && (
               <Pressable
                 onPress={onEdit}
@@ -269,13 +272,15 @@ export const MEEiCreatorProfileV6: React.FC<Props> = ({
             </View>
           )}
 
-          <SocialLinksRow
-            links={links}
-            onSelectLink={item => {
-              if (item.id === 'website') onWebsitePress?.();
-              else onSocialPress?.(item.url, item.label);
-            }}
-          />
+          {links.length > 0 && (
+            <SocialLinksRow
+              links={links}
+              onSelectLink={item => {
+                if (item.id === 'website') onWebsitePress?.();
+                else onSocialPress?.(item.url, item.label);
+              }}
+            />
+          )}
           {identityActions}
         </View>
 
@@ -305,7 +310,8 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: HORIZONTAL_PAD,
     flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between',
   },
-  scriptBlock: { marginTop: 4, minWidth: 1, minHeight: 1 },
+  scriptBlock: { marginTop: 4 },
+  scriptHeart: { marginTop: 2, marginLeft: 18 },
   editPill: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6,
     borderRadius: EspressoGoldTheme.radii.pill, backgroundColor: EspressoGoldTheme.colors.glassPill,
