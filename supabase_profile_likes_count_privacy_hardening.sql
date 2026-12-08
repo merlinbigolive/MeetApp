@@ -1,6 +1,6 @@
 -- MEEi private-profile engagement count privacy hardening.
--- Only the profile owner, public-profile viewers, or accepted followers may see counts.
--- Symmetric global blocks suppress the count for both accounts.
+-- Counts only likes on posts the current viewer is allowed to read.
+-- Symmetric global blocks suppress the aggregate for both accounts.
 
 create or replace function public.get_profile_likes_count(target_user_id uuid)
 returns bigint
@@ -48,6 +48,28 @@ begin
     from public.post_likes pl
     join public.posts p on p.id = pl.post_id
     where p.user_id = target_user_id
+      and (
+        p.user_id = viewer_id
+        or (
+          p.visibility = 'public'
+          and exists (
+            select 1
+            from public.profiles owner_profile
+            where owner_profile.id = p.user_id
+              and owner_profile.is_private = false
+          )
+        )
+        or (
+          p.visibility = 'followers'
+          and exists (
+            select 1
+            from public.follows f
+            where f.follower_id = viewer_id
+              and f.followed_id = p.user_id
+              and f.status = 'accepted'
+          )
+        )
+      )
   );
 end;
 $function$;
