@@ -19,7 +19,7 @@ function validPath(path: unknown, ownerId: unknown, kind: unknown): path is stri
   if (!["avatar", "cover", "post"].includes(kind)) return false;
   if (path.length > 240 || path.includes("..") || path.startsWith("/") || path.includes("\\")) return false;
   const escapedOwner = ownerId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp("^" + escapedOwner + "/" + kind + "/[0-9a-f-]{36}\\.(jpg|png|webp|heic|mp4|mov|webm)$", "i");
+  // Accept server-generated UUID filenames and legacy timestamp-random names.\n  // Both remain constrained to the exact owner/kind folder and a basename-only grammar.\n  const pattern = new RegExp("^" + escapedOwner + "/" + kind + "/(?:[0-9a-f-]{36}|[0-9]{10,16}-[a-z0-9]{4,12})\\.(jpg|png|webp|heic|mp4|mov|webm)$", "i");
   return pattern.test(path);
 }
 
