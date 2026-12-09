@@ -45,7 +45,8 @@
     "expo-localization": "~17.0.9",
     "expo-asset": "~12.0.14",
     "expo-file-system": "~19.0.24",
-    "expo-web-browser": "~15.0.11"
+    "expo-web-browser": "~15.0.11",
+    "react-native-svg": "~15.12.1"
   },
   "devDependencies": {
     "babel-preset-expo": "~54.0.12",
