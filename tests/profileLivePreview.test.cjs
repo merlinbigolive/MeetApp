@@ -4,12 +4,12 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
-const screen = readFileSync(join(__dirname, '..', 'src', 'profile-live-preview', 'MEEiCreatorProfileLivePreview.tsx'), 'utf8');
+const screen = readFileSync(join(__dirname, '..', 'src', 'profile-v6-kit', 'screens', 'MEEiCreatorProfileV6.tsx'), 'utf8');
 
-test('the active native Profile screen uses the PROFILE live-preview implementation', () => {
-  assert.ok(app.includes("import { MEEiCreatorProfileLivePreview } from './src/profile-live-preview/MEEiCreatorProfileLivePreview';"));
-  assert.ok(app.includes('<MEEiCreatorProfileLivePreview'));
-  assert.ok(app.includes('</MEEiCreatorProfileLivePreview>'));
+test('the active native Profile screen uses the approved Profile v6 kit implementation', () => {
+  assert.ok(app.includes("import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';"));
+  assert.ok(app.includes('<MEEiCreatorProfileV6'));
+  assert.ok(app.includes('</MEEiCreatorProfileV6>'));
 });
 
 test('live-preview profile keeps the source hero, avatar, identity, social row and Latest Posts composition', () => {
