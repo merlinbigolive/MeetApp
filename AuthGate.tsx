@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 import { ensureProfileExists } from './profileBootstrap';
-import { OpeningScreen, GmailSignInResult } from './src/screens/OpeningScreen';
+import { OpeningScreen, type GmailSignInResult } from './src/screens/OpeningScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 
