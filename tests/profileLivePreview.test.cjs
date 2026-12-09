@@ -41,3 +41,9 @@ test('profile actions remain delegated to authenticated MEEi handlers', () => {
     'onFooterLegalPress={() => setLegalVisible(true)}',
   ]) assert.ok(app.includes(marker), marker);
 });
+
+test('the owner Profile exposes the authenticated Creator Center entry point', () => {
+  assert.ok(app.includes('accessibilityLabel="Open Creator Center"'));
+  assert.ok(app.includes('onPress={() => setCreatorCenterVisible(true)}'));
+  assert.ok(app.includes('<CreatorCenterNavigator authenticatedCreatorId={currentUserId}'));
+});
