@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { GmailEnvelopeIcon } from '../components/GmailEnvelopeIcon';
 
 export type GmailSignInResult = { success: true } | { success: false; errorMessage?: string | null };
 
@@ -55,7 +55,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           onPress={handlePress}
           style={({ pressed }) => [styles.button, pressed && !isBusy && styles.pressed, isBusy && styles.disabled]}
         >
-          {isBusy ? <ActivityIndicator size="large" color="#171311" /> : <Ionicons name="mail" size={29} color="#EA4335" />}
+          {isBusy ? <ActivityIndicator size="large" color="#171311" /> : <GmailEnvelopeIcon size={32} />}
           <Text style={styles.buttonText}>{isBusy ? 'Connecting…' : 'Continue With Gmail'}</Text>
         </Pressable>
       </View>
