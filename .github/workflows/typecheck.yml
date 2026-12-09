@@ -2,7 +2,7 @@ name: USay TypeScript Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, meei-clean-rebuild-v2]
   workflow_dispatch:
 
 concurrency:
@@ -23,3 +23,5 @@ jobs:
         run: npm install
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Run unit and regression tests
+        run: npm run test:unit
