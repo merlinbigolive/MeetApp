@@ -1,6 +1,8 @@
 name: Build MeetApp Standalone Preview APK
 
 on:
+  push:
+    branches: [meei-clean-rebuild-v2]
   workflow_dispatch:
 
 permissions:
