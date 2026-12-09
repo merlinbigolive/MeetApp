@@ -23,3 +23,5 @@ jobs:
         run: npm install
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Run unit and regression tests
+        run: npm run test:unit
