@@ -1,13 +1,15 @@
+export function getAcceptedFollowedUserIds(rows: unknown): string[];
+export function canViewProfileSocialLinks(isPrivateAccount: boolean, isFollowing: boolean): boolean;
 export type ProfileRecord = {
   display_name?: string | null; username?: string | null; public_user_id?: string | null; bio?: string | null;
-  website_url?: string | null; profession_category?: string | null;
+  website_url?: string | null; facebook_url?: string | null; instagram_url?: string | null; snapchat_url?: string | null; youtube_url?: string | null; tiktok_url?: string | null; x_url?: string | null; twitch_url?: string | null; profession_category?: string | null;
   account_type?: string | null; business_name?: string | null;
   business_category?: string | null; business_description?: string | null;
   is_private?: boolean | null; activity_status?: string | null;
   country_code?: string | null; country_name?: string | null;
 };
 export type ProfileForm = {
-  name: string; username: string; publicUserId?: string; bio: string; website: string;
+  name: string; username: string; publicUserId?: string; bio: string; website: string; facebook: string; instagram: string; snapchat: string; youtube: string; tiktok: string; x: string; twitch: string;
   occupation: string; accountType: 'personal' | 'business';
   businessName: string; businessCategory: string; businessDescription: string;
   isPrivateAccount: boolean; activity: string; countryCode: string; countryName: string;

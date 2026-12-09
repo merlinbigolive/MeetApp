@@ -1,4 +1,4 @@
-const PROFILE_MEDIA_GALLERY_LIMIT = 4;
+const PROFILE_MEDIA_GALLERY_LIMIT = 3;
 
 function canAddProfileMedia(currentCount) {
   return Number.isInteger(currentCount) && currentCount >= 0 && currentCount < PROFILE_MEDIA_GALLERY_LIMIT;

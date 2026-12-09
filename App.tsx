@@ -8,22 +8,36 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { File } from 'expo-file-system';
+import { PROFILE_MEDIA_TUS_CHUNK_SIZE, uploadProfileMediaResumable } from './profileMediaUpload';
 import * as Contacts from 'expo-contacts';
 import * as Localization from 'expo-localization';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { replaceVideoPlayerSource } from './videoPlayerSource';
+import { recoverProfileVideoSourceOnError } from './profileVideoRecovery';
+import { resolveProfileMediaPreviewForSession } from './profileMediaSession';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { supabase } from './supabase';
-import { validateProfile } from './profileValidation';
+import { isAllowedSocialUrl, normalizeSafeWebsiteUrl, validateProfile } from './profileValidation';
+import { getProfileContentByTab } from './profileContent';
+import { isLandscapeSixteenByNine } from './profileVideoAspectRatio';
 import { selectActiveVideo } from './videoPlayback';
-import { buildProfileMediaUpdate, buildProfileUpdate, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
+import { claimProfileVideoPlayback, clearProfileVideoPlaybackClaim, releaseProfileVideoPlayback } from './profileVideoPlayback';
+import { buildProfileMediaUpdate, buildProfileUpdate, canViewProfileSocialLinks, getAcceptedFollowedUserIds, isProfileSessionOwner, mapProfileRecord, resolveProfileCountry, resolveProfileMediaPreview } from './profilePersistence';
 import { PROFILE_MEDIA_GALLERY_LIMIT, canAddProfileMedia, getNextProfileMediaPosition } from './profileMediaGallery';
+import { clampProfileGalleryActiveIndex, getProfileGalleryActiveIndex } from './profileGalleryActiveIndex';
+import { getVerticalVisibilityRatio } from './profileVideoVisibility';
 import LiveBroadcastModal from './LiveBroadcastModal';
-import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette, resolvePublicUserIdColor } from './meeiTheme';
+import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
+import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
+import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
+import { MEEiCreatorProfileLivePreview } from './src/profile-live-preview/MEEiCreatorProfileLivePreview';
+import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
 type CloudMediaRow = { id: string; kind: 'avatar' | 'cover' | 'post'; position: number; storage_path: string; media_type: 'image' | 'video'; original_name: string | null; };
-type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Inbox' | 'Profile';
+type Tab = 'Home' | 'Public' | 'Search' | 'Videos' | 'Live' | 'Create' | 'Games' | 'Inbox' | 'Profile';
 type SearchCategory = 'People' | 'Videos' | 'Reels' | 'Trending' | 'Funny' | 'Vlogs' | 'Cinema' | 'Creators';
 type SearchVideo = { id: string; caption: string | null; media_path: string; created_at: string; user_id: string; content_category: string; like_count: number; view_count: number };
 type LiveCreator = { session_id: string; user_id: string; username: string; display_name: string; profession_category: string | null; country_code: string; country_name: string; title: string; thumbnail_path: string | null; avatar_path: string | null; playback_url: string | null; started_at: string };
@@ -51,20 +65,160 @@ Notifications.setNotificationHandler({
 
 let C = LIGHT_C;
 
-function LongVideoPreview({ uri }: { uri: string }) {
+async function uploadMediaObject(
+  client: any,
+  uri: string,
+  storagePath: string,
+  contentType: string,
+  accessToken: string,
+) {
+  const file = new File(uri);
+  const fileSize = file.size;
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0) {
+    throw new Error('The selected media file could not be read.');
+  }
+  if (fileSize > 50 * 1024 * 1024) {
+    throw new Error('Photo or video must be 50 MB or smaller.');
+  }
+
+  if (fileSize > PROFILE_MEDIA_TUS_CHUNK_SIZE) {
+    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey || !accessToken) {
+      throw new Error('Secure resumable upload authentication is unavailable. Please sign in again.');
+    }
+    await uploadProfileMediaResumable({
+      uri,
+      supabaseUrl,
+      anonKey,
+      accessToken,
+      bucketName: 'usay-media',
+      objectName: storagePath,
+      contentType,
+      fileFactory: path => new File(path),
+    });
+    return;
+  }
+
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error('Could not read the selected media from this device.');
+  const fileData = await response.arrayBuffer();
+  if (fileData.byteLength > 50 * 1024 * 1024) {
+    throw new Error('Photo or video must be 50 MB or smaller.');
+  }
+  const { error } = await client.storage.from('usay-media').upload(storagePath, fileData, {
+    contentType,
+    upsert: false,
+  });
+  if (error) throw error;
+}
+
+
+function useRefreshableVideoSource(
+  player: ReturnType<typeof useVideoPlayer>,
+  uri: string | null | undefined,
+  storagePath?: string,
+  shouldResumeAfterRecovery = false,
+) {
+  const lastSource = useRef(uri);
+  useEffect(() => {
+    if (!uri || lastSource.current === uri) return;
+    const previousSource = lastSource.current;
+    lastSource.current = uri;
+    void replaceVideoPlayerSource(player, uri).catch(error => {
+      if (lastSource.current === uri) lastSource.current = previousSource;
+      console.warn('[MEEi] Video source refresh failed; playback may need retry.', error);
+    });
+  }, [player, uri]);
+
+  // Re-sign an expired URL only after confirming the current session still owns
+  // this storage path. A single failed attempt per source prevents retry loops.
+  useEffect(() => {
+    if (!uri || !storagePath || !supabase) return;
+    let active = true;
+    let refreshing = false;
+    let attemptedSource: string | null = null;
+    const client = supabase;
+    const subscription = player.addListener('statusChange', ({ status, error }) => {
+      if (status !== 'error' || refreshing || attemptedSource === uri) return;
+      attemptedSource = uri;
+      refreshing = true;
+      void recoverProfileVideoSourceOnError({
+        client,
+        player,
+        storagePath,
+        uri,
+        shouldResumeAfterRecovery,
+        isActive: () => active,
+      }).catch(recoveryError => {
+        if (active) console.warn('[MEEi] Video playback recovery failed; no access policy was bypassed.', error || recoveryError);
+      }).finally(() => {
+        refreshing = false;
+      });
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [player, uri, storagePath, shouldResumeAfterRecovery]);
+}
+
+function LongVideoPreview({ uri, storagePath }: { uri: string; storagePath?: string }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri, storagePath);
   return <VideoView player={player} style={s.longVideoThumb} contentFit="cover" nativeControls={false}/>;
 }
 
 
-function ProfileGalleryVideo({ uri, active, width }: { uri: string; active: boolean; width: number }) {
+function ProfileGalleryVideo({ uri, storagePath, active, width }: { uri: string; storagePath?: string; active: boolean; width: number }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri, storagePath, active);
   useEffect(() => {
+    const subscription = player.addListener('playingChange', ({ isPlaying }) => {
+      if (isPlaying && active) claimProfileVideoPlayback(player);
+      else if (isPlaying) player.pause();
+      else clearProfileVideoPlaybackClaim(player);
+    });
     if (active) player.play();
     else player.pause();
-    return () => player.pause();
+    return () => {
+      subscription.remove();
+      releaseProfileVideoPlayback(player);
+    };
   }, [active, player]);
   return <VideoView player={player} style={{ width, height: 360 }} contentFit="contain" nativeControls />;
+}
+
+function PublishedVideoPlayer({ uri, storagePath, active }: { uri: string; storagePath?: string; active: boolean }) {
+  const player = useVideoPlayer(uri, p => { p.loop = false; p.muted = false; });
+  useRefreshableVideoSource(player, uri, storagePath, active);
+  useEffect(() => {
+    const subscription = player.addListener('playingChange', ({ isPlaying }) => {
+      if (isPlaying && active) claimProfileVideoPlayback(player);
+      else if (isPlaying) player.pause();
+      else clearProfileVideoPlaybackClaim(player);
+    });
+
+    return () => {
+      subscription.remove();
+      releaseProfileVideoPlayback(player);
+    };
+  }, [player, active]);
+
+  useEffect(() => {
+    if (!active) player.pause();
+  }, [active, player]);
+
+  return (
+    <VideoView
+      player={player}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="contain"
+      nativeControls
+      allowsFullscreen
+      allowsPictureInPicture={false}
+    />
+  );
 }
 
 function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: number; onPress: () => void }) {
@@ -85,27 +239,35 @@ function ProfileGalleryImage({ media, width, onPress }: { media: Media; width: n
   );
 }
 
-function ProfileEdgeGallery({ media, onOpen }: { media: Media[]; onOpen: (item: Media) => void }) {
+function ProfileEdgeGallery({ media, onOpen, scrollY, viewportHeight }: {
+  media: Media[]; onOpen: (item: Media) => void; scrollY: number; viewportHeight: number;
+}) {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [galleryHeight, setGalleryHeight] = useState(0);
   const available = media.filter(item => !!item.uri && !item.unavailable);
+  const galleryVisibility = getVerticalVisibilityRatio(0, galleryHeight, scrollY, viewportHeight);
+  useEffect(() => {
+    setActiveIndex(current => clampProfileGalleryActiveIndex(current, available.length));
+  }, [available.length]);
   if (!available.length) return null;
   return (
-    <View style={{ width }}>
+    <View onLayout={event => setGalleryHeight(event.nativeEvent.layout.height)} style={{ width }}>
       <ScrollView
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         onScrollBeginDrag={() => setActiveIndex(-1)}
-        onMomentumScrollEnd={event => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
+        onScrollEndDrag={event => setActiveIndex(getProfileGalleryActiveIndex(event.nativeEvent.contentOffset.x, width, available.length))}
+        onMomentumScrollEnd={event => setActiveIndex(getProfileGalleryActiveIndex(event.nativeEvent.contentOffset.x, width, available.length))}
       >
         {available.map((item, index) => (
           <View key={item.storagePath || item.uri} style={{ width }}>
             {item.type === 'image'
               ? <ProfileGalleryImage media={item} width={width} onPress={() => onOpen(item)} />
               : <Pressable onPress={() => onOpen(item)} style={{ width, height: 360, alignItems: 'center', justifyContent: 'center' }}>
-                  <ProfileGalleryVideo uri={item.uri} width={width} active={index === activeIndex} />
+                  <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} width={width} active={index === activeIndex && galleryVisibility >= 0.25} />
                 </Pressable>}
           </View>
         ))}
@@ -119,6 +281,7 @@ function FeedVideoMedia({ id, uri, onPress, postTop, scrollY, viewportHeight, ac
   viewportHeight: number; active: boolean; onVisibilityChange: (id: string, ratio: number) => void;
 }) {
   const player = useVideoPlayer(uri, p => { p.loop = true; p.muted = true; });
+  useRefreshableVideoSource(player, uri);
   const [mediaLayout, setMediaLayout] = useState({ y: 0, height: 0 });
   const mediaTop = postTop + mediaLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && postTop >= 0 && mediaLayout.height > 0
@@ -151,6 +314,7 @@ function SearchReelTile({ id, uri, caption, views, onPress, gridTop, scrollY, vi
     p.loop = true;
     p.muted = true;
   });
+  useRefreshableVideoSource(player, uri);
   const [tileLayout, setTileLayout] = useState({ y: 0, height: 0 });
   const tileTop = gridTop + tileLayout.y - scrollY;
   const visibleHeight = viewportHeight > 0 && tileLayout.height > 0
@@ -182,6 +346,7 @@ function ProfileCoverVideo({ uri }: { uri: string }) {
     p.loop = true;
     p.muted = true;
   });
+  useRefreshableVideoSource(player, uri);
   useEffect(() => {
     player.play();
     return () => player.pause();
@@ -204,6 +369,7 @@ function VoiceMessageBubble({ uri, transcript, mine }: { uri: string; transcript
 
 function ProfileMediaSelectionPreview({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' ? media.uri : null, p => { p.loop = true; p.muted = false; });
+  useRefreshableVideoSource(player, media.type === 'video' ? media.uri : null);
   useEffect(() => {
     player.pause();
     return () => player.pause();
@@ -215,6 +381,7 @@ function ProfileMediaSelectionPreview({ media }: { media: Media }) {
 
 function CoverMediaSlide({ media }: { media: Media }) {
   const player = useVideoPlayer(media.type === 'video' && !media.unavailable ? media.uri : null, p => { p.loop = true; });
+  useRefreshableVideoSource(player, media.type === 'video' && !media.unavailable ? media.uri : null, media.storagePath, true);
   useEffect(() => {
     if (media.type === 'video' && !media.unavailable) player.play();
     else player.pause();
@@ -229,6 +396,45 @@ function CoverMediaSlide({ media }: { media: Media }) {
   return media.type === 'image'
     ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ width: '100%', height: '85%' }} />
     : <VideoView player={player} style={{ width: '100%', height: '85%' }} contentFit="contain" nativeControls />;
+}
+
+function GamesScreen() {
+  return (
+    <ScrollView contentContainerStyle={s.simple}>
+      <View style={{ alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 8 }}>
+        <Ionicons name="game-controller-outline" size={38} color={C.pink}/>
+        <Text style={s.pageTitle}>Games</Text>
+        <Text style={[s.hint, { textAlign: 'center' }]}>Play together on MEEi</Text>
+      </View>
+      <View style={[s.card, { gap: 9 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="dice-outline" size={27} color={C.cyan}/>
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.sectionTitle}>Ludo</Text>
+            <Text style={s.mutedSmall}>4 players · Free · Text chat</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>COMING SOON</Text>
+        </View>
+        <Text style={s.hint}>A four-player game with server-validated dice and moves.</Text>
+      </View>
+      <View style={[s.card, { gap: 9 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="grid-outline" size={27} color={C.cyan}/>
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.sectionTitle}>Chess</Text>
+            <Text style={s.mutedSmall}>2 players · Free · Text chat</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>COMING SOON</Text>
+        </View>
+        <Text style={s.hint}>A two-player chess game with server-checked legal moves.</Text>
+      </View>
+      <Text style={[s.hint, { textAlign: 'center' }]}>Games will open when secure matchmaking and live game-state validation are ready.</Text>
+    </ScrollView>
+  );
 }
 
 export function MEEiOpeningExperience({ onComplete }: { onComplete?: () => void }) {
@@ -440,7 +646,7 @@ export default function App() {
   const [liveJoinSessionId, setLiveJoinSessionId] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingMediaKinds, setUploadingMediaKinds] = useState<Record<'avatar' | 'cover' | 'post', boolean>>({ avatar: false, cover: false, post: false });
-  const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset } | null>(null);
+  const [pendingProfileMedia, setPendingProfileMedia] = useState<{ kind: 'avatar' | 'cover' | 'post'; index?: number; asset: ImagePicker.ImagePickerAsset; ownerUserId: string } | null>(null);
   const savingProfileLock = useRef(false);
   const mediaUploadLocks = useRef<Set<string>>(new Set());
   const [profileLoadStatus, setProfileLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -456,6 +662,15 @@ export default function App() {
   const [changingPublicUserId, setChangingPublicUserId] = useState(false);
   const [bio, setBio] = useState('');
   const [website, setWebsite] = useState('');
+  const [facebook, setFacebook] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [snapchat, setSnapchat] = useState('');
+  const [youtube, setYoutube] = useState('');
+  const [tiktok, setTiktok] = useState('');
+  const [x, setX] = useState('');
+  const [twitch, setTwitch] = useState('');
+  const [socialLinksSchemaAvailable, setSocialLinksSchemaAvailable] = useState(false);
+  const [otherSocialLinks, setOtherSocialLinks] = useState<{ facebook: string; instagram: string; snapchat: string; youtube: string; tiktok: string; x: string; twitch: string }>({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
   const [occupation, setOccupation] = useState('');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [businessName, setBusinessName] = useState('');
@@ -484,6 +699,19 @@ export default function App() {
   const [postReactionSummaries, setPostReactionSummaries] = useState<Record<string, PostReactionSummary>>({});
   const [reactionPostId, setReactionPostId] = useState<string | null>(null);
   const [savedPostBusyIds, setSavedPostBusyIds] = useState<string[]>([]);
+  const [goldToast, setGoldToast] = useState<'UPLOADED' | 'SAVED' | 'DELETED' | null>(null);
+  const goldToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const goldShine = useRef(new Animated.Value(-120)).current;
+  const showGoldToast = useCallback((label: 'UPLOADED' | 'SAVED' | 'DELETED') => {
+    if (goldToastTimer.current) clearTimeout(goldToastTimer.current);
+    setGoldToast(label);
+    goldShine.setValue(-120);
+    Animated.timing(goldShine, { toValue: 260, duration: 850, useNativeDriver: true }).start();
+    goldToastTimer.current = setTimeout(() => setGoldToast(null), 1000);
+  }, [goldShine]);
+  useEffect(() => () => {
+    if (goldToastTimer.current) clearTimeout(goldToastTimer.current);
+  }, []);
   const [reportBusyIds, setReportBusyIds] = useState<string[]>([]);
   const [reportPost, setReportPost] = useState<FeedPost | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(false);
@@ -534,6 +762,8 @@ export default function App() {
   const [visibleTranslations, setVisibleTranslations] = useState<string[]>([]);
   const [translatingMessageIds, setTranslatingMessageIds] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState('');
+  const [creatorCenterVisible, setCreatorCenterVisible] = useState(false);
+  const [creatorStudioVisible, setCreatorStudioVisible] = useState(false);
   const [messageSoundEnabled, setMessageSoundEnabled] = useState(true);
 
   useEffect(() => {
@@ -657,8 +887,12 @@ export default function App() {
   const [otherFollowerCount, setOtherFollowerCount] = useState(0);
   const [otherLikesCount, setOtherLikesCount] = useState(0);
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
+  const [otherProfileLoadedForId, setOtherProfileLoadedForId] = useState<string | null>(null);
+  const [otherProfileDetails, setOtherProfileDetails] = useState<PublicProfile | null>(null);
   const [otherCoverExpanded, setOtherCoverExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [profileContentTab, setProfileContentTab] = useState<'posts' | 'videos'>('posts');
+  const [profileScrollMetrics, setProfileScrollMetrics] = useState({ scrollY: 0, viewportHeight: 0, sectionTop: 0 });
   const [viewer, setViewer] = useState<Media | null>(null);
   const [coverExpanded, setCoverExpanded] = useState(false);
   const [coverRevealed, setCoverRevealed] = useState(false);
@@ -733,11 +967,21 @@ export default function App() {
           return;
         }
         setCurrentUserId(userId);
-        const { data, error } = await supabase
+        const socialProfileResult = await supabase
           .from('profiles')
-          .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+          .select('username, display_name, public_user_id, bio, website_url, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
           .eq('id', userId)
           .maybeSingle();
+        let data: any = socialProfileResult.data;
+        let error: any = socialProfileResult.error;
+        if (error && /facebook_url|instagram_url|snapchat_url|youtube_url|tiktok_url|x_url|twitch_url/i.test(error.message || '')) {
+          setSocialLinksSchemaAvailable(false);
+          const legacyProfileResult = await supabase.from('profiles')
+            .select('username, display_name, public_user_id, bio, website_url, profession_category, activity_status, is_private, account_type, business_name, business_category, business_description, country_code, country_name')
+            .eq('id', userId).maybeSingle();
+          data = legacyProfileResult.data;
+          error = legacyProfileResult.error;
+        } else if (!error) setSocialLinksSchemaAvailable(true);
         if (!active) return;
         if (error || !data) {
           console.warn('Profile details could not be loaded:', error?.message || 'No profile row found.');
@@ -752,6 +996,13 @@ export default function App() {
         setPublicUserId(profileForm.publicUserId || null);
         setBio(profileForm.bio);
         setWebsite(profileForm.website);
+        setFacebook(profileForm.facebook);
+        setInstagram(profileForm.instagram);
+        setSnapchat(profileForm.snapchat);
+        setYoutube(profileForm.youtube);
+        setTiktok(profileForm.tiktok);
+        setX(profileForm.x);
+        setTwitch(profileForm.twitch);
         setOccupation(profileForm.occupation);
         setAccountType(profileForm.accountType);
         setBusinessName(profileForm.businessName);
@@ -812,18 +1063,23 @@ export default function App() {
           return;
         }
         const hydrated = await Promise.all(((mediaRows || []) as CloudMediaRow[]).map(async row => {
-          const { media, errorMessage: signedError } = await resolveProfileMediaPreview(row, storagePath =>
-            supabase!.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-          if (media.unavailable) {
-            console.warn('Profile media URL could not be created:', row.storage_path, signedError || 'Missing signed URL');
+          const result = await resolveProfileMediaPreviewForSession({
+            client: supabase!,
+            record: row,
+            isActive: () => active,
+          });
+          if (result.status !== 'resolved') return { status: result.status, row, media: null };
+          if (result.media.unavailable) {
+            console.warn('Profile media URL could not be created:', row.storage_path, result.errorMessage || 'Missing signed URL');
           }
-          return { row, media: media as Media };
+          return { status: result.status, row, media: result.media as Media };
         }));
-        if (!active) return;
-        setAvatar(hydrated.find(item => item.row.kind === 'avatar')?.media || null);
-        setCovers(hydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
-        setPosts(hydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
-        if (hydrated.some(item => item.media.unavailable)) {
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+        const validHydrated = hydrated as Array<{ status: 'resolved'; row: CloudMediaRow; media: Media }>;
+        setAvatar(validHydrated.find(item => item.row.kind === 'avatar')?.media || null);
+        setCovers(validHydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
+        setPosts(validHydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
+        if (validHydrated.some(item => item.media.unavailable)) {
           Alert.alert('Some profile media unavailable', 'Your profile details loaded, but one or more photos or videos could not be opened. Your saved items are still listed so you can manage them or try again later.');
         }
         if (active) setProfileLoadStatus('ready');
@@ -838,6 +1094,57 @@ export default function App() {
     void loadCloudProfile();
     return () => { active = false; };
   }, [profileLoadAttempt]);
+
+  // Refresh only signed profile-media URLs on foreground/interval refresh.
+  // Do not rerun the full profile loader: that could overwrite an in-progress edit form.
+  useEffect(() => {
+    if (mediaRefreshKey === 0 || !currentUserId || !supabase) return;
+    let active = true;
+    const refreshProfileMediaUrls = async () => {
+      try {
+        const client = supabase;
+        if (!client) return;
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active || sessionData.session?.user.id !== currentUserId) return;
+
+        const { data: mediaRows, error: mediaError } = await client
+          .from('profile_media')
+          .select('id, kind, position, storage_path, media_type, original_name')
+          .eq('user_id', currentUserId)
+          .order('position', { ascending: true });
+        if (mediaError) throw mediaError;
+
+        const hydrated = await Promise.all(((mediaRows || []) as CloudMediaRow[]).map(async row => {
+          const result = await resolveProfileMediaPreviewForSession({
+            client,
+            record: row,
+            isActive: () => active,
+          });
+          if (result.status !== 'resolved') return { status: result.status, row, media: null };
+          const { media, errorMessage } = result;
+          if (media.unavailable) {
+            console.warn('[MEEi] Refreshed profile media URL unavailable:', row.storage_path, errorMessage || 'Missing signed URL');
+          }
+          return { status: result.status, row, media: media as Media };
+        }));
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+        const validHydrated = hydrated as Array<{ status: 'resolved'; row: CloudMediaRow; media: Media }>;
+
+        const { data: latestSession, error: latestSessionError } = await client.auth.getSession();
+        if (latestSessionError) throw latestSessionError;
+        if (!active || latestSession.session?.user.id !== currentUserId) return;
+
+        setAvatar(validHydrated.find(item => item.row.kind === 'avatar')?.media || null);
+        setCovers(validHydrated.filter(item => item.row.kind === 'cover').map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
+        setPosts(validHydrated.filter(item => item.row.kind === 'post').map(item => item.media).slice(0, 3));
+      } catch (error: any) {
+        if (active) console.warn('[MEEi] Profile media signed URL refresh failed; keeping existing previews:', error?.message || error);
+      }
+    };
+    void refreshProfileMediaUrls();
+    return () => { active = false; };
+  }, [mediaRefreshKey, currentUserId]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -861,18 +1168,23 @@ export default function App() {
         if (error) throw error;
         const rows = (data || []).filter((row: any) => !!row.media_path);
         const hydrated = await Promise.all(rows.map(async (row: any) => {
-          const preview = await resolveProfileMediaPreview({
-            media_type: row.post_type === 'video' ? 'video' : 'image',
-            original_name: null,
-            storage_path: row.media_path,
-          }, storagePath => client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
+          const preview = await resolveProfileMediaPreviewForSession({
+            client,
+            record: {
+              media_type: row.post_type === 'video' ? 'video' : 'image',
+              original_name: null,
+              storage_path: row.media_path,
+            },
+            isActive: () => active,
+          });
+          if (preview.status !== 'resolved') return { status: preview.status, post: null };
           if (preview.media.unavailable) {
             console.warn('Published profile post media URL could not be created:', row.media_path, preview.errorMessage || 'Missing signed URL');
           }
-          return { ...row, media: preview.media as Media } as PublishedPost;
+          return { status: preview.status, post: { ...row, media: preview.media as Media } as PublishedPost };
         }));
-        if (!active) return;
-        const validPosts = hydrated;
+        if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+        const validPosts = hydrated.map(item => item.post as PublishedPost);
         if (validPosts.some(post => post.media.unavailable)) {
           Alert.alert('Some posts unavailable', 'One or more post previews could not be opened. Your published posts remain listed; try refreshing later.');
         }
@@ -957,7 +1269,7 @@ export default function App() {
       }
       if (followsResult.error) Alert.alert('Could not load follows', followsResult.error.message);
       else {
-        setFollowedUserIds((followsResult.data || []).filter(row => row.status === 'accepted').map(row => row.followed_id));
+        setFollowedUserIds(getAcceptedFollowedUserIds(followsResult.data));
         setPendingFollowIds((followsResult.data || []).filter(row => row.status === 'pending').map(row => row.followed_id));
       }
       setLoadingProfiles(false);
@@ -1144,22 +1456,45 @@ export default function App() {
     if (!selectedProfile || !supabase) return;
     let active = true;
     const loadOtherProfile = async () => {
+      setOtherProfileLoadedForId(null);
+      setOtherProfileDetails(null);
+      setLoadingOtherProfile(true);
       setOtherPublicUserId(null);
-      const { data: identityRow, error: identityError } = await supabase!.from('profiles').select('public_user_id').eq('id', selectedProfile.id).maybeSingle();
+      setOtherSocialLinks({ facebook: '', instagram: '', snapchat: '', youtube: '', tiktok: '', x: '', twitch: '' });
+      const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
+      const identityColumns = isPrivateLocked
+        ? 'public_user_id'
+        : 'public_user_id, bio, profession_category, website_url, account_type, business_name, business_category, business_description, facebook_url, instagram_url, snapchat_url, youtube_url, tiktok_url, x_url, twitch_url';
+      const socialIdentityResult = await supabase!.from('profiles').select(identityColumns).eq('id', selectedProfile.id).maybeSingle();
+      let identityRow: any = socialIdentityResult.data;
+      let identityError: any = socialIdentityResult.error;
+      if (identityError && /facebook_url|instagram_url|snapchat_url|youtube_url|tiktok_url|x_url|twitch_url/i.test(identityError.message || '')) {
+        const legacyIdentityColumns = isPrivateLocked
+          ? 'public_user_id'
+          : 'public_user_id, bio, profession_category, website_url, account_type, business_name, business_category, business_description';
+        const legacyIdentityResult = await supabase!.from('profiles').select(legacyIdentityColumns).eq('id', selectedProfile.id).maybeSingle();
+        identityRow = legacyIdentityResult.data;
+        identityError = legacyIdentityResult.error;
+      }
       if (!active) return;
       if (identityError) console.warn('Public User ID could not be loaded:', identityError.message);
-      else setOtherPublicUserId(identityRow?.public_user_id || null);
-      const isPrivateLocked = !!selectedProfile.is_private && !followedUserIds.includes(selectedProfile.id);
+      else {
+        setOtherPublicUserId(identityRow?.public_user_id || null);
+        if (!isPrivateLocked && identityRow) setOtherProfileDetails({ ...selectedProfile, ...identityRow });
+        if (canViewProfileSocialLinks(!!selectedProfile.is_private, !isPrivateLocked)) {
+          setOtherSocialLinks({ facebook: identityRow?.facebook_url || '', instagram: identityRow?.instagram_url || '', snapchat: identityRow?.snapchat_url || '', youtube: identityRow?.youtube_url || '', tiktok: identityRow?.tiktok_url || '', x: identityRow?.x_url || '', twitch: identityRow?.twitch_url || '' });
+        }
+      }
       if (isPrivateLocked) {
         setOtherProfileMedia({ avatar: null, covers: [], posts: [] });
         setOtherPublishedPosts([]);
         setOtherFollowingCount(0);
         setOtherFollowerCount(0);
         setOtherLikesCount(0);
+        setOtherProfileLoadedForId(selectedProfile.id);
         setLoadingOtherProfile(false);
         return;
       }
-      setLoadingOtherProfile(true);
       const [mediaResult, postsResult, countsResult, likesResult] = await Promise.all([
         supabase!.from('profile_media').select('id, kind, position, storage_path, media_type, original_name').eq('user_id', selectedProfile.id).order('position', { ascending: true }),
         supabase!.from('posts').select('id, post_type, caption, media_path, created_at, visibility, content_category').eq('user_id', selectedProfile.id).order('created_at', { ascending: false }).limit(50),
@@ -1170,18 +1505,22 @@ export default function App() {
       if (mediaResult.error) Alert.alert('Could not load profile media', mediaResult.error.message);
       const rows = (mediaResult.data || []) as CloudMediaRow[];
       const hydrated = await Promise.all(rows.map(async row => {
-        const { media, errorMessage } = await resolveProfileMediaPreview(row, storagePath =>
-          supabase!.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-        if (media.unavailable) {
-          console.warn('Other profile media preview could not be created:', row.storage_path, errorMessage || 'Missing signed URL');
+        const result = await resolveProfileMediaPreviewForSession({
+          client: supabase!,
+          record: row,
+          isActive: () => active,
+        });
+        if (result.status !== 'resolved') return { status: result.status, kind: row.kind, position: row.position, media: null };
+        if (result.media.unavailable) {
+          console.warn('Other profile media preview could not be created:', row.storage_path, result.errorMessage || 'Missing signed URL');
         }
-        return { kind: row.kind, position: row.position, media: media as Media };
+        return { status: result.status, kind: row.kind, position: row.position, media: result.media as Media };
       }));
-      if (!active) return;
-      if (hydrated.some(item => item.media.unavailable)) {
+      if (!active || hydrated.some(item => item.status !== 'resolved')) return;
+      if (hydrated.some(item => item.media?.unavailable)) {
         Alert.alert('Some profile media unavailable', 'Some saved photos or videos could not be previewed. Their gallery positions are preserved; try refreshing later.');
       }
-      const valid = hydrated;
+      const valid = hydrated as Array<{ status: 'resolved'; kind: CloudMediaRow['kind']; position: number; media: Media }>;
       setOtherProfileMedia({
         avatar: valid.find(item => item.kind === 'avatar')?.media || null,
         covers: valid.filter(item => item.kind === 'cover').sort((a,b) => a.position-b.position).map(item => item.media).slice(0,PROFILE_MEDIA_GALLERY_LIMIT),
@@ -1190,18 +1529,23 @@ export default function App() {
       if (postsResult.error) Alert.alert('Could not load published posts', postsResult.error.message);
       const publishedRows = (postsResult.data || []).filter((row: any) => !!row.media_path);
       const publishedHydrated = await Promise.all(publishedRows.map(async (row: any) => {
-        const preview = await resolveProfileMediaPreview({
-          media_type: row.post_type === 'video' ? 'video' : 'image',
-          original_name: null,
-          storage_path: row.media_path,
-        }, storagePath => supabase!.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
+        const preview = await resolveProfileMediaPreviewForSession({
+          client: supabase!,
+          record: {
+            media_type: row.post_type === 'video' ? 'video' : 'image',
+            original_name: null,
+            storage_path: row.media_path,
+          },
+          isActive: () => active,
+        });
+        if (preview.status !== 'resolved') return { status: preview.status, post: null };
         if (preview.media.unavailable) {
           console.warn('Other published post media URL could not be created:', row.media_path, preview.errorMessage || 'Missing signed URL');
         }
-        return { ...row, media: preview.media as Media } as PublishedPost;
+        return { status: preview.status, post: { ...row, media: preview.media as Media } as PublishedPost };
       }));
-      if (!active) return;
-      const validPublishedPosts = publishedHydrated;
+      if (!active || publishedHydrated.some(item => item.status !== 'resolved')) return;
+      const validPublishedPosts = publishedHydrated.map(item => item.post as PublishedPost);
       if (validPublishedPosts.some(post => post.media.unavailable)) {
         Alert.alert('Some posts unavailable', 'Some published post previews could not be opened. The posts remain listed; try refreshing later.');
       }
@@ -1229,6 +1573,7 @@ export default function App() {
       setOtherFollowerCount(Number(followCounts?.follower_count || 0));
       if (likesResult.error) Alert.alert('Could not load profile likes', likesResult.error.message);
       setOtherLikesCount(Number(likesResult.data || 0));
+      setOtherProfileLoadedForId(selectedProfile.id);
       setLoadingOtherProfile(false);
     };
     loadOtherProfile();
@@ -1331,11 +1676,23 @@ export default function App() {
       mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 0.85,
-      videoMaxDuration: 60,
+      // Reels stay short; the Videos category supports the requested 15-minute maximum.
+      videoMaxDuration: createCategory === 'videos' ? 15 * 60 : 60,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
     const type = asset.type === 'video' ? 'video' : 'image';
+    const maxDurationMs = createCategory === 'videos' ? 15 * 60 * 1000 : 60 * 1000;
+    if (createCategory === 'videos' && type === 'video' && !isLandscapeSixteenByNine(asset.width, asset.height)) {
+      Alert.alert('Landscape video required', 'Videos must use a landscape 16:9 format. Please choose a horizontal video.');
+      return;
+    }
+    if (type === 'video' && typeof asset.duration === 'number' && asset.duration > maxDurationMs) {
+      Alert.alert('Video too long', createCategory === 'videos'
+        ? 'Videos can be up to 15 minutes long.'
+        : 'Reels can be up to 60 seconds long.');
+      return;
+    }
     if (typeof asset.fileSize === 'number' && asset.fileSize > 50 * 1024 * 1024) {
       Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
       return;
@@ -1363,16 +1720,19 @@ export default function App() {
       const mimeType = createMedia.mimeType || (createMedia.type === 'video' ? 'video/mp4' : 'image/jpeg');
       const extension = createMedia.name?.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
         (createMedia.type === 'video' ? 'mp4' : 'jpg');
-      const response = await fetch(createMedia.uri);
-      if (!response.ok) throw new Error('Could not read the selected media from this device.');
-      const fileData = await response.arrayBuffer();
-      if (fileData.byteLength > 50 * 1024 * 1024) throw new Error('Media must be 50 MB or smaller.');
       storagePath = `${userId}/posts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
-      const { error: uploadError } = await client.storage.from('usay-media').upload(storagePath, fileData, {
-        contentType: mimeType,
-        upsert: false,
-      });
-      if (uploadError) throw uploadError;
+      const accessToken = authData.session?.access_token;
+      if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
+      await uploadMediaObject(client, createMedia.uri, storagePath, mimeType, accessToken);
+
+      // Upload is asynchronous: never attach the uploaded object to a post if
+      // the authenticated account or active app profile changed while it ran.
+      const { data: postUploadAuth, error: postUploadSessionError } = await client.auth.getSession();
+      if (postUploadSessionError) throw postUploadSessionError;
+      if (postUploadAuth.session?.user.id !== userId || currentUserId !== userId) {
+        throw new Error('Your signed-in account changed during upload. The media was not published; please select it again.');
+      }
+
       const { error: postError } = await client.from('posts').insert({
         user_id: userId,
         post_type: createMedia.type === 'video' ? 'video' : 'photo',
@@ -1387,7 +1747,7 @@ export default function App() {
       setCreateCategory('videos');
       setCreateVisibility('public');
       setPostsRefreshKey(value => value + 1);
-      Alert.alert('Published', 'Your post has been published to MEEi.');
+      showGoldToast('UPLOADED');
     } catch (error: any) {
       if (storagePath) await client.storage.from('usay-media').remove([storagePath]);
       Alert.alert('Could not publish', error?.message || 'Please try again.');
@@ -1528,6 +1888,7 @@ export default function App() {
       return;
     }
     setSavedPostIds(old => isSaved ? old.filter(id => id !== postId) : [...old, postId]);
+    if (!isSaved) showGoldToast('SAVED');
   };
 
   const submitPostReport = async (post: FeedPost, reason: 'spam' | 'harassment' | 'hate' | 'violence' | 'nudity' | 'scam' | 'copyright' | 'other') => {
@@ -1901,26 +2262,36 @@ export default function App() {
     return () => { void supabase!.removeChannel(channel); };
   }, [currentUserId, activeChat?.id, messageSoundEnabled]);
 
-  const saveProfile = async () => {
+  const saveProfile = async (kitProfile?: { name?: string; handle?: string; tagline?: string; bio?: string; socialLinks?: Array<{ id: string; url: string; enabled: boolean }> }) => {
     const client = supabase;
     if (!client || savingProfileLock.current) {
       if (!client) Alert.alert('Cloud not configured', 'Connect Supabase before saving profile changes.');
       return;
     }
-    const cleanName = name.trim();
-    const cleanUsername = username.trim().toLowerCase();
+    const socialValue = (id: string, fallback: string) => (kitProfile?.socialLinks?.find(link => link.id === id)?.enabled ? kitProfile.socialLinks.find(link => link.id === id)?.url : '') ?? fallback;
+    const cleanName = (kitProfile?.name ?? name).trim();
+    const cleanUsername = (kitProfile?.handle ?? username).trim().toLowerCase();
     const cleanWebsite = website.trim();
     const cleanBusinessName = businessName.trim();
     const cleanBusinessCategory = businessCategory.trim();
+    const nextBio = kitProfile?.bio ?? bio;
+    const nextOccupation = kitProfile?.tagline ?? occupation;
+    const nextFacebook = socialValue('facebook', facebook);
+    const nextInstagram = socialValue('instagram', instagram);
+    const nextYoutube = socialValue('youtube', youtube);
+    const nextTiktok = socialValue('tiktok', tiktok);
+    const nextX = socialValue('x', x);
+    const nextTwitch = socialValue('twitch', twitch);
     const validationError = validateProfile({
       name: cleanName,
       username: cleanUsername,
-      bio,
+      bio: nextBio,
       accountType,
       businessName: cleanBusinessName,
       businessCategory: cleanBusinessCategory,
       businessDescription,
       website: cleanWebsite,
+      facebook: nextFacebook.trim(), instagram: nextInstagram.trim(), snapchat: snapchat.trim(), youtube: nextYoutube.trim(), tiktok: nextTiktok.trim(), x: nextX.trim(), twitch: nextTwitch.trim(),
     });
     if (validationError) {
       Alert.alert(validationError.title, validationError.message);
@@ -1928,21 +2299,23 @@ export default function App() {
     }
     savingProfileLock.current = true;
     setSavingProfile(true);
+    let profileUpdateCommitted = false;
     try {
       const { data: authData, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       const userId = authData.session?.user.id;
       if (!userId) throw new Error('Please sign in again before saving your profile.');
-      if (!isProfileSessionOwner(userId, loadedProfileUserId) || profileLoadStatus !== 'ready') {
+      if (!isProfileSessionOwner(userId, loadedProfileUserId) || currentUserId !== userId || profileLoadStatus !== 'ready') {
         if (userId !== loadedProfileUserId) setProfileLoadAttempt(value => value + 1);
         throw new Error('Your signed-in account or profile changed. We are refreshing your profile; please review it before saving again.');
       }
       const updatePayload = buildProfileUpdate({
         name: cleanName,
         username: cleanUsername,
-        bio,
+        bio: nextBio,
         website: cleanWebsite,
-        occupation,
+        facebook: nextFacebook, instagram: nextInstagram, snapchat, youtube: nextYoutube, tiktok: nextTiktok, x: nextX, twitch: nextTwitch,
+        occupation: nextOccupation,
         accountType,
         businessName: cleanBusinessName,
         businessCategory: cleanBusinessCategory,
@@ -1952,16 +2325,46 @@ export default function App() {
         countryName: homeCountryName,
         activity,
       }, new Date().toISOString());
+      if (!socialLinksSchemaAvailable) {
+        delete updatePayload.facebook_url;
+        delete updatePayload.instagram_url;
+        delete updatePayload.snapchat_url;
+        delete updatePayload.youtube_url;
+        delete updatePayload.tiktok_url;
+        delete updatePayload.x_url;
+        delete updatePayload.twitch_url;
+      }
       const { data: updatedProfile, error } = await client.from('profiles')
         .update(updatePayload).eq('id', userId).select('id').maybeSingle();
       if (error) throw error;
       if (!updatedProfile) throw new Error('Your profile could not be found or updated. Please sign in again and retry.');
+      profileUpdateCommitted = true;
+      const { data: afterSaveAuth, error: afterSaveAuthError } = await client.auth.getSession();
+      if (afterSaveAuthError) throw afterSaveAuthError;
+      if (afterSaveAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, loadedProfileUserId) ||
+          currentUserId !== userId || profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        throw new Error('Your profile was saved, but the active account changed before confirmation. Reload your profile to verify the saved details.');
+      }
+      setName(cleanName);
       setUsername(cleanUsername);
+      setBio(nextBio);
+      setOccupation(nextOccupation);
+      setFacebook(nextFacebook);
+      setInstagram(nextInstagram);
+      setYoutube(nextYoutube);
+      setTiktok(nextTiktok);
+      setX(nextX);
+      setTwitch(nextTwitch);
       setHomeCountrySearch('');
       setEditing(false);
-      Alert.alert('Profile saved', 'Your profile details have been saved.');
+      showGoldToast('SAVED');
     } catch (error: any) {
-      Alert.alert('Profile not saved', error?.message || 'Please check your connection and try again.');
+      Alert.alert(profileUpdateCommitted ? 'Profile status needs refresh' : 'Profile not saved',
+        error?.message || (profileUpdateCommitted
+          ? 'Your profile was saved, but the latest account state could not be confirmed. Reload your profile.'
+          : 'Please check your connection and try again.'));
     } finally {
       savingProfileLock.current = false;
       setSavingProfile(false);
@@ -1979,23 +2382,23 @@ export default function App() {
       .eq('user_id', userId).eq('kind', kind).order('position', { ascending: true });
     if (error) throw error;
     const hydrated = await Promise.all(((rows || []) as CloudMediaRow[]).map(async row => {
-      const { media, errorMessage: signedError } = await resolveProfileMediaPreview(row, storagePath =>
-        client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-      if (media.unavailable) {
-        console.warn('Profile media preview could not be refreshed:', row.storage_path, signedError || 'Missing signed URL');
+      const result = await resolveProfileMediaPreviewForSession({
+        client,
+        record: row,
+        isActive: () => shouldApply() && currentUserId === userId && isProfileSessionOwner(userId, loadedProfileUserId),
+      });
+      if (result.status !== 'resolved' || !result.media) {
+        throw new Error('The signed-in account or active Profile changed while media was refreshing. Please reload your profile and try again.');
       }
-      return { position: row.position, media: media as Media };
+      if (result.media.unavailable) {
+        console.warn('Profile media preview could not be refreshed:', row.storage_path, result.errorMessage || 'Missing signed URL');
+      }
+      return { position: row.position, media: result.media as Media };
     }));
-    // Re-check the authenticated owner after the asynchronous media lookups.
-    // A session switch must never apply one account's gallery to another account.
-    const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (sessionData.session?.user.id !== userId || !isProfileSessionOwner(userId, loadedProfileUserId)) {
-      throw new Error('The signed-in account or loaded profile changed while media was refreshing. Please reload your profile and try again.');
-    }
+    // Each signed URL is now guarded by a session check before and after signing.
     // A refresh may finish after the account or visible tab changes. Callers
     // can invalidate the result so stale signed URLs never overwrite new state.
-    if (shouldApply()) {
+    if (shouldApply() && currentUserId === userId && isProfileSessionOwner(userId, loadedProfileUserId)) {
       if (kind === 'avatar') setAvatar(hydrated[0]?.media || null);
       if (kind === 'cover') setCovers(hydrated.map(item => item.media).slice(0, PROFILE_MEDIA_GALLERY_LIMIT));
       if (kind === 'post') setPosts(hydrated.map(item => item.media).slice(0, 3));
@@ -2029,24 +2432,31 @@ export default function App() {
     const client = supabase;
     const media = viewer;
     const refreshOpenViewer = async () => {
-      const { media: refreshed, errorMessage } = await resolveProfileMediaPreview({
-        storage_path: media.storagePath!,
-        media_type: media.type,
-        original_name: media.name || null,
-      }, storagePath => client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60));
-      if (!active || viewer !== media) return;
-      if (refreshed.unavailable) {
-        console.warn('Open media viewer URL could not be refreshed:', media.storagePath, errorMessage || 'Missing signed URL');
+      const result = await resolveProfileMediaPreviewForSession({
+        client,
+        record: {
+          storage_path: media.storagePath!,
+          media_type: media.type,
+          original_name: media.name || null,
+        },
+        isActive: () => active && viewer === media,
+      });
+      if (result.status !== 'resolved' || !active || viewer !== media) return;
+      if (result.media.unavailable) {
+        console.warn('Open media viewer URL could not be refreshed:', media.storagePath, result.errorMessage || 'Missing signed URL');
       }
-      setViewer(refreshed as Media);
+      setViewer(result.media as Media);
     };
-    void refreshOpenViewer();
+    void refreshOpenViewer().catch(error => {
+      if (active) console.warn('Open media viewer refresh failed:', error);
+    });
     return () => { active = false; };
+
   }, [mediaRefreshKey]);
 
-  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset) => {
+  const chooseMedia = async (kind: 'avatar' | 'cover' | 'post', index?: number, selectedAsset?: ImagePicker.ImagePickerAsset, expectedOwnerId?: string) => {
     if (kind === 'cover' && !canAddProfileMedia(covers.length) && index === undefined) {
-      Alert.alert('Profile media full', 'You can add up to 4 profile photos/videos.');
+      Alert.alert('Profile media full', 'You can add up to 3 profile photos/videos.');
       return;
     }
     if (kind === 'post' && posts.length >= 3 && index === undefined) {
@@ -2101,7 +2511,16 @@ export default function App() {
           Alert.alert('File size limit', 'Please choose a photo or video that is 50 MB or smaller.');
           return;
         }
-        setPendingProfileMedia({ kind, index, asset: a });
+        const client = supabase;
+        if (!client) throw new Error('Cloud not configured. Please reconnect before confirming this media selection.');
+        const { data: selectionAuth, error: selectionAuthError } = await client.auth.getSession();
+        if (selectionAuthError) throw selectionAuthError;
+        const selectionOwnerId = selectionAuth.session?.user.id;
+        if (!selectionOwnerId || selectionOwnerId !== currentUserId || profileLoadStatus !== 'ready' || !isProfileSessionOwner(selectionOwnerId, loadedProfileUserId)) {
+          if (selectionOwnerId !== currentUserId) setProfileLoadAttempt(value => value + 1);
+          throw new Error('Your account changed while selecting media. Refresh your profile and select the media again.');
+        }
+        setPendingProfileMedia({ kind, index, asset: a, ownerUserId: selectionOwnerId });
         return;
       }
       const type = a.type === 'video' ? 'video' : 'image';
@@ -2122,7 +2541,7 @@ export default function App() {
         Alert.alert('Sign in required', 'Please sign in before uploading profile media.');
         return;
       }
-      if (!isProfileSessionOwner(userId, currentUserId) || profileLoadStatus !== 'ready') {
+      if ((expectedOwnerId && userId !== expectedOwnerId) || !isProfileSessionOwner(userId, currentUserId) || profileLoadStatus !== 'ready') {
         if (userId !== currentUserId) setProfileLoadAttempt(value => value + 1);
         throw new Error('Your signed-in account or profile changed. Please wait for your profile to refresh before uploading media.');
       }
@@ -2146,18 +2565,37 @@ export default function App() {
       }
 
       const mimeType = a.mimeType || (type === 'video' ? 'video/mp4' : 'image/jpeg');
-      const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg').split(';')[0] || (type === 'video' ? 'mp4' : 'jpg');
-      const fileResponse = await fetch(a.uri);
-      if (!fileResponse.ok) throw new Error('Could not read the selected media from this device.');
-      const fileData = await fileResponse.arrayBuffer();
-      if (fileData.byteLength > 50 * 1024 * 1024) throw new Error('Photo or video must be 50 MB or smaller.');
-      const storagePath = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
-      const { error: uploadError } = await client.storage.from('usay-media').upload(storagePath, fileData, {
-        contentType: mimeType,
-        upsert: false,
+      // Register a server-generated, owner-bound upload path before any Storage bytes are sent.
+      // The database trigger atomically attaches this intent when profile_media metadata is saved.
+      const { data: intentPath, error: intentError } = await client.rpc('create_profile_media_upload_intent', {
+        p_kind: kind,
+        p_mime_type: mimeType,
       });
-      if (uploadError) throw uploadError;
+      if (intentError) throw new Error('Secure media upload registration failed: ' + intentError.message);
+      const storagePath = typeof intentPath === 'string' ? intentPath : '';
+      const expectedPrefix = `${userId}/${kind}/`;
+      if (!storagePath.startsWith(expectedPrefix) ||
+          storagePath.length > 240 ||
+          storagePath.includes('..') ||
+          storagePath.includes('\\') ||
+          !/^[0-9a-f-]{36}\.(jpg|png|webp|heic|mp4|mov|webm)$/i.test(storagePath.slice(expectedPrefix.length))) {
+        throw new Error('The server returned an invalid media upload path. No upload was started.');
+      }
+      const accessToken = authData.session?.access_token;
+      if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
+      await uploadMediaObject(client, a.uri, storagePath, mimeType, accessToken);
       uploadedStoragePath = storagePath;
+
+      // The picker and upload are asynchronous. Re-check the active auth session
+      // before signing a URL or writing metadata, so an account switch mid-upload
+      // cannot continue a stale profile mutation.
+      const { data: postUploadAuth, error: postUploadSessionError } = await client.auth.getSession();
+      if (postUploadSessionError) throw postUploadSessionError;
+      if (postUploadAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, loadedProfileUserId) ||
+          currentUserId !== userId || profileLoadStatus !== 'ready') {
+        throw new Error('Your signed-in account or loaded profile changed during upload. The media was not attached to a profile; please reload and try again.');
+      }
 
       const { data: signed, error: signedError } = await client.storage.from('usay-media').createSignedUrl(storagePath, 60 * 60);
       if (signedError || !signed?.signedUrl) throw signedError || new Error('Could not create a media preview URL.');
@@ -2199,7 +2637,7 @@ export default function App() {
         if (cleanupError) console.warn('Previous profile media cleanup failed:', cleanupError.message);
       }
       await refreshOwnMediaGallery(client, userId, kind);
-      Alert.alert('Uploaded', 'Your media is now saved to your MEEi account.');
+      showGoldToast('UPLOADED');
     } catch (error: any) {
       if (mediaMetadataSaved) {
         Alert.alert('Media saved', 'Your media was saved, but the gallery could not refresh. Reopen your profile to see the latest version.');
@@ -2256,6 +2694,18 @@ export default function App() {
       if (deleteError) throw deleteError;
       if (!deletedRow) throw new Error('This media item was already changed. Refresh your profile and try again.');
 
+      // The metadata deletion is complete. Re-check ownership before any
+      // follow-up Storage or gallery mutation in case the user switched accounts.
+      const { data: afterDeleteAuth, error: afterDeleteSessionError } = await client.auth.getSession();
+      if (afterDeleteSessionError) throw afterDeleteSessionError;
+      if (afterDeleteAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, currentUserId) ||
+          profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        Alert.alert('Account changed', 'The media record was removed, but the account changed before cleanup. Reopen your profile to refresh it; no further changes were made.');
+        return;
+      }
+
       let storageCleanupFailed = false;
       if (media.storagePath) {
         const { error: storageError } = await client.storage.from('usay-media').remove([media.storagePath]);
@@ -2265,10 +2715,23 @@ export default function App() {
         }
       }
 
+      // Storage cleanup is asynchronous too. Do not mutate the visible gallery
+      // or show a success toast if the viewer switched accounts while it ran.
+      const { data: afterCleanupAuth, error: afterCleanupSessionError } = await client.auth.getSession();
+      if (afterCleanupSessionError) throw afterCleanupSessionError;
+      if (afterCleanupAuth.session?.user.id !== userId ||
+          !isProfileSessionOwner(userId, currentUserId) ||
+          profileLoadStatus !== 'ready') {
+        setProfileLoadAttempt(value => value + 1);
+        Alert.alert('Account changed', 'The media record was removed from the previous account, but the account changed during storage cleanup. Reopen your profile to refresh it.');
+        return;
+      }
+
       const currentItems = kind === 'cover' ? covers : posts;
       const next = currentItems.filter((_, i) => i !== index);
       if (kind === 'cover') setCovers(next);
       else setPosts(next);
+      showGoldToast('DELETED');
 
       // Do not compact across an item whose preview failed: its database row
       // still occupies a slot even though the media cannot currently be opened.
@@ -2287,6 +2750,15 @@ export default function App() {
       for (let position = 0; position < next.length; position++) {
         const item = next[position];
         if (!item.storagePath) continue;
+        const { data: reorderAuth, error: reorderSessionError } = await client.auth.getSession();
+        if (reorderSessionError) throw reorderSessionError;
+        if (reorderAuth.session?.user.id !== userId ||
+            !isProfileSessionOwner(userId, currentUserId) ||
+            profileLoadStatus !== 'ready') {
+          setProfileLoadAttempt(value => value + 1);
+          Alert.alert('Account changed', 'The media was removed, but gallery positions were not updated because the signed-in account changed. Reopen your profile to refresh it.');
+          break;
+        }
         const { error: reorderError } = await client.from('profile_media')
           .update({ position, updated_at: new Date().toISOString() })
           .eq('user_id', userId).eq('kind', kind).eq('storage_path', item.storagePath);
@@ -2314,8 +2786,30 @@ export default function App() {
   };
 
   const openWebsite = () => {
-    const url = website.startsWith('http') ? website : `https://${website}`;
+    const url = normalizeSafeWebsiteUrl(website);
+    if (!url) {
+      Alert.alert('Website', 'This website link is invalid.');
+      return;
+    }
     import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
+  };
+
+  const openSocialLink = (value: string, label: string) => {
+    const domains: Record<string, string[]> = {
+      Facebook: ['facebook.com', 'fb.com'],
+      Instagram: ['instagram.com'],
+      Snapchat: ['snapchat.com'],
+      YouTube: ['youtube.com', 'youtu.be'],
+      TikTok: ['tiktok.com'],
+      X: ['x.com', 'twitter.com'],
+      Twitch: ['twitch.tv'],
+    };
+    if (!isAllowedSocialUrl(value, domains[label] || [])) {
+      Alert.alert(label, `This ${label} link is invalid.`);
+      return;
+    }
+    const url = value.toLowerCase().startsWith('http://') || value.toLowerCase().startsWith('https://') ? value : `https://${value}`;
+    import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert(label, `This ${label} link could not be opened.`)));
   };
 
   const MediaTile = ({ media, onPress, onRemove, label, uploading = false }: {
@@ -2336,6 +2830,28 @@ export default function App() {
       </View>}
     </Pressable>
   );
+
+  const PublishedVideoRow = ({ post, onPress, onLike, onComments, scrollY, viewportHeight, sectionTop }: {
+    post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void;
+    scrollY: number; viewportHeight: number; sectionTop: number;
+  }) => {
+    const [rowLayout, setRowLayout] = useState({ y: 0, height: 0 });
+    const visibilityRatio = getVerticalVisibilityRatio(sectionTop + rowLayout.y, rowLayout.height, scrollY, viewportHeight);
+    return (
+      <View onLayout={event => setRowLayout({ y: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height })} style={{ width: '100%', marginBottom: 14 }}>
+        <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' }}>
+          {post.media.unavailable || !post.media.uri
+            ? <><Ionicons name="alert-circle-outline" size={28} color={C.muted}/><Text style={[s.videoText, { color: C.muted }]}>PREVIEW UNAVAILABLE</Text></>
+            : <PublishedVideoPlayer uri={post.media.uri} storagePath={post.media.storagePath} active={visibilityRatio >= 0.25}/>}
+        </View>
+        {!!post.caption && <Text style={[s.publishedCaption, { marginTop: 8 }]} numberOfLines={2}>{post.caption}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable onPress={onLike} disabled={likeBusyIds.includes(post.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name={post.viewer_liked ? 'heart' : 'heart-outline'} size={17} color={post.viewer_liked ? '#E34B69' : C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.like_count.toLocaleString()}</Text></Pressable>
+          <Pressable onPress={onComments} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 }}><Ionicons name="chatbubble-outline" size={16} color={C.muted}/><Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{post.comment_count.toLocaleString()}</Text></Pressable>
+        </View>
+      </View>
+    );
+  };
 
   const PublishedPostTile = ({ post, onPress, onLike, onComments }: { post: PublishedPost; onPress: () => void; onLike: () => void; onComments: () => void }) => (
     <View style={s.publishedTile}>
@@ -2364,14 +2880,63 @@ export default function App() {
   );
 
 
-  const SharedProfileScreen = ({ media, displayName, username: profileUsername, publicUserId: profilePublicUserId, profileTheme = 'white', bio: profileBio, website: profileWebsite, onWebsitePress, onChangePublicUserId, accountLabel, privateLabel, businessName: profileBusinessName, businessCategory: profileBusinessCategory, businessDescription: profileBusinessDescription, onScroll, identityActions, statsFollowing, statsFans, postsCount, postsContent, showPosts = true, children }: {
+  const SharedProfileScreen = ({
+    media,
+    avatar,
+    displayName,
+    username: profileUsername,
+    publicUserId: profilePublicUserId,
+    bio: profileBio,
+    tagline: profileTagline,
+    website: profileWebsite,
+    facebook: profileFacebook,
+    instagram: profileInstagram,
+    snapchat: profileSnapchat,
+    youtube: profileYoutube,
+    tiktok: profileTikTok,
+    x: profileX,
+    twitch: profileTwitch,
+    onSocialPress,
+    onWebsitePress,
+    onChangePublicUserId,
+    accountLabel,
+    privateLabel,
+    businessName: profileBusinessName,
+    businessCategory: profileBusinessCategory,
+    businessDescription: profileBusinessDescription,
+    onScroll,
+    identityActions,
+    statsFollowing,
+    statsFans,
+    postsCount,
+    videosCount,
+    selectedTab,
+    onSelectTab,
+    postsContent,
+    videosContent,
+    latestPosts,
+    onLatestPostPress,
+    onViewAllPosts,
+    showPosts = true,
+    isOwner = false,
+    children,
+  }: {
     media: Media[];
+    avatar?: Media | null;
     displayName: string;
     username: string;
     publicUserId?: string | null;
-    profileTheme?: 'white' | 'snake-green-dark' | 'purple' | 'vip-custom';
     bio?: string | null;
+    tagline?: string | null;
     website?: string | null;
+    facebook?: string | null;
+    instagram?: string | null;
+    snapchat?: string | null;
+    youtube?: string | null;
+    tiktok?: string | null;
+    x?: string | null;
+    twitch?: string | null;
+    onSocialPress?: (url: string, label: string) => void;
     onWebsitePress?: () => void;
     onChangePublicUserId?: () => void;
     accountLabel?: string;
@@ -2384,50 +2949,86 @@ export default function App() {
     statsFollowing: number;
     statsFans: number;
     postsCount: number;
+    videosCount: number;
+    selectedTab: 'posts' | 'videos';
+    onSelectTab: (tab: 'posts' | 'videos') => void;
     postsContent: React.ReactNode;
+    videosContent: React.ReactNode;
+    latestPosts: PublishedPost[];
+    onLatestPostPress: (media: Media) => void;
+    onViewAllPosts: () => void;
     showPosts?: boolean;
+    isOwner?: boolean;
     children: React.ReactNode;
   }) => (
-    <ScrollView contentContainerStyle={s.profileScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
-      <ProfileEdgeGallery media={media} onOpen={setViewer} />
-      <View style={[s.identity, { paddingTop: 16 }]}>
-        <View style={s.nameLine}><Text style={s.name}>{displayName}</Text></View>
-        {!!profilePublicUserId && <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={{ color: resolvePublicUserIdColor(profileTheme), fontSize: 13, fontWeight: '800', letterSpacing: 0.35 }}>ID : {profilePublicUserId}</Text>
-          {!!onChangePublicUserId && <Pressable accessibilityRole="button" accessibilityLabel="Change ID" onPress={onChangePublicUserId} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: C.cyan }}><Text style={{ color: C.cyan, fontSize: 11, fontWeight: '800' }}>Change ID</Text></Pressable>}
-        </View>}
-        <Text style={s.username}>{profileUsername.replace(/[@#]/g, '')}</Text>
-        {identityActions}
-        {!!privateLabel && <View style={s.businessTag}><Ionicons name="lock-closed-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{privateLabel}</Text></View>}
-        {!!accountLabel && <View style={s.businessTag}><Ionicons name="briefcase-outline" size={13} color={C.cyan}/><Text style={s.businessTagText}>{accountLabel}</Text></View>}
-        {!!profileBio && <Text style={s.bio}>{profileBio}</Text>}
-        {!!profileBusinessName && <View style={s.businessInfo}><Text style={s.businessName}>{profileBusinessName}</Text>{!!profileBusinessCategory && <Text style={s.personBio}>{profileBusinessCategory}</Text>}{!!profileBusinessDescription && <Text style={s.infoText}>{profileBusinessDescription}</Text>}</View>}
-        {!!profileWebsite && <Pressable onPress={onWebsitePress} style={s.websiteLine}><Ionicons name="link" color={C.cyan} size={15}/><Text style={s.website}>{profileWebsite}</Text></Pressable>}
-      </View>
-      <SharedProfileStats following={statsFollowing} fans={statsFans} />
-      {showPosts && <SharedProfilePosts count={postsCount}>{postsContent}</SharedProfilePosts>}
-      {children}
-    </ScrollView>
-  );
-
-  const SharedProfileStats = ({ following, fans }: { following: number; fans: number }) => (
-    <View style={s.stats}>
-      <View style={s.stat}><Text style={s.statNum}>{fans.toLocaleString()}</Text><Text style={s.statLabel}>Fans</Text></View>
-      <View style={s.stat}><Text style={s.statNum}>{following.toLocaleString()}</Text><Text style={s.statLabel}>Following</Text></View>
-    </View>
-  );
-
-  const SharedProfilePosts = ({ count, children }: { count: number; children: React.ReactNode }) => (
-    <View style={s.section}>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Posts</Text><Text style={s.coverCount}>{count}</Text></View>
-      {children}
-    </View>
+    <>
+      <MEEiCreatorProfileLivePreview
+        media={media}
+        avatar={avatar || null}
+        displayName={displayName}
+        username={profileUsername}
+        publicUserId={profilePublicUserId}
+        bio={profileBio}
+        tagline={profileTagline}
+        website={profileWebsite}
+        facebook={profileFacebook}
+        instagram={profileInstagram}
+        snapchat={profileSnapchat}
+        youtube={profileYoutube}
+        tiktok={profileTikTok}
+        x={profileX}
+        twitch={profileTwitch}
+        accountLabel={accountLabel}
+        privateLabel={privateLabel}
+        businessName={profileBusinessName}
+        businessCategory={profileBusinessCategory}
+        businessDescription={profileBusinessDescription}
+        isOwner={isOwner}
+        onEdit={isOwner ? () => setEditing(true) : undefined}
+        onChangePublicUserId={onChangePublicUserId}
+        onAvatarPress={item => setViewer(item)}
+        onMediaPress={item => setViewer(item)}
+        onSocialPress={onSocialPress}
+        onWebsitePress={onWebsitePress}
+        onFooterLegalPress={() => setLegalVisible(true)}
+        renderCoverVideo={(item, active, width) => (
+          <ProfileGalleryVideo uri={item.uri} storagePath={item.storagePath} active={active} width={width} />
+        )}
+        onScroll={onScroll}
+        onLayout={event => setProfileScrollMetrics(old => ({
+          ...old,
+          viewportHeight: event.nativeEvent.layout.height,
+        }))}
+        identityActions={identityActions}
+        statsFollowing={statsFollowing}
+        statsFans={statsFans}
+        postsCount={postsCount}
+        videosCount={videosCount}
+        selectedTab={selectedTab}
+        onSelectTab={onSelectTab}
+        postsContent={postsContent}
+        videosContent={videosContent}
+         latestPosts={latestPosts.map(post => ({ id: post.id, title: post.caption, media: post.media }))}
+         onLatestPostPress={item => onLatestPostPress(item)}
+         onViewAllPosts={onViewAllPosts}
+        showPosts={showPosts}
+        onPostsLayout={event => setProfileScrollMetrics(old => ({
+          ...old,
+          sectionTop: event.nativeEvent.layout.y,
+        }))}
+      >
+        {children}
+      </MEEiCreatorProfileLivePreview>
+    </>
   );
 
   const handleProfileScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     if (coverRevealed && y < lastProfileScrollY.current - 3) animateCoverReveal(false);
     lastProfileScrollY.current = y;
+    setProfileScrollMetrics(old => Math.abs(old.scrollY - y) >= 20
+      ? { ...old, scrollY: y }
+      : old);
   };
 
 
@@ -2439,8 +3040,8 @@ export default function App() {
 
   const submitPublicUserIdChange = async () => {
     const nextId = publicUserIdDraft.trim().toLowerCase();
-    if (!/^[a-z0-9]{4,6}$/.test(nextId)) {
-      Alert.alert('Invalid User ID', 'Enter 4 to 6 letters or numbers.');
+    if (!/^[0-9]{6}$/.test(nextId)) {
+      Alert.alert('Invalid User ID', 'Enter exactly 6 digits. Premium custom IDs require an active annual entitlement.');
       return;
     }
     if (nextId === '123456') {
@@ -2451,14 +3052,25 @@ export default function App() {
       Alert.alert('No change', 'This is already your current Public User ID.');
       return;
     }
-    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId) {
+    if (!supabase || !currentUserId || currentUserId !== loadedProfileUserId || profileLoadStatus !== 'ready') {
       Alert.alert('Sign in required', 'Please reload your own profile and try again.');
       return;
     }
+    if (changingPublicUserId) return;
     setChangingPublicUserId(true);
     try {
+      const { data: beforeAuth, error: beforeAuthError } = await supabase.auth.getSession();
+      if (beforeAuthError) throw beforeAuthError;
+      if (beforeAuth.session?.user.id !== currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+        throw new Error('Your signed-in account changed. Reload your own profile before changing its ID.');
+      }
       const { data, error } = await supabase.rpc('change_public_user_id', { p_new_id: nextId });
       if (error) throw error;
+      const { data: afterAuth, error: afterAuthError } = await supabase.auth.getSession();
+      if (afterAuthError) throw afterAuthError;
+      if (afterAuth.session?.user.id !== currentUserId || !isProfileSessionOwner(currentUserId, loadedProfileUserId)) {
+        throw new Error('The ID change was submitted, but your active account changed before the result could be displayed. Reload your profile to confirm its current ID.');
+      }
       const confirmedId = typeof data === 'string' ? data.trim() : nextId;
       setPublicUserId(confirmedId);
       setPublicUserIdChangeVisible(false);
@@ -2470,97 +3082,104 @@ export default function App() {
     }
   };
 
+  const ownProfileContent = getProfileContentByTab(ownPublishedPosts);
+  const otherProfileContent = getProfileContentByTab(otherPublishedPosts);
+
   const Profile = () => (
     <SharedProfileScreen
       media={covers}
+      avatar={avatar}
       displayName={name}
       username={username}
       publicUserId={publicUserId}
-      onChangePublicUserId={openPublicUserIdChange}
       bio={bio}
+      tagline={occupation}
       website={website}
+      facebook={facebook}
+      instagram={instagram}
+      snapchat={snapchat}
+      youtube={youtube}
+      tiktok={tiktok}
+      x={x}
+      twitch={twitch}
+      onSocialPress={openSocialLink}
       onWebsitePress={openWebsite}
+      onChangePublicUserId={openPublicUserIdChange}
       accountLabel={accountType === 'business' ? 'Professional Business Account' : undefined}
-      businessName={accountType === 'business' ? businessName : undefined}
+      privateLabel={isPrivateAccount ? 'Private Account' : undefined}
+      businessName={businessName}
       businessCategory={businessCategory}
       businessDescription={businessDescription}
       onScroll={handleProfileScroll}
       statsFollowing={followingCount}
       statsFans={followerCount}
-      postsCount={ownPublishedPosts.length}
-      postsContent={ownPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>Your posts and Reels will appear here.</Text>}
-      identityActions={<>        <View style={s.actions}>
-          {isOwnProfile ? <>
-            <Pressable style={s.primary} onPress={() => setEditing(true)}><Ionicons name="create-outline" color="#fff" size={17}/><Text style={s.primaryText}>Edit Profile</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message notification sound', 'Choose whether new messages play your natural bird sound.', [
-              { text: 'Sound On', onPress: () => { void setMessageNotificationSound(true); } },
-              { text: 'Sound Off', onPress: () => { void setMessageNotificationSound(false); } },
-              { text: 'Appearance', onPress: () => Alert.alert('Appearance', 'Choose how MEEi looks on this device.', [
-                { text: 'System', onPress: () => setAppearanceMode('system') },
-                { text: 'Light', onPress: () => setAppearanceMode('light') },
-                { text: 'Dark', onPress: () => setAppearanceMode('dark') },
-              ]) },
-              { text: 'Blocked Accounts', onPress: () => { setBlockedAccountsVisible(true); void loadBlockedAccounts(); } },
-              { text: 'Policies & Terms', onPress: () => setLegalVisible(true) },
-              { text: 'Sign out', style: 'destructive', onPress: () => {
-                if (supabase) supabase.auth.signOut().catch(error => Alert.alert('Sign out failed', error.message));
-              }},
-              { text: 'Cancel', style: 'cancel' },
-            ])}><Ionicons name="settings-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Settings · {themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}</Text></Pressable>
-          </> : <>
-            <Pressable style={s.primary} onPress={() => Alert.alert('Follow', 'Follow action will work after account and backend connection.')}><Ionicons name="person-add-outline" color="#fff" size={17}/><Text style={s.primaryText}>Follow</Text></Pressable>
-            <Pressable style={s.secondary} onPress={() => Alert.alert('Message', 'Messaging will work after chat backend connection.')}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>
-          </>}
-        </View>
-        </>}
+      postsCount={ownProfileContent.posts.length}
+      videosCount={ownProfileContent.videos.length}
+      selectedTab={profileContentTab}
+      onSelectTab={setProfileContentTab}
+      latestPosts={ownProfileContent.posts}
+      onLatestPostPress={item => setViewer(item)}
+      onViewAllPosts={() => setProfileContentTab('posts')}
+      postsContent={ownProfileContent.posts.length
+        ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)} />)}</ScrollView>
+        : <Text style={s.hint}>No posts or Reels yet.</Text>}
+      videosContent={ownProfileContent.videos.length
+        ? ownProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)} />)
+        : <Text style={s.hint}>No landscape videos yet.</Text>}
+      isOwner
     >
-      <View style={s.profileBody}>
-        {!!followRequests.length && <View style={s.section}>
-          <View style={s.sectionHeading}><Text style={s.sectionTitle}>Follow Requests</Text><Text style={s.coverCount}>{followRequests.length}</Text></View>
-          {followRequests.map(request => <View key={request.follower_id} style={s.personRow}>
-            <View style={s.personDetails}><Text style={s.personName}>{request.display_name}</Text><Text style={s.personUsername}>{request.username.replace(/[@#]/g, '')}</Text></View>
-            <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, false)} style={[s.followButton, s.followingButton]}><Text style={s.followingButtonText}>Decline</Text></Pressable>
-            <Pressable disabled={followRequestBusyIds.includes(request.follower_id)} onPress={() => void respondToFollowRequest(request.follower_id, true)} style={s.followButton}><Text style={s.followButtonText}>Accept</Text></Pressable>
-          </View>)}
-        </View>}
-        <Text style={s.footerNote}>Profile details and uploaded media are synced with your MEEi account.</Text>
-      </View>
-
+      <></>
     </SharedProfileScreen>
   );
-
 
   const OtherProfileScreen = () => {
     if (!selectedProfile) return null;
     const following = followedUserIds.includes(selectedProfile.id);
     const pending = pendingFollowIds.includes(selectedProfile.id);
     const busy = followBusyIds.includes(selectedProfile.id);
+    const otherProfileReady = otherProfileLoadedForId === selectedProfile.id;
+    const visitorDetails = otherProfileDetails?.id === selectedProfile.id ? otherProfileDetails : selectedProfile;
     const openOtherWebsite = () => {
-      const raw = selectedProfile.website_url || '';
+      const raw = (otherProfileReady ? visitorDetails.website_url : null) || '';
       if (!raw) return;
-      const url = raw.startsWith('http') ? raw : `https://${raw}`;
+      const url = normalizeSafeWebsiteUrl(raw);
+      if (!url) {
+        Alert.alert('Website', 'This website link is invalid.');
+        return;
+      }
       import('react-native').then(({ Linking }) => Linking.openURL(url).catch(() => Alert.alert('Website', 'This website link could not be opened.')));
     };
     return (
       <SharedProfileScreen
-        media={otherProfileMedia.covers}
+        media={otherProfileReady ? otherProfileMedia.covers : []}
+        avatar={otherProfileReady ? otherProfileMedia.avatar : null}
         displayName={selectedProfile.display_name}
         username={selectedProfile.username}
-        publicUserId={otherPublicUserId || selectedProfile.public_user_id}
-        bio={selectedProfile.bio}
-        website={selectedProfile.website_url}
+        publicUserId={otherProfileReady ? (otherPublicUserId || selectedProfile.public_user_id) : selectedProfile.public_user_id}
+        tagline={otherProfileReady ? visitorDetails.profession_category : null}
+        bio={visitorDetails.bio}
+        website={visitorDetails.website_url}
+        facebook={otherProfileReady ? otherSocialLinks.facebook : ''} instagram={otherProfileReady ? otherSocialLinks.instagram : ''} snapchat={otherProfileReady ? otherSocialLinks.snapchat : ''} youtube={otherProfileReady ? otherSocialLinks.youtube : ''} tiktok={otherProfileReady ? otherSocialLinks.tiktok : ''} x={otherProfileReady ? otherSocialLinks.x : ''} twitch={otherProfileReady ? otherSocialLinks.twitch : ''}
+        onSocialPress={openSocialLink}
         onWebsitePress={openOtherWebsite}
-        accountLabel={selectedProfile.account_type === 'business' ? 'Professional Business Account' : undefined}
+        accountLabel={visitorDetails.account_type === 'business' ? 'Professional Business Account' : undefined}
         privateLabel={selectedProfile.is_private ? 'Private Account' : undefined}
-        businessName={selectedProfile.business_name}
-        businessCategory={selectedProfile.business_category}
-        businessDescription={selectedProfile.business_description}
+        businessName={visitorDetails.business_name}
+        businessCategory={visitorDetails.business_category}
+        businessDescription={visitorDetails.business_description}
         onScroll={handleProfileScroll}
-        statsFollowing={otherFollowingCount}
-        statsFans={otherFollowerCount}
-        postsCount={otherPublishedPosts.length}
+        statsFollowing={otherProfileReady ? otherFollowingCount : 0}
+        statsFans={otherProfileReady ? otherFollowerCount : 0}
+        postsCount={otherProfileReady ? otherProfileContent.posts.length : 0}
+        videosCount={otherProfileReady ? otherProfileContent.videos.length : 0}
+        selectedTab={profileContentTab}
+        onSelectTab={setProfileContentTab}
         showPosts={!selectedProfile.is_private || following}
-        postsContent={loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherPublishedPosts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherPublishedPosts.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        latestPosts={!otherProfileReady || loadingOtherProfile || (selectedProfile.is_private && !following) ? [] : otherProfileContent.posts}
+         onLatestPostPress={item => setViewer(item)}
+         onViewAllPosts={() => setProfileContentTab('posts')}
+         postsContent={!otherProfileReady || loadingOtherProfile ? <Text style={s.hint}>Loading posts & Reels…</Text> : otherProfileContent.posts.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{otherProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>)}</ScrollView> : <Text style={s.hint}>No posts or Reels yet.</Text>}
+        videosContent={!otherProfileReady || loadingOtherProfile ? <Text style={s.hint}>Loading videos…</Text> : otherProfileContent.videos.length ? otherProfileContent.videos.map(post => <PublishedVideoRow key={post.id} post={post} scrollY={profileScrollMetrics.scrollY} viewportHeight={profileScrollMetrics.viewportHeight} sectionTop={profileScrollMetrics.sectionTop} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, true)} onComments={() => openPostComments(post)}/>) : <Text style={s.hint}>No landscape videos yet.</Text>}
         identityActions={<>        <View style={s.actions}>
           <Pressable disabled={busy} style={[s.primary, (following || pending) && s.followingButton]} onPress={() => toggleFollow(selectedProfile)}><Ionicons name={following ? 'checkmark' : pending ? 'time-outline' : 'person-add-outline'} color={following || pending ? C.cyan : '#fff'} size={17}/><Text style={[s.primaryText, (following || pending) && { color: C.cyan }]}>{busy ? 'Please wait…' : following ? 'Following' : pending ? 'Requested · Cancel' : 'Follow'}</Text></Pressable>
           {(!selectedProfile.is_private || following) && <Pressable style={s.secondary} onPress={() => void openChat(selectedProfile)}><Ionicons name="chatbubble-ellipses-outline" color={C.text} size={17}/><Text style={s.secondaryText}>Message</Text></Pressable>}
@@ -2775,7 +3394,7 @@ export default function App() {
       <View style={s.searchBox}><Ionicons name="search" size={19} color={C.muted}/><TextInput value={profileSearch} onChangeText={setProfileSearch} placeholder="Search long videos, topics or creators" placeholderTextColor={C.muted} style={s.searchInput}/>{!!profileSearch && <Pressable onPress={()=>setProfileSearch('')}><Ionicons name="close-circle" size={19} color={C.muted}/></Pressable>}</View>
       {loadingVideos ? <View style={s.searchEmpty}><Text style={s.hint}>Finding videos…</Text></View> : videos.length === 0 ? <View style={s.searchEmpty}><Ionicons name="film-outline" size={38} color={C.cyan}/><Text style={s.sectionTitle}>No long videos yet</Text><Text style={s.hint}>Public long-form videos will appear here.</Text></View> :
         videos.map(video=><Pressable key={video.id} onPress={()=>{const uri=videoUrls[video.id];if(uri){void supabase?.rpc('record_public_post_view',{target_post_id:video.id});setViewer({uri,type:'video',storagePath:video.media_path});}}} style={s.longVideoCard}>
-          {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
+          {videoUrls[video.id] ? <LongVideoPreview uri={videoUrls[video.id]} storagePath={video.media_path}/> : <View style={s.longVideoThumbFallback}><Ionicons name="play-circle" size={42} color="#FFFFFF"/></View>}
           <View style={{flex:1,gap:5}}><Text style={s.personName} numberOfLines={2}>{video.caption || 'MEEi video'}</Text><Text style={s.personUsername}>{video.view_count.toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</Text><Text style={s.personBio}>MEEi creator video</Text></View>
         </Pressable>)}
     </ScrollView>;
@@ -2870,7 +3489,7 @@ export default function App() {
       <Pressable onPress={() => void chooseCreateMedia()} style={s.createPicker}>
         {createMedia?.type === 'image' ? <Image source={{ uri: createMedia.uri }} style={s.createPreview} resizeMode="cover" /> :
           createMedia?.type === 'video' ? <View style={s.createVideoPreview}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><Text style={s.primaryText}>VIDEO SELECTED</Text></View> :
-          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 60 seconds</Text></>}
+          <><Ionicons name="cloud-upload-outline" size={34} color={C.cyan}/><Text style={s.sectionTitle}>Choose photo or video</Text><Text style={s.hint}>Up to 50 MB · Videos up to 15 min · Reels up to 60 sec</Text></>}
       </Pressable>
       {createMedia && <Pressable onPress={() => setCreateMedia(null)} style={s.createRemove}><Ionicons name="close-circle" size={18} color={C.muted}/><Text style={s.personUsername}>Remove selected media</Text></Pressable>}
       <View style={s.field}>
@@ -3017,41 +3636,53 @@ export default function App() {
               <Text style={s.sectionTitle}>Change Public User ID</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close Change ID" onPress={() => setPublicUserIdChangeVisible(false)} hitSlop={8}><Ionicons name="close" size={23} color={C.text}/></Pressable>
             </View>
-            <Text style={s.hint}>Choose a new ID using 4 to 6 letters or numbers. A free change is available once every six months. Your previous IDs remain reserved and cannot be used by other accounts.</Text>
-            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toLowerCase())} placeholder="Enter 4–6 letters or numbers" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} maxLength={6} autoFocus style={s.input}/>
+            <Text style={s.hint}>Choose a new six-digit numeric ID. A free change is available once every six months. Premium custom IDs (4–6 letters or numbers) remain unavailable until an active annual entitlement is verified. Previous IDs stay reserved to your account.</Text>
+            <TextInput value={publicUserIdDraft} onChangeText={value => setPublicUserIdDraft(value.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="Enter 6 digits" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} maxLength={6} autoFocus style={s.input}/>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable disabled={changingPublicUserId} onPress={() => setPublicUserIdChangeVisible(false)} style={[s.secondary, { flex: 1, justifyContent: 'center' }]}><Text style={s.secondaryText}>Cancel</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[a-z0-9]{4,6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^\d{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={changingPublicUserId || !/^[0-9]{6}$/.test(publicUserIdDraft)} onPress={() => void submitPublicUserIdChange()} style={[s.primary, { flex: 1, justifyContent: 'center', opacity: changingPublicUserId || !/^[0-9]{6}$/.test(publicUserIdDraft) ? 0.55 : 1 }]}><Text style={s.primaryText}>{changingPublicUserId ? 'Changing…' : 'Confirm ID'}</Text></Pressable>
             </View>
           </View>
         </View>
       </Modal>
       <View style={{flex:1}}>
-        {selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
+        {creatorCenterVisible ? <CreatorCenterNavigator authenticatedCreatorId={currentUserId} onExitCreatorCenter={() => setCreatorCenterVisible(false)} /> : creatorStudioVisible ? <CreatorStudioNavigator onExit={() => setCreatorStudioVisible(false)} /> : selectedProfile ? <OtherProfileScreen/> : tab === 'Profile' ? <Profile/> :
           tab === 'Home' || tab === 'Public' ? <PublicFeedScreen/> :
           tab === 'Search' ? <DiscoverScreen/> :
           tab === 'Videos' ? (LONG_VIDEOS_PUBLIC_ENABLED ? <LongVideosScreen/> : <Profile/>) :
-          tab === 'Live' ? <LiveScreen/> :
+          tab === 'Live' ? <SimpleScreen title="MEEi Live" subtitle="Coming Soon"/> :
           tab === 'Create' ? <CreateScreen/> :
+          tab === 'Games' ? <GamesScreen/> :
           <InboxScreen/>}
       </View>
-      <View style={s.nav}>
-        {(['Home','Search','Live', ...(LONG_VIDEOS_PUBLIC_ENABLED ? ['Videos' as const] : [])] as const).map((item) => {
-          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline', Videos: 'play-circle-outline' } as const;
-          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
-            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item === 'Videos' ? 'Videos' : item}</Text>
+      {!creatorCenterVisible && !creatorStudioVisible && <View style={s.nav}>
+        {(['Home','Search','Live'] as const).map((item) => {
+          const icons = { Home: 'home-outline', Search: 'search-outline', Live: 'radio-outline' } as const;
+          return <Pressable key={item} style={s.navItem} accessibilityHint={item === 'Live' ? 'Live is coming in a later release' : undefined} onPress={() => {
+            if (item === 'Live') {
+              Alert.alert('MEEi Live', 'Live streaming and the Live page will be available in a later MEEi release.');
+              return;
+            }
+            setSelectedProfile(null);
+            setTab(item);
+          }}>
+            <Ionicons name={icons[item]} size={21} color={item !== 'Live' && tab === item ? C.pink : C.muted}/>
+            <Text style={[s.navLabel, item !== 'Live' && tab === item && {color:C.pink}]}>{item === 'Home' ? 'Feed' : item}</Text>
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create" style={s.navCreateItem} onPress={() => setCreateMenuVisible(true)}>
           <View style={s.navCreateButton}><Ionicons name="add" size={29} color="#FFFFFF"/></View>
           <Text style={s.navLabel}>Create</Text>
         </Pressable>
-        {(['Inbox','Profile'] as Tab[]).map((item) => <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
-          <Ionicons name={item === 'Inbox' ? 'mail-outline' : 'person-outline'} size={21} color={tab === item ? C.pink : C.muted}/>
-          <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{item}</Text>
-        </Pressable>)}
-      </View>
+        {(['Games','Inbox','Profile'] as const).map((item) => {
+          const icons = { Games: 'game-controller-outline', Inbox: 'mail-outline', Profile: 'person-outline' } as const;
+          const label = item === 'Inbox' ? 'IM' : item;
+          return <Pressable key={item} style={s.navItem} onPress={() => { setSelectedProfile(null); setTab(item); }}>
+            <Ionicons name={icons[item]} size={21} color={tab === item ? C.pink : C.muted}/>
+            <Text style={[s.navLabel, tab === item && {color:C.pink}]}>{label}</Text>
+          </Pressable>;
+        })}
+      </View>}
       <Modal visible={blockedAccountsVisible} animationType="slide" onRequestClose={() => setBlockedAccountsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 54 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
@@ -3177,7 +3808,7 @@ export default function App() {
           <Pressable style={s.createMenuSheet} onPress={() => {}}>
             <View style={s.createMenuHandle}/>
             <View style={s.createMenuHeader}>
-              <View><Text style={s.sectionTitle}>Create on MEEi</Text><Text style={s.hint}>Share a moment or start a live session</Text></View>
+              <View><Text style={s.sectionTitle}>Create on MEEi</Text><Text style={s.hint}>Share a moment with your community</Text></View>
               <Pressable onPress={() => setCreateMenuVisible(false)}><Ionicons name="close-circle" size={25} color={C.muted}/></Pressable>
             </View>
             <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('reels'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
@@ -3185,9 +3816,9 @@ export default function App() {
               <View style={s.createMenuText}><Text style={s.createMenuTitle}>Create Reel</Text><Text style={s.createMenuSubtitle}>Make and publish a short video</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
-            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setLiveJoinSessionId(null); setLiveStudioVisible(true); }}>
+            <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); Alert.alert('MEEi Live', 'Live streaming will be available in a later MEEi release.'); }}>
               <View style={[s.createMenuIcon,{backgroundColor:'#FFF0F0'}]}><Ionicons name="radio" size={23} color="#E34D59"/></View>
-              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Start a live video with your audience</Text></View>
+              <View style={s.createMenuText}><Text style={s.createMenuTitle}>Go Live</Text><Text style={s.createMenuSubtitle}>Coming soon after launch</Text></View>
               <Ionicons name="chevron-forward" size={18} color={C.muted}/>
             </Pressable>
             <Pressable style={s.createMenuOption} onPress={() => { setCreateMenuVisible(false); setCreateCategory('videos'); setCreateMedia(null); setCreateCaption(''); setSelectedProfile(null); setTab('Create'); }}>
@@ -3198,52 +3829,68 @@ export default function App() {
           </Pressable>
         </Pressable>
       </Modal>
-      <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
-        <View style={s.modalShade}><ScrollView style={s.editSheet} contentContainerStyle={{paddingBottom:28}}>
-          <View style={s.modalTop}><Text style={s.sectionTitle}>Edit Profile</Text><Pressable onPress={() => setEditing(false)}><Ionicons name="close" size={24} color={C.text}/></Pressable></View>
-          <Text style={s.fieldLabel}>Account type</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip,accountType==='personal'&&s.activityActive]}><Text style={[s.activityText,accountType==='personal'&&{color:C.cyan}]}>Personal</Text></Pressable>
-            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip,accountType==='business'&&s.activityActive]}><Text style={[s.activityText,accountType==='business'&&{color:C.cyan}]}>Professional / Business</Text></Pressable>
+      <MEEiEditProfileModalV6
+        visible={editing}
+        saving={savingProfile}
+        avatar={avatar}
+        covers={covers}
+        onClose={() => setEditing(false)}
+        onSave={() => { void saveProfile(); }}
+        onPickAvatar={() => { void chooseMedia('avatar'); }}
+        onPickCover={index => { void chooseMedia('cover', index); }}
+        onRemoveCover={index => Alert.alert('Remove cover media?', 'This cover will be removed from your profile.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Remove', style: 'destructive', onPress: () => { void removeMedia('cover', index); } },
+        ])}
+        onViewMedia={item => setViewer(item)}
+      >
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account type</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>
+            <Pressable onPress={() => setAccountType('personal')} style={[s.activityChip, v6EditForm.activityChip,accountType==='personal'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='personal'&&v6EditForm.activeText]}>Personal</Text></Pressable>
+            <Pressable onPress={() => setAccountType('business')} style={[s.activityChip, v6EditForm.activityChip,accountType==='business'&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,accountType==='business'&&v6EditForm.activeText]}>Professional / Business</Text></Pressable>
           </View>
           {accountType === 'business' && <>
-            <Text style={s.hint}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>Switch to a professional business account for a business-focused public profile. This is free and does not grant a paid verification badge.</Text>
             {[[businessName,setBusinessName,'Business name'],[businessCategory,setBusinessCategory,'Business category'],[businessDescription,setBusinessDescription,'Business description']].map(([value,setter,label]:any) =>
-              <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Business description'} /></View>
+              <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} multiline={label==='Business description'} /></View>
             )}
           </>}
           {[[name,setName,'Display name'],[username,setUsername,'Username'],[bio,setBio,'Bio'],[website,setWebsite,'Website'],[occupation,setOccupation,'Occupation']].map(([value,setter,label]:any) =>
-            <View key={label} style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor={C.muted} style={s.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
+            <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} multiline={label==='Bio'} maxLength={label==='Username' ? 6 : undefined} autoCapitalize={label==='Username' ? 'none' : 'sentences'} autoCorrect={label==='Username' ? false : undefined} /></View>
           )}
-          <Text style={s.hint}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
-          <View style={s.field}>
-            <Text style={s.fieldLabel}>Home country / registered country</Text>
-            <Text style={s.hint}>This is your profile country. Live discovery country filters do not change it.</Text>
-            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor={C.muted} style={s.input}/>
-            <View style={s.activityGrid}>
+          <Text style={[s.hint, v6EditForm.hint]}>Username: 4–6 letters or numbers only. The username 123456 is permanently reserved. Bio: up to 300 characters.</Text>
+          {socialLinksSchemaAvailable ? <>
+            <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Social links</Text>
+            {[[facebook,setFacebook,'Facebook URL'],[instagram,setInstagram,'Instagram URL'],[snapchat,setSnapchat,'Snapchat URL'],[youtube,setYoutube,'YouTube URL'],[tiktok,setTiktok,'TikTok URL'],[x,setX,'X URL'],[twitch,setTwitch,'Twitch URL']].map(([value,setter,label]:any) => <View key={label} style={[s.field, v6EditForm.field]}><Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={label} placeholderTextColor="#9E9387" style={v6EditForm.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" /></View>)}
+            <Text style={[s.hint, v6EditForm.hint]}>Add full profile links from the matching platform. Only official Facebook, Instagram, Snapchat, YouTube, TikTok, X and Twitch domains are accepted.</Text>
+          </> : <Text style={[s.hint, v6EditForm.hint]}>Social links will be available after the profile database migration is approved and installed.</Text>}
+          <View style={[s.field, v6EditForm.field]}>
+            <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Home country / registered country</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>This is your profile country. Live discovery country filters do not change it.</Text>
+            <TextInput value={homeCountrySearch} onChangeText={setHomeCountrySearch} placeholder={homeCountryName || 'Search country'} placeholderTextColor="#9E9387" style={v6EditForm.input}/>
+            <View style={[s.activityGrid, v6EditForm.activityGrid]}>
               {MEEI_COUNTRY_CODES.map(code => ({code,name:getCountryDisplayName(code,'en')}))
                 .filter(country => !homeCountrySearch.trim() || country.name.toLowerCase().includes(homeCountrySearch.trim().toLowerCase()) || country.code.toLowerCase() === homeCountrySearch.trim().toLowerCase())
                 .slice(0,8)
-                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip,homeCountryCode===country.code&&s.activityActive]}><Text style={[s.activityText,homeCountryCode===country.code&&{color:C.cyan}]}>{country.name}</Text></Pressable>)}
+                .map(country => <Pressable key={country.code} onPress={() => {setHomeCountryCode(country.code);setHomeCountryName(country.name);setHomeCountrySearch('');}} style={[s.activityChip, v6EditForm.activityChip,homeCountryCode===country.code&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,homeCountryCode===country.code&&v6EditForm.activeText]}>{country.name}</Text></Pressable>)}
             </View>
-            <Text style={s.hint}>Selected: {homeCountryName}</Text>
+            <Text style={[s.hint, v6EditForm.hint]}>Selected: {homeCountryName}</Text>
           </View>
-          <Text style={s.fieldLabel}>Account privacy</Text>
-          <View style={s.activityGrid}>
-            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip,!isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,!isPrivateAccount&&{color:C.cyan}]}>Public account</Text></Pressable>
-            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip,isPrivateAccount&&s.activityActive]}><Text style={[s.activityText,isPrivateAccount&&{color:C.cyan}]}>Private account</Text></Pressable>
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Account privacy</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>
+            <Pressable onPress={() => setIsPrivateAccount(false)} style={[s.activityChip, v6EditForm.activityChip,!isPrivateAccount&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,!isPrivateAccount&&v6EditForm.activeText]}>Public account</Text></Pressable>
+            <Pressable onPress={() => setIsPrivateAccount(true)} style={[s.activityChip, v6EditForm.activityChip,isPrivateAccount&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,isPrivateAccount&&v6EditForm.activeText]}>Private account</Text></Pressable>
           </View>
-          <Text style={s.hint}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
-          <Text style={s.fieldLabel}>Activity status</Text>
-          <View style={s.activityGrid}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip,activity===x&&s.activityActive]}><Text style={[s.activityText,activity===x&&{color:C.cyan}]}>{x}</Text></Pressable>)}</View>
-          <Pressable style={[s.primary, savingProfile && { opacity: 0.6 }]} disabled={savingProfile} onPress={saveProfile}><Text style={s.primaryText}>{savingProfile ? 'Saving…' : 'Save profile'}</Text></Pressable>
-        </ScrollView></View>
-      </Modal>
+          <Text style={[s.hint, v6EditForm.hint]}>{isPrivateAccount ? 'New followers must be approved before they can view your private content.' : 'Anyone signed in can discover and follow your public profile.'}</Text>
+          <Text style={[s.fieldLabel, v6EditForm.fieldLabel]}>Activity status</Text>
+          <View style={[s.activityGrid, v6EditForm.activityGrid]}>{['Available','Busy','Work','Drive','Gym','School','College'].map(x=><Pressable key={x} onPress={()=>setActivity(x)} style={[s.activityChip, v6EditForm.activityChip,activity===x&&v6EditForm.activityActive]}><Text style={[s.activityText, v6EditForm.activityText,activity===x&&v6EditForm.activeText]}>{x}</Text></Pressable>)}</View>
+
+      </MEEiEditProfileModalV6>
       <Modal visible={coverExpanded} transparent animationType="fade" onRequestClose={()=>setCoverExpanded(false)}>
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}>
+            {covers.map((m, i) => <View key={m.storagePath || m.uri} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}>
               <CoverMediaSlide media={m} />
             </View>)}
           </ScrollView>
@@ -3253,7 +3900,7 @@ export default function App() {
         <View style={s.coverViewer}>
           <Pressable style={s.coverViewerClose} onPress={() => setOtherCoverExpanded(false)}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {otherProfileMedia.covers.map((m, i) => <View key={i} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
+            {otherProfileMedia.covers.map((m, i) => <View key={m.storagePath || m.uri} style={{width, height:'100%', alignItems:'center', justifyContent:'center'}}><CoverMediaSlide media={m}/></View>)}
           </ScrollView>
         </View>
       </Modal>
@@ -3296,7 +3943,7 @@ export default function App() {
               </Pressable>
             </View>
             <View style={{ width: '100%', height: 360, maxHeight: '62%', backgroundColor: '#05080D', borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-              {pendingProfileMedia ? <ProfileMediaSelectionPreview media={{
+              {pendingProfileMedia ? <ProfileMediaSelectionPreview key={pendingProfileMedia.asset.uri} media={{
                 uri: pendingProfileMedia.asset.uri,
                 type: pendingProfileMedia.asset.type === 'video' ? 'video' : 'image',
                 name: pendingProfileMedia.asset.fileName || undefined,
@@ -3316,7 +3963,7 @@ export default function App() {
                 const pending = pendingProfileMedia;
                 if (!pending) return;
                 setPendingProfileMedia(null);
-                void chooseMedia(pending.kind, pending.index, pending.asset);
+                void chooseMedia(pending.kind, pending.index, pending.asset, pending.ownerUserId);
               }} style={[s.primary, { flex: 1 }]}>
                 <Text style={s.primaryText}>Confirm upload</Text>
               </Pressable>
@@ -3324,11 +3971,24 @@ export default function App() {
           </View>
         </View>
       </Modal>
-      <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={()=>setViewer(null)}>
-        <View style={s.viewer}><Pressable style={s.viewerClose} onPress={()=>setViewer(null)}><Ionicons name="close" size={26} color="#fff"/></Pressable>
+      <Modal visible={!!goldToast} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setGoldToast(null)}>
+        <View pointerEvents="none" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={s.goldToast}>
+            <Text style={s.goldToastText}>{goldToast}</Text>
+            <Animated.View
+              style={[s.goldToastShine, { transform: [{ translateX: goldShine }, { rotate: '18deg' }] }]}
+            />
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
+        <View style={s.viewer}>
+          <Pressable style={s.viewerClose} onPress={() => setViewer(null)}>
+            <Ionicons name="close" size={26} color="#fff" />
+          </Pressable>
           {viewer?.type === 'image' && !viewer.unavailable && !!viewer.uri
-            ? <Image source={{uri:viewer.uri}} resizeMode="contain" style={{width:'100%',height:'82%'}}/>
-            : viewer ? <CoverMediaSlide media={viewer}/> : null}
+            ? <Image source={{ uri: viewer.uri }} resizeMode="contain" style={{ width: '100%', height: '82%' }} />
+            : viewer ? <CoverMediaSlide key={viewer.storagePath || viewer.uri} media={viewer} /> : null}
         </View>
       </Modal>
     </View>
@@ -3339,7 +3999,7 @@ let s: any;
 const createStyles = (palette: typeof LIGHT_C) => {
   const C = palette;
   return StyleSheet.create({
-  root:{flex:1,backgroundColor:C.bg}, scroll:{padding:16,paddingBottom:22,gap:14},
+  root:{flex:1,backgroundColor:C.bg}, goldToast:{width:224,height:64,borderRadius:16,borderWidth:1.5,borderColor:'#F6D77A',backgroundColor:'#241B08',alignItems:'center',justifyContent:'center',overflow:'hidden',shadowColor:'#D6A83E',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:0},elevation:14},goldToastText:{color:'#FFE7A0',fontSize:19,fontWeight:'900',letterSpacing:2.2,textShadowColor:'#E5B94F',textShadowRadius:12},goldToastShine:{position:'absolute',top:-18,bottom:-18,width:38,backgroundColor:'#FFF1B8',opacity:0.72}, scroll:{padding:16,paddingBottom:22,gap:14},
   discoverScroll:{padding:20,paddingTop:54,paddingBottom:30,gap:14},
   feedScroll:{paddingHorizontal:14,paddingTop:48,paddingBottom:28,gap:14},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},

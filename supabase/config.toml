@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.livekit-control]
 verify_jwt = false
+
+[functions.profile-media-cleanup]
+verify_jwt = false

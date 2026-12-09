@@ -13,14 +13,15 @@ test('new account IDs remain six-digit numeric and 123456 is permanently reserve
   assert.match(sql, /public_user_id varchar\(6\) primary key[\s\S]*?public_user_id ~ '\^\[A-Za-z0-9\]\{4,6\}\$'[\s\S]*?public_user_id <> '123456'/i);
 });
 
-test('every repeated custom-ID RPC definition accepts 4-6 alphanumeric characters', () => {
+test('every repeated free-change RPC definition accepts exactly six numeric digits', () => {
   const definitions = [...sql.matchAll(/create or replace function private\.change_public_user_id\(p_new_id text\)/gi)];
   assert.ok(definitions.length > 0, 'private RPC definition exists');
   for (const [index, match] of definitions.entries()) {
     const end = sql.indexOf('$$;', match.index);
     const body = sql.slice(match.index, end + 3);
-    assert.match(body, /p_new_id !~ '\^\[a-z0-9\]\{4,6\}\$'/i, 'definition ' + (index + 1) + ' validates 4-6 alphanumeric characters');
+    assert.match(body, /p_new_id !~ '\^\[0-9\]\{6\}\$'/i, 'definition ' + (index + 1) + ' restricts free changes to six numeric digits');
     assert.match(body, /p_new_id = '123456'/i, 'definition ' + (index + 1) + ' reserves 123456');
+    assert.match(body, /Premium custom IDs require an active server-verified annual entitlement/i, 'definition ' + (index + 1) + ' blocks unverified Premium custom IDs');
   }
 });
 

@@ -5,13 +5,13 @@ const { join } = require('node:path');
 const { buildProfileUpdate, buildProfileMediaUpdate } = require('../profilePersistence');
 const { buildProfileBootstrapPayloads } = require('../profileBootstrap');
 
-const sql = readFileSync(join(__dirname, '..', 'supabase_profile_access_privilege_hardening.sql'), 'utf8');
+const sql = readFileSync(join(__dirname, '..', 'supabase_profile_access_privilege_hardening.sql'), 'utf8') + '\n' + readFileSync(join(__dirname, '..', 'supabase_profile_social_links_migration.sql'), 'utf8');
 
 function grantedColumns(privilege, tableName) {
   const escaped = tableName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = sql.match(new RegExp('grant ' + privilege + ' \\(([^)]*)\\)\\s+on\\s+table public\\.' + escaped, 'i'));
-  assert.ok(match, privilege.toUpperCase() + ' column grant exists for ' + tableName);
-  const columns = match[1].split(',').map(column => column.trim()).filter(Boolean);
+  const matches = [...sql.matchAll(new RegExp('grant ' + privilege + ' \\(([^)]*)\\)\\s+on\\s+table public\\.' + escaped, 'gi'))];
+  assert.ok(matches.length, privilege.toUpperCase() + ' column grant exists for ' + tableName);
+  const columns = matches.flatMap(match => match[1].split(',').map(column => column.trim()).filter(Boolean));
   assert.equal(new Set(columns).size, columns.length, 'column grants must not contain duplicates for ' + tableName);
   return new Set(columns);
 }
@@ -35,7 +35,7 @@ test('profile bootstrap insert payload only uses columns granted by profile hard
 
 test('profile update payload only uses columns granted by profile hardening migration', () => {
   const payload = buildProfileUpdate({
-    name: 'MEEi User', username: 'meei_user', bio: 'Hello', website: '',
+    name: 'MEEi User', username: 'meei_user', bio: 'Hello', website: '', facebook: '', instagram: '', snapchat: '', youtube: '',
     occupation: '', accountType: 'personal', businessName: '', businessCategory: '',
     businessDescription: '', isPrivateAccount: false, countryCode: 'IN',
     countryName: 'India', activity: 'Available',

@@ -117,3 +117,12 @@ test('all follow/block RPCs derive the same order-independent account-pair lock 
     assert.match(fn, /if\s+actor_id\s+is\s+null\s+then[\s\S]*?authentication required/i);
   }
 });
+
+test('repeating a follow request never downgrades an already accepted relationship', () => {
+  const fn = getFunction('request_profile_follow');
+  assert.match(fn, /on conflict \(follower_id, followed_id\)\s+do update/i);
+  assert.match(fn, /when public\.follows\.status = 'accepted' then 'accepted'/i);
+  assert.match(fn, /else excluded\.status/i);
+  assert.match(fn, /when public\.follows\.status = excluded\.status\s+or public\.follows\.status = 'accepted'\s+then public\.follows\.created_at/i);
+  assert.match(fn, /else now\(\)/i);
+});

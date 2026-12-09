@@ -17,6 +17,13 @@ function mapProfileRecord(record) {
     publicUserId: record.public_user_id || '',
     bio: record.bio || '',
     website: record.website_url || '',
+    facebook: record.facebook_url || '',
+    instagram: record.instagram_url || '',
+    snapchat: record.snapchat_url || '',
+    youtube: record.youtube_url || '',
+    tiktok: record.tiktok_url || '',
+    x: record.x_url || '',
+    twitch: record.twitch_url || '',
     occupation: record.profession_category || '',
     accountType: record.account_type === 'business' ? 'business' : 'personal',
     businessName: record.business_name || '',
@@ -38,6 +45,13 @@ function buildProfileUpdate(profile, updatedAt) {
     username: profile.username.trim().toLowerCase(),
     bio: profile.bio.trim(),
     website_url: profile.website.trim() || null,
+    facebook_url: profile.facebook?.trim() || null,
+    instagram_url: profile.instagram?.trim() || null,
+    snapchat_url: profile.snapchat?.trim() || null,
+    youtube_url: profile.youtube?.trim() || null,
+    tiktok_url: profile.tiktok?.trim() || null,
+    x_url: profile.x?.trim() || null,
+    twitch_url: profile.twitch?.trim() || null,
     profession_category: profile.occupation.trim() || null,
     account_type: profile.accountType,
     business_name: isBusiness ? profile.businessName.trim() : null,
@@ -109,4 +123,15 @@ async function resolveProfileMediaPreview(record, createSignedUrl) {
   }
 }
 
-module.exports = { isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
+function getAcceptedFollowedUserIds(rows) {
+  if (!Array.isArray(rows)) return [];
+  return [...new Set(rows
+    .filter(row => row && row.status === 'accepted' && typeof row.followed_id === 'string' && row.followed_id.length > 0)
+    .map(row => row.followed_id))];
+}
+
+function canViewProfileSocialLinks(isPrivateAccount, isFollowing) {
+  return !isPrivateAccount || isFollowing;
+}
+
+module.exports = { getAcceptedFollowedUserIds, canViewProfileSocialLinks, isProfileSessionOwner, mapProfileRecord, buildProfileUpdate, buildProfileMediaUpdate, mapProfileMediaRecord, resolveProfileMediaPreview, resolveProfileCountry };
