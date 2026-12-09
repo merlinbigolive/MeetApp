@@ -32,7 +32,7 @@ import LiveBroadcastModal from './LiveBroadcastModal';
 import { CreatorCenterNavigator } from './src/creator-center-kit/navigation/CreatorCenterNavigator';
 import { CreatorStudioNavigator } from './src/creator-studio-kit/navigation/CreatorStudioNavigator';
 import { DARK_C, LIGHT_C, isAppearanceMode, resolveBasePalette } from './meeiTheme';
-import { MEEiCreatorProfileLivePreview } from './src/profile-live-preview/MEEiCreatorProfileLivePreview';
+import { MEEiCreatorProfileV6 } from './src/profile-v6-kit/screens/MEEiCreatorProfileV6';
 import { MEEiEditProfileModalV6, MEEiProfileV6EditFormStyles as v6EditForm } from './src/profile-v6-kit/components/MEEiEditProfileModalV6';
 
 type Media = { uri: string; type: 'image' | 'video'; name?: string; size?: number; mimeType?: string; storagePath?: string; unavailable?: boolean };
@@ -2880,7 +2880,7 @@ export default function App() {
     children: React.ReactNode;
   }) => (
     <>
-      <MEEiCreatorProfileLivePreview
+      <MEEiCreatorProfileV6
         media={media}
         avatar={avatar || null}
         displayName={displayName}
@@ -2936,7 +2936,7 @@ export default function App() {
         }))}
       >
         {children}
-      </MEEiCreatorProfileLivePreview>
+      </MEEiCreatorProfileV6>
     </>
   );
 
