@@ -3038,6 +3038,30 @@ export default function App() {
       latestPosts={ownProfileContent.posts}
       onLatestPostPress={item => setViewer(item)}
       onViewAllPosts={() => setProfileContentTab('posts')}
+      identityActions={
+        <View style={{ width: '100%', paddingHorizontal: 16, marginTop: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Creator Center"
+            onPress={() => setCreatorCenterVisible(true)}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: '#B88B3D',
+              backgroundColor: '#211A16',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              opacity: pressed ? 0.84 : 1,
+            })}
+          >
+            <Ionicons name="sparkles-outline" size={16} color="#E8BD56" />
+            <Text style={{ color: '#F7E6BD', fontSize: 13, fontWeight: '800' }}>Creator Center</Text>
+          </Pressable>
+        </View>
+      }
       postsContent={ownProfileContent.posts.length
         ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>{ownProfileContent.posts.map(post => <PublishedPostTile key={post.id} post={post} onPress={() => setViewer(post.media)} onLike={() => void togglePublishedPostLike(post, false)} onComments={() => openPostComments(post)} />)}</ScrollView>
         : <Text style={s.hint}>No posts or Reels yet.</Text>}
