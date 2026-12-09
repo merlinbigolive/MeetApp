@@ -18,7 +18,7 @@ test('Profile v6 uses live MEEi media, caps cover media at three and keeps all s
   for (const platform of ['facebook', 'instagram', 'snapchat', 'youtube', 'tiktok', 'x', 'twitch', 'website']) {
     assert.ok(screen.includes("id: '" + platform + "'"), platform);
   }
-  assert.ok(screen.includes('<SocialLinksRow links={links}'));
+  assert.match(screen, /<SocialLinksRow\\s+links=\\{links\\}/);
   assert.ok(socialRow.includes('disabled={!item.enabled || !item.url}'));
   assert.ok(screen.includes('latestPosts.slice(0, 4).map(post'));
   assert.ok(screen.includes('post.media.uri'));
