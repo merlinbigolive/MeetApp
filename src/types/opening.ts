@@ -37,7 +37,7 @@ export interface GmailEnvelopeIconProps {
   testID?: string;
 }
 
-export const DEFAULT_OPENING_TAGLINE = 'Social, Live, Gossip, Fun';
+export const DEFAULT_OPENING_TAGLINE = 'Social, Live Gossip Fun';
 
 export const DEFAULT_SAFE_AUTH_ERROR_MESSAGE =
   'Unable to sign in with Gmail right now. Please try again.';
